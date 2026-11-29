@@ -1,6 +1,7 @@
 from typing import Any, Literal, Optional
 from functools import lru_cache
 import os
+import uuid
 from urllib.parse import urlsplit, urlunsplit
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from app.api_keys import valid_key
@@ -42,6 +43,7 @@ DEBUG_SETTINGS = (
     "aadb2c_expected_scope",
     "office_sso_client_id",
     "office_sso_expected_scope",
+    "office_sso_tenant_id",
     "dashboard_client_id",
     "dashboard_url",
     "dashboard_jwks_url",
@@ -168,6 +170,9 @@ class Settings(BaseSettings):
 
     office_sso_client_id: Optional[str] = ""
     office_sso_expected_scope: Optional[str] = ""
+    # The Entra tenants whose Office tokens are accepted, comma-separated.
+    # Empty: any tenant (the email domain still has to be verified).
+    office_sso_tenant_id: Optional[str] = ""
 
     # Dashboard-issued access tokens (Laravel Passport). Unlike the Microsoft
     # issuers these carry neither a `tid` nor a B2C policy, so they are verified
@@ -477,6 +482,7 @@ class Settings(BaseSettings):
             "office_sso": {
                 "client_id": settings.office_sso_client_id,
                 "expected_scope": settings.office_sso_expected_scope,
+                "tenant_ids": office_sso_tenant_ids(settings),
             },
         }
 
@@ -529,6 +535,33 @@ class Settings(BaseSettings):
             )
 
         return settings
+
+
+def office_sso_tenant_ids(settings: Settings) -> list[str]:
+    """OFFICE_SSO_TENANT_ID as lower-case GUIDs, the form a token's `tid`
+    takes. A value that is set but names no valid GUID stops the start: read
+    as empty it would let every tenant in, and a tenant's domain name never
+    matches a `tid`, so every Office user would be refused."""
+    value = settings.office_sso_tenant_id or ""
+    if not value:
+        return []
+    tenant_ids = []
+    for tenant_id in (part.strip() for part in value.split(",")):
+        if not tenant_id:
+            continue
+        try:
+            tenant_ids.append(str(uuid.UUID(tenant_id)))
+        except ValueError:
+            raise ValueError(
+                f"OFFICE_SSO_TENANT_ID: {tenant_id!r} is not a tenant id; list"
+                " the directory (tenant) ids, GUIDs, comma-separated"
+            ) from None
+    if not tenant_ids:
+        raise ValueError(
+            "OFFICE_SSO_TENANT_ID is set but names no tenant id: list one or"
+            " more, comma-separated, or leave it empty to accept any tenant"
+        )
+    return list(dict.fromkeys(tenant_ids))
 
 
 def validate_production(settings: Settings) -> None:

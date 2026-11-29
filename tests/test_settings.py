@@ -247,3 +247,28 @@ def test_the_known_environment_types_start(monkeypatch, value):
     monkeypatch.setenv("TESTING", "false")
     monkeypatch.setenv("MANAGEMENT_AUTH_ENABLED", "true")
     assert Settings.factory().is_prod is (value == "production")
+
+
+def test_office_sso_answers_any_tenant_by_default(monkeypatch):
+    monkeypatch.delenv("OFFICE_SSO_TENANT_ID", raising=False)
+    assert Settings.factory().sso_configs["office_sso"]["tenant_ids"] == []
+
+
+def test_office_sso_tenant_ids_are_a_list(monkeypatch):
+    monkeypatch.setenv(
+        "OFFICE_SSO_TENANT_ID",
+        "11111111-2222-3333-4444-555555555555, AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE",
+    )
+    assert Settings.factory().sso_configs["office_sso"]["tenant_ids"] == [
+        "11111111-2222-3333-4444-555555555555",
+        "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+    ]
+
+
+@pytest.mark.parametrize("value", [" , ", "contoso.onmicrosoft.com"])
+def test_an_office_sso_tenant_id_that_is_no_guid_stops_the_start(monkeypatch, value):
+    """A typo would otherwise refuse every Office user, or, read as empty,
+    silently let every tenant in."""
+    monkeypatch.setenv("OFFICE_SSO_TENANT_ID", value)
+    with pytest.raises(ValueError, match="OFFICE_SSO_TENANT_ID"):
+        Settings.factory()
