@@ -94,3 +94,27 @@ def test_unfetchable_issuer_keys_say_when_to_retry(
     response = auth(token)
     assert response.status_code == 503
     assert response.headers["retry-after"] == "10"
+
+
+OTHER_TENANT = "99999999-8888-7777-6666-555555555555"
+
+
+def test_a_listed_tenant_is_let_in(office, set_redis, monkeypatch):  # noqa: F811
+    monkeypatch.setitem(
+        context.settings.sso_configs["office_sso"], "tenant_ids", [TENANT]
+    )
+    # Entra writes GUIDs in lower case; a token with upper case is the same
+    # tenant.
+    response = auth(office(tid=TENANT.upper(), email="test@gmail.com", xms_edov=True))
+    assert response.status_code == 200
+
+
+def test_a_tenant_not_listed_is_refused(office, set_redis, monkeypatch):  # noqa: F811
+    """A deployment for one organisation answers only its own tenant's users,
+    even when another tenant verified their email domain."""
+    monkeypatch.setitem(
+        context.settings.sso_configs["office_sso"], "tenant_ids", [TENANT]
+    )
+    response = auth(office(tid=OTHER_TENANT, email="test@gmail.com", xms_edov=True))
+    assert response.status_code == 403
+    assert "tenant" in response.json()["detail"].lower()
