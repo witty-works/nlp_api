@@ -1,6 +1,12 @@
 import re
 from functools import lru_cache
 
+# Splits a text into runs without spaces, keeping the spaces as parts.
+WHITESPACE = re.compile(r"(\s+)")
+# Long enough for an address with a query string; a longer run costs the
+# patterns too much to check and is removed whole.
+MAX_RUN_LENGTH = 256
+
 
 class PrivacyFilter:
     """Filter URLs, emails, and numbers from text for privacy purposes.
@@ -80,11 +86,21 @@ class PrivacyFilter:
         return re.sub(self.url_re, "<URL>", text)
 
     def filter_regular_expressions(self, text: str) -> str:
-        """Apply all privacy filters to text."""
-        text = self.remove_email(text)
-        text = self.remove_url(text)
-        text = self.remove_numbers(text)
-        return text.strip()
+        """Apply all privacy filters to text, one run without spaces at a
+        time. No email or URL contains a space, so this finds what the whole
+        text would; but the email and URL patterns backtrack, taking time
+        quadratic in a run's length (#916), so a run longer than
+        MAX_RUN_LENGTH is removed whole rather than checked."""
+        return "".join(self.filter_run(part) for part in WHITESPACE.split(text)).strip()
+
+    def filter_run(self, run: str) -> str:
+        if not run or run.isspace():
+            return run
+        if len(run) > MAX_RUN_LENGTH:
+            return "<REMOVED>"
+        run = self.remove_email(run)
+        run = self.remove_url(run)
+        return self.remove_numbers(run)
 
     def clean(self, text: str) -> str:
         """Clean text by applying all privacy filters."""
