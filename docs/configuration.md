@@ -572,6 +572,7 @@ operator's decision and nothing else can overrule it.
 | ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
 | `LLM_ACCESS`        | `users` | `disabled`, `users` or `everyone` — see below.                                                                    |
 | `LLM_ALLOWED_USERS` | `[]`    | With `users`, narrows it to these emails. JSON list, e.g. `LLM_ALLOWED_USERS='["a@example.com","b@example.com"]'`. |
+| `LLM_REPHRASE_MODE` | `on_demand` | When clients ask `/v1.0/rephrase` for AI suggestions, published as `llm.mode` in `/v2.0/features`: `on_demand`, `on_open` or `never` (see [api.md](api.md)). Alternatives that fit or carry an edit never need one. |
 
 - **`disabled`** — no LLM calls, whoever asks. A `force: true` rule in a synced
   config does not override it, and neither do the debug routes.
