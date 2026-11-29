@@ -12,30 +12,35 @@
                     "female_form": "der Geflüchtetem",
                     "gender_role": "inclusive_gender",
                     "male_form": "dem Geflüchtetem",
+                    "sentence_fit": "fits",
                     "text": "derm Geflüchteten"
                 },
                 {
                     "female_form": "der Geflüchtetem",
                     "gender_role": "binary_gender",
                     "male_form": "dem Geflüchtetem",
+                    "sentence_fit": "fits",
                     "text": "der/dem Geflüchtetem"
                 },
                 {
                     "female_form": "der Schutzsuchender",
                     "gender_role": "inclusive_gender",
                     "male_form": "dem Schutzsuchender",
+                    "sentence_fit": "fits",
                     "text": "derm Schutzsuchenden"
                 },
                 {
                     "female_form": "der Schutzsuchender",
                     "gender_role": "binary_gender",
                     "male_form": "dem Schutzsuchender",
+                    "sentence_fit": "fits",
                     "text": "der/dem Schutzsuchender"
                 },
                 {
                     "female_form": "der Vertriebener",
                     "gender_role": "inclusive_gender",
                     "male_form": "dem Vertriebenem",
+                    "sentence_fit": "fits",
                     "text": "derm Vertriebenen"
                 }
             ],
@@ -62,12 +67,14 @@
                     "female_form": "Unsere Auszubildende",
                     "gender_role": "inclusive_gender",
                     "male_form": "Unser Auszubildender",
+                    "sentence_fit": "fits",
                     "text": "Unse Auszubildende"
                 },
                 {
                     "female_form": "Unsere Auszubildende",
                     "gender_role": "binary_gender",
                     "male_form": "Unser Auszubildender",
+                    "sentence_fit": "fits",
                     "text": "Unser/e Auszubildende/Auszubildender"
                 },
                 {
@@ -76,9 +83,11 @@
                     "text": "Unsere Auszubildende"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Unsere Nachwuchskraft"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Unser Azubi"
                 }
             ],
@@ -115,15 +124,18 @@
                     "female_form": "Facharbeiterin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Facharbeiter",
+                    "sentence_fit": "fits",
                     "text": "Facharbeitere"
                 },
                 {
                     "female_form": "Facharbeiterin",
                     "gender_role": "binary_gender",
                     "male_form": "Facharbeiter",
+                    "sentence_fit": "fits",
                     "text": "Facharbeiterin/Facharbeiter"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Facharbeit"
                 }
             ],
@@ -160,12 +172,14 @@
                     "female_form": "Mitarbeiterin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Mitarbeiter",
+                    "sentence_fit": "rewrite",
                     "text": "Mitarbeitere"
                 },
                 {
                     "female_form": "Mitarbeiterin",
                     "gender_role": "binary_gender",
                     "male_form": "Mitarbeiter",
+                    "sentence_fit": "rewrite",
                     "text": "Mitarbeiterin/Mitarbeiter"
                 },
                 {
@@ -179,6 +193,7 @@
                     "text": "Mitarbeitende"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Personal"
                 }
             ],
@@ -215,21 +230,26 @@
                     "female_form": "die Ärztin",
                     "gender_role": "inclusive_gender",
                     "male_form": "der Arzt",
+                    "sentence_fit": "fits",
                     "text": "de Arzte"
                 },
                 {
                     "female_form": "die Ärztin",
                     "gender_role": "binary_gender",
                     "male_form": "der Arzt",
+                    "sentence_fit": "fits",
                     "text": "die/der Ärztin/Arzt"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "das medizinische Team"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "die Praxis"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "die Untersuchung"
                 }
             ],

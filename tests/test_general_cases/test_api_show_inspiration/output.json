@@ -30,27 +30,32 @@
             "alternatives": [
                 {
                     "context": "Identity first",
+                    "sentence_fit": "fits",
                     "text": "a press officer",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
                 },
                 {
                     "context": "Identity first",
+                    "sentence_fit": "fits",
                     "text": "a spokesperson",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
                 },
                 {
                     "context": "Identity first",
+                    "sentence_fit": "fits",
                     "text": "a representative",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "they"
                 },
                 {
                     "context": "if gender is known",
+                    "sentence_fit": "fits",
                     "text": "a spokeswoman",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"

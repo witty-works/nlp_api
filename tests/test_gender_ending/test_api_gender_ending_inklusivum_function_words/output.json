@@ -12,15 +12,18 @@
                     "female_form": "Die Lehrerin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Der Lehrer",
+                    "sentence_fit": "rewrite",
                     "text": "De Lehrere"
                 },
                 {
                     "female_form": "Die Lehrerin",
                     "gender_role": "binary_gender",
                     "male_form": "Der Lehrer",
+                    "sentence_fit": "rewrite",
                     "text": "Die/der Lehrerin/Lehrer"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Die Lehrkraft"
                 }
             ],
@@ -89,18 +92,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Geehrte Gäste"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Team"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Kollegium"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Alle"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Rektorat"
                 }
             ],
@@ -134,12 +142,14 @@
                     "female_form": "Kollegin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Kollege",
+                    "sentence_fit": "rewrite",
                     "text": "Kollegere"
                 },
                 {
                     "female_form": "Kollegin",
                     "gender_role": "binary_gender",
                     "male_form": "Kollege",
+                    "sentence_fit": "rewrite",
                     "text": "Kollegin/Kollege"
                 },
                 {
@@ -148,9 +158,11 @@
                     "text": "Kollegschaft"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Team"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Teammitglied"
                 }
             ],
@@ -211,12 +223,14 @@
                     "female_form": "Kollegin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Kollege",
+                    "sentence_fit": "rewrite",
                     "text": "Kollegere"
                 },
                 {
                     "female_form": "Kollegin",
                     "gender_role": "binary_gender",
                     "male_form": "Kollege",
+                    "sentence_fit": "rewrite",
                     "text": "Kollegin/Kollege"
                 },
                 {
@@ -225,9 +239,11 @@
                     "text": "Kollegschaft"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Team"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Teammitglied"
                 }
             ],
@@ -300,15 +316,18 @@
                     "female_form": "Lehrerin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Lehrer",
+                    "sentence_fit": "rewrite",
                     "text": "Lehrere"
                 },
                 {
                     "female_form": "Lehrerin",
                     "gender_role": "binary_gender",
                     "male_form": "Lehrer",
+                    "sentence_fit": "rewrite",
                     "text": "Lehrerin/Lehrer"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Lehrkraft"
                 }
             ],
@@ -388,12 +407,14 @@
                     "female_form": "Erwachsene",
                     "gender_role": "inclusive_gender",
                     "male_form": "Erwachsener",
+                    "sentence_fit": "fits",
                     "text": "Erwachseney"
                 },
                 {
                     "female_form": "Erwachsene",
                     "gender_role": "binary_gender",
                     "male_form": "Erwachsener",
+                    "sentence_fit": "fits",
                     "text": "Erwachsene/Erwachsener"
                 },
                 {
@@ -402,6 +423,7 @@
                     "text": "Erwachsene"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Höflicher Mensch"
                 },
                 {
@@ -442,12 +464,14 @@
                     "female_form": "Partnerin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Partner",
+                    "sentence_fit": "fits",
                     "text": "Partnere"
                 },
                 {
                     "female_form": "Partnerin",
                     "gender_role": "binary_gender",
                     "male_form": "Partner",
+                    "sentence_fit": "fits",
                     "text": "Partnerin/Partner"
                 },
                 {
@@ -456,12 +480,14 @@
                     "text": "Partnerschaft"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "jemand"
                 },
                 {
                     "female_form": "Erwachsener",
                     "gender_role": "inclusive_gender",
                     "male_form": "Erwachsenem",
+                    "sentence_fit": "fits",
                     "text": "Erwachsenerm"
                 }
             ],

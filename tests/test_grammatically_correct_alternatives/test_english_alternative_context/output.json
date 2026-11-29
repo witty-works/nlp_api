@@ -67,27 +67,32 @@
             "alternatives": [
                 {
                     "context": "Identity first",
+                    "sentence_fit": "fits",
                     "text": "a chair",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
                 },
                 {
                     "context": "Identity first",
+                    "sentence_fit": "fits",
                     "text": "a chairperson",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
                 },
                 {
                     "context": "Identity first",
+                    "sentence_fit": "fits",
                     "text": "a coordinator",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "they"
                 },
                 {
                     "context": "Identity first",
+                    "sentence_fit": "fits",
                     "text": "a presiding officer",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
@@ -121,6 +126,7 @@
             "alternatives": [
                 {
                     "context": "Identity first",
+                    "sentence_fit": "fits",
                     "text": "a substance user",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
@@ -147,18 +153,21 @@
             "alternatives": [
                 {
                     "context": "Identity first",
+                    "sentence_fit": "fits",
                     "text": "a mentor at heart",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
                 },
                 {
                     "context": "Identity first",
+                    "sentence_fit": "fits",
                     "text": "an inspiration to the team",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
                 },
                 {
                     "context": "Identity first",
+                    "sentence_fit": "fits",
                     "text": "an entrepreneur at heart",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
@@ -191,12 +200,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "a shock"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "a revelation"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "revelations"
                 }
             ],

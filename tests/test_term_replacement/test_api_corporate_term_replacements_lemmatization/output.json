@@ -108,6 +108,7 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "ding ding"
                 }
             ],

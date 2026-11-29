@@ -13,16 +13,20 @@
                 },
                 {
                     "collective_noun": true,
+                    "sentence_fit": "fits",
                     "text": "tout le monde"
                 },
                 {
                     "collective_noun": true,
+                    "sentence_fit": "fits",
                     "text": "l’équipe"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "les gens"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "vous"
                 }
             ],
@@ -230,24 +234,29 @@
             "alternatives": [
                 {
                     "collective_noun": true,
+                    "sentence_fit": "rewrite",
                     "text": "direction"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "responsable"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "membre de la direction"
                 },
                 {
                     "female_form": "directrice",
                     "gender_role": "inclusive_gender",
                     "male_form": "directeur",
+                    "sentence_fit": "rewrite",
                     "text": "directeur·rice"
                 },
                 {
                     "female_form": "directrice",
                     "gender_role": "binary_gender",
                     "male_form": "directeur",
+                    "sentence_fit": "rewrite",
                     "text": "directeur ou directrice"
                 }
             ],

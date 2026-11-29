@@ -48,12 +48,15 @@
                     "female_form": "Programmiererinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Programmierer",
+                    "sentence_fit": "fits",
                     "text": "Programmiererinnen und Programmierer"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Programmierende"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Programmierungen"
                 }
             ],
@@ -87,18 +90,23 @@
                     "female_form": "Kundinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Kunden",
+                    "sentence_fit": "fits",
                     "text": "Kundinnen und Kunden"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Kundschaft"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Klientel"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Auftraggebende"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Bestellende"
                 }
             ],

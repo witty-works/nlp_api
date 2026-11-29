@@ -37,12 +37,14 @@
                     "female_form": "eine Mitarbeiterin",
                     "gender_role": "inclusive_gender",
                     "male_form": "einen Mitarbeiter",
+                    "sentence_fit": "fits",
                     "text": "eine*n Mitarbeiter*in"
                 },
                 {
                     "female_form": "eine Mitarbeiterin",
                     "gender_role": "binary_gender",
                     "male_form": "einen Mitarbeiter",
+                    "sentence_fit": "fits",
                     "text": "eine/n Mitarbeiterin/Mitarbeiter"
                 },
                 {
@@ -59,6 +61,7 @@
                     "female_form": "eine Arbeitnehmerin",
                     "gender_role": "inclusive_gender",
                     "male_form": "einen Arbeitnehmer",
+                    "sentence_fit": "fits",
                     "text": "eine*n Arbeitnehmer*in"
                 }
             ],
@@ -86,21 +89,26 @@
                     "female_form": "Kundinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Kunden",
+                    "sentence_fit": "fits",
                     "text": "Kund*innen"
                 },
                 {
                     "female_form": "Kundinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Kunden",
+                    "sentence_fit": "fits",
                     "text": "Kundinnen und Kunden"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Kundschaft"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Klientel"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Auftraggebende"
                 }
             ],
@@ -133,18 +141,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Gelingen"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "gemeinsam erreichtes Ziel"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "gutes Ergebnis"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Erreichen gemeinsamer Ziel"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Lohn für Engagement"
                 }
             ],

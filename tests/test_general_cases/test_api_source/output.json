@@ -9,24 +9,29 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Les touristes"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Les personnes en visite"
                 },
                 {
                     "female_form": "Les visiteuses",
                     "gender_role": "inclusive_gender",
                     "male_form": "Les visiteurs",
+                    "sentence_fit": "fits",
                     "text": "Les visiteur·ses"
                 },
                 {
                     "female_form": "Les visiteuses",
                     "gender_role": "binary_gender",
                     "male_form": "Les visiteurs",
+                    "sentence_fit": "fits",
                     "text": "Les visiteurs et les visiteuses"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Les personnes invitée"
                 }
             ],

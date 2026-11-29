@@ -12,15 +12,18 @@
                     "female_form": "Lehrerinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Lehrer",
+                    "sentence_fit": "fits",
                     "text": "Lehrerne"
                 },
                 {
                     "female_form": "Lehrerinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Lehrer",
+                    "sentence_fit": "fits",
                     "text": "Lehrerinnen und Lehrer"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Lehrkräfte"
                 }
             ],
@@ -57,21 +60,26 @@
                     "female_form": "Ärztinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Ärzte",
+                    "sentence_fit": "fits",
                     "text": "Ärzterne"
                 },
                 {
                     "female_form": "Ärztinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Ärzte",
+                    "sentence_fit": "fits",
                     "text": "Ärztinnen und Ärzte"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "medizinisches Team"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Praxen"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Untersuchungen"
                 }
             ],
@@ -171,21 +179,26 @@
                     "female_form": "Schülerinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Schülern",
+                    "sentence_fit": "fits",
                     "text": "Schülernen"
                 },
                 {
                     "female_form": "Schülerinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Schülern",
+                    "sentence_fit": "fits",
                     "text": "Schülerinnen und Schülern"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Schülerschaft"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Lernende"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Studierende"
                 }
             ],
@@ -222,18 +235,22 @@
                     "female_form": "Kolleginnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Kollegen",
+                    "sentence_fit": "fits",
                     "text": "Kollegerne"
                 },
                 {
                     "female_form": "Kolleginnen",
                     "gender_role": "binary_gender",
                     "male_form": "Kollegen",
+                    "sentence_fit": "fits",
                     "text": "Kolleginnen und Kollegen"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Kollegschaft"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Team"
                 }
             ],

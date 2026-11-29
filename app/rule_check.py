@@ -33,6 +33,7 @@ from copy import deepcopy
 from spacy.tokens import Token, Doc, Span
 from logging import Logger
 from app.rule_engine.utils import append_result
+from app.sentence_fit import AlternativeFeatures, judge_alternatives
 from app.rule_engine.matchers.pattern import is_phrase_match
 from app.alternatives_engine import inklusivum
 from app.alternatives_engine import utils
@@ -224,6 +225,7 @@ class RuleCheck:
         self.verbs = verbs
         self.adjectives = adjectives
         self.alternatives = alternatives
+        self.alternative_features = AlternativeFeatures(nouns, static_rules)
 
     def substring_standard_words(self, rule: Rule) -> list:
         standard_words = self.static_rules[LangType.DE]["standard_words"]
@@ -1651,6 +1653,17 @@ class RuleCheck:
 
             label = token._.label if token._.label is not None else rule.label
 
+            verdicts = None
+            if self.settings.sentence_fit_check and rule.alternatives:
+                verdicts = await judge_alternatives(
+                    language.lang,
+                    tokens,
+                    start,
+                    start + len(text),
+                    rule.alternatives,
+                    self.alternative_features,
+                )
+
             append_result(
                 list_full,
                 config=config,
@@ -1669,6 +1682,7 @@ class RuleCheck:
                 icon=rule.icon,
                 explanation_context=label,
                 source=rule.source,
+                verdicts=verdicts,
             )
 
             if token._.child_token:

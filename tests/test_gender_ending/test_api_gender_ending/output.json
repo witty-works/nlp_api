@@ -179,12 +179,14 @@
                     "female_form": "Mitarbeiterin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Mitarbeiter",
+                    "sentence_fit": "fits",
                     "text": "Mitarbeiter*in"
                 },
                 {
                     "female_form": "Mitarbeiterin",
                     "gender_role": "binary_gender",
                     "male_form": "Mitarbeiter",
+                    "sentence_fit": "fits",
                     "text": "Mitarbeiterin/Mitarbeiter"
                 },
                 {
@@ -198,6 +200,7 @@
                     "text": "Mitarbeitende"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Personal"
                 }
             ],
@@ -292,21 +295,26 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "der Sicherheitsleitungsperson"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "der Sicherheitsleitung"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "der Geschäftsführung"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "des Management"
                 },
                 {
                     "female_form": "der Sicherheitschefin",
                     "gender_role": "inclusive_gender",
                     "male_form": "des Sicherheitschefs",
+                    "sentence_fit": "fits",
                     "text": "der*des Sicherheitschef*in"
                 }
             ],

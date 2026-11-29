@@ -9,21 +9,25 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "ayant l'expérience requise"
                 },
                 {
                     "female_form": "expérimentée",
                     "gender_role": "inclusive_gender",
                     "male_form": "expérimenté",
+                    "sentence_fit": "fits",
                     "text": "expérimenté·e"
                 },
                 {
                     "female_form": "expérimentée",
                     "gender_role": "binary_gender",
                     "male_form": "expérimenté",
+                    "sentence_fit": "fits",
                     "text": "expérimenté ou expérimentée"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ayant de l'expérience"
                 },
                 {
@@ -51,21 +55,25 @@
             "alternatives": [
                 {
                     "collective_noun": true,
+                    "sentence_fit": "rewrite",
                     "text": "La candidature"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "La personne candidate"
                 },
                 {
                     "female_form": "La candidate",
                     "gender_role": "inclusive_gender",
                     "male_form": "Le candidat",
+                    "sentence_fit": "rewrite",
                     "text": "La·le candidat·e"
                 },
                 {
                     "female_form": "La candidate",
                     "gender_role": "binary_gender",
                     "male_form": "Le candidat",
+                    "sentence_fit": "rewrite",
                     "text": "Le candidat ou la candidate"
                 }
             ],
@@ -101,21 +109,25 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "ayant l'expérience requise"
                 },
                 {
                     "female_form": "expérimentées",
                     "gender_role": "inclusive_gender",
                     "male_form": "expérimentés",
+                    "sentence_fit": "fits",
                     "text": "expérimenté·es"
                 },
                 {
                     "female_form": "expérimentées",
                     "gender_role": "binary_gender",
                     "male_form": "expérimentés",
+                    "sentence_fit": "fits",
                     "text": "expérimentés et expérimentées"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ayant de l'expérience"
                 },
                 {
@@ -176,15 +188,19 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "dans des situations difficiles"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "face à un enjeu important"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "lorsque les délais sont serrés"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "face à des attentes précises"
                 }
             ],

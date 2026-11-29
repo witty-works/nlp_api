@@ -75,21 +75,26 @@
                     "female_form": "Mitarbeiterinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Mitarbeiter",
+                    "sentence_fit": "fits",
                     "text": "Mitarbeiter*innen"
                 },
                 {
                     "female_form": "Mitarbeiterinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Mitarbeiter",
+                    "sentence_fit": "fits",
                     "text": "Mitarbeiterinnen und Mitarbeiter"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Mitarbeiterschaft"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Mitarbeitende"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Personal"
                 }
             ],

@@ -9,9 +9,11 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "eine praktizierende Muslimin"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "eine praktizierende Muslima"
                 }
             ],

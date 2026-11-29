@@ -1126,6 +1126,11 @@ class ResultAlternative(BaseModel):
     male_form: Optional[str] = None
     female_form: Optional[str] = None
     gender_role: Optional[GenderedRolesFormatBasicType] = None
+    # Whether this alternative fits the sentence (app/sentence_fit.py):
+    # "fits" as it is, or only after a "rewrite" through /v1.0/rephrase,
+    # because a word outside the finding would no longer agree with it.
+    # Absent when it was not checked.
+    sentence_fit: Optional[Literal["fits", "rewrite"]] = None
 
 
 class ResultExplanation(Explanation):
@@ -1180,7 +1185,11 @@ class ResultOut(BaseModel):
         long_explanation: str | None = None,
         video_url: str | None = None,
         image_url: str | None = None,
+        verdicts: list | None = None,
     ):
+        """``verdicts`` (app/sentence_fit.py) runs parallel to
+        ``alternatives``; it is kept apart from them because a rule's
+        alternatives are shared between requests."""
         if end is None:
             end = start + len(text)
 
@@ -1336,6 +1345,7 @@ class ResultOut(BaseModel):
             ResultOut.isUpper(text, text_id, full_text, start, category, language.lang),
             alternatives,
             config.alternatives_max_count,
+            verdicts,
         )
 
         if category == "orthography":
@@ -1412,14 +1422,19 @@ class ResultOut(BaseModel):
         is_upper: bool,
         alternatives: list[Alternative],
         alternatives_max_count: int,
+        verdicts: list | None = None,
     ):
+        # Imported here: sentence_fit builds on these models.
+        from app.sentence_fit import Fit
+
         if alternatives is None:
             return text, start, [], False
 
         written_as_alternative = False
         cleaned_alternatives = {}
 
-        for alternative in alternatives:
+        for index, alternative in enumerate(alternatives):
+            verdict = verdicts[index] if verdicts else None
             if alternative.is_remove:
                 variation = ResultAlternative(
                     remove=True,
@@ -1470,11 +1485,18 @@ class ResultOut(BaseModel):
                     male_form=alternative.male_form,
                     female_form=alternative.female_form,
                     gender_role=alternative.gender_role,
+                    sentence_fit=None if verdict is None else str(verdict.fit),
                 )
 
                 if alternative.type != AlternativeType.DEFAULT:
                     variation.type = alternative.type
                     variation.url = alternative.url
+
+                # A duplicate replaces the earlier one, but an earlier
+                # verdict that it needs a rewrite still holds.
+                earlier = cleaned_alternatives.get(alternative.lemma)
+                if earlier is not None and earlier.sentence_fit == Fit.REWRITE:
+                    variation.sentence_fit = earlier.sentence_fit
 
                 cleaned_alternatives[alternative.lemma] = variation
 

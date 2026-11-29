@@ -72,6 +72,7 @@ DEBUG_SETTINGS = (
     "minimum_versions",
     "import_from_dump",
     "log_missing_declension",
+    "sentence_fit_check",
     "log_metrics",
     "aws_region_name",
     "llm_model",
@@ -349,6 +350,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     import_from_dump: bool = True
     log_missing_declension: bool = True
+    # Mark alternatives that only a rewrite of the sentence makes fit
+    # (app/sentence_fit.py); off to compare latency or to roll back.
+    sentence_fit_check: bool = True
     log_metrics: Optional[bool] = False
     # Bedrock's region. Its credentials are not settings of ours: LiteLLM
     # finds them the standard AWS way (AWS_ACCESS_KEY_ID and

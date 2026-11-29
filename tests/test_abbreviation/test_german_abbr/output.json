@@ -9,18 +9,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Frauen, Lesben, intersexuelle Personen, nicht-binäre-Personen, Trans*gender"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Frauen, Lesben, intersexuelle Personen, nicht-binäre-Personen, Trans/gender"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Frauen, Lesben, intersexuelle Personen, nicht-binäre-Personen, Trans*gender (FLINT)"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Frauen, Lesben, intersexuelle Personen, nicht-binäre-Personen, Trans/gender (FLINT)"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Alle, die aufgrund ihrer Geschlechtsidentität und sexuellen Orientierung im Patriarchat diskriminiert werden"
                 }
             ],
@@ -47,21 +52,26 @@
                     "female_form": "Partnerinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Partner",
+                    "sentence_fit": "fits",
                     "text": "Partner*innen"
                 },
                 {
                     "female_form": "Partnerinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Partner",
+                    "sentence_fit": "fits",
                     "text": "Partnerinnen und Partner"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Partnerschaft"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Erwachsene"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Menschen"
                 }
             ],

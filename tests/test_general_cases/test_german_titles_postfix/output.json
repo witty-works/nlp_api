@@ -12,21 +12,26 @@
                     "female_form": "Unsere Fachärztin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Unser Facharzt",
+                    "sentence_fit": "fits",
                     "text": "Unser*e Fachärztin*Facharzt"
                 },
                 {
                     "female_form": "Unsere Fachärztin",
                     "gender_role": "binary_gender",
                     "male_form": "Unser Facharzt",
+                    "sentence_fit": "fits",
                     "text": "Unser/e Fachärztin/Facharzt"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Unser medizinisches Team"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Unsere Praxis"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Unsere Untersuchung"
                 }
             ],
@@ -62,21 +67,26 @@
                     "female_form": "Fachärztinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Fachärzte",
+                    "sentence_fit": "rewrite",
                     "text": "Fachärzt*innen"
                 },
                 {
                     "female_form": "Fachärztinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Fachärzte",
+                    "sentence_fit": "rewrite",
                     "text": "Fachärztinnen und Fachärzte"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Medizinisches Team"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Praxen"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Untersuchungen"
                 }
             ],
@@ -112,12 +122,14 @@
                     "female_form": "Jüdinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Juden",
+                    "sentence_fit": "fits",
                     "text": "Jüdinnen*Juden"
                 },
                 {
                     "female_form": "Jüdinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Juden",
+                    "sentence_fit": "fits",
                     "text": "Jüdinnen und Juden"
                 }
             ],
@@ -192,6 +204,7 @@
                     "remove": true
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "eine Taschenuhr"
                 }
             ],
@@ -369,21 +382,26 @@
                     "female_form": "Eine Ingenieurin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Ein Ingenieur",
+                    "sentence_fit": "fits",
                     "text": "Ein*e Ingenieur*in"
                 },
                 {
                     "female_form": "Eine Ingenieurin",
                     "gender_role": "binary_gender",
                     "male_form": "Ein Ingenieur",
+                    "sentence_fit": "fits",
                     "text": "Ein/e Ingenieurin/Ingenieur"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Ein Engineering-Team"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Ein Engineering"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Eine Technik"
                 }
             ],
@@ -419,21 +437,26 @@
                     "female_form": "Eine Elektroingenieurin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Ein Elektroingenieur",
+                    "sentence_fit": "fits",
                     "text": "Ein*e Elektroingenieur*in"
                 },
                 {
                     "female_form": "Eine Elektroingenieurin",
                     "gender_role": "binary_gender",
                     "male_form": "Ein Elektroingenieur",
+                    "sentence_fit": "fits",
                     "text": "Ein/e Elektroingenieurin/Elektroingenieur"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Ein Elektroengineering-Team"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Ein Elektroengineering"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Eine Elektrotechnik"
                 }
             ],

@@ -178,15 +178,18 @@
                     "female_form": "die Lehrerin",
                     "gender_role": "inclusive_gender",
                     "male_form": "der Lehrer",
+                    "sentence_fit": "rewrite",
                     "text": "de Lehrere"
                 },
                 {
                     "female_form": "die Lehrerin",
                     "gender_role": "binary_gender",
                     "male_form": "der Lehrer",
+                    "sentence_fit": "rewrite",
                     "text": "die/der Lehrerin/Lehrer"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "die Lehrkraft"
                 }
             ],

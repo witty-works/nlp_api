@@ -70,9 +70,11 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "substantial contribution to business success"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "amazing display of capability"
                 }
             ],

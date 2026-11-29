@@ -12,12 +12,15 @@
                     "female_form": "Bewerberinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Bewerber",
+                    "sentence_fit": "fits",
                     "text": "Bewerber*innen"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Bewerbende"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Bewerbungen"
                 }
             ],
@@ -71,15 +74,19 @@
                     "female_form": "Fachfrau",
                     "gender_role": "inclusive_gender",
                     "male_form": "Fachmann",
+                    "sentence_fit": "rewrite",
                     "text": "Fachfrau*Fachmann"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Fachpersonal"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Fachperson"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Fachkraft"
                 },
                 {
@@ -122,15 +129,19 @@
                     "female_form": "Fachfrau",
                     "gender_role": "inclusive_gender",
                     "male_form": "Fachmann",
+                    "sentence_fit": "fits",
                     "text": "Fachfrau*Fachmann"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Fachpersonal"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Fachperson"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Fachkraft"
                 },
                 {
@@ -173,15 +184,19 @@
                     "female_form": "Fachfrau",
                     "gender_role": "inclusive_gender",
                     "male_form": "Fachmann",
+                    "sentence_fit": "fits",
                     "text": "Fachfrau*Fachmann"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Fachpersonal"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Fachperson"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Fachkraft"
                 },
                 {

@@ -60,15 +60,19 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Leistung"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Durchsatz"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Leistungsfähigkeit"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Erfüllung"
                 }
             ],
@@ -92,12 +96,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Key Performance Indicator (KPI)"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Leistungskennzahl"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Kennzahl"
                 }
             ],

@@ -12,15 +12,18 @@
                     "female_form": "der Asset-Datenschutzbeauftragten",
                     "gender_role": "inclusive_gender",
                     "male_form": "dem Asset-Datenschutzbeauftragten",
+                    "sentence_fit": "fits",
                     "text": "der*dem Asset-Datenschutzbeauftragten"
                 },
                 {
                     "female_form": "der Asset-Datenschutzbeauftragten",
                     "gender_role": "binary_gender",
                     "male_form": "dem Asset-Datenschutzbeauftragten",
+                    "sentence_fit": "fits",
                     "text": "der/dem Asset-Datenschutzbeauftragten"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "dem Asset-Datenschutzmanagement"
                 }
             ],

@@ -38,21 +38,26 @@
                     "female_form": "meine Fachärztin",
                     "gender_role": "inclusive_gender",
                     "male_form": "meinen Facharzt",
+                    "sentence_fit": "fits",
                     "text": "meine*n Fachärztin*Facharzt"
                 },
                 {
                     "female_form": "meine Fachärztin",
                     "gender_role": "binary_gender",
                     "male_form": "meinen Facharzt",
+                    "sentence_fit": "fits",
                     "text": "meine/n Fachärztin/Facharzt"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "mein medizinisches Team"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "meine Praxis"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "meine Untersuchung"
                 }
             ],
@@ -88,15 +93,18 @@
                     "female_form": "Bundesrätin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Bundesrat",
+                    "sentence_fit": "fits",
                     "text": "Bundesrätin*Bundesrat"
                 },
                 {
                     "female_form": "Bundesrätin",
                     "gender_role": "binary_gender",
                     "male_form": "Bundesrat",
+                    "sentence_fit": "fits",
                     "text": "Bundesrätin/Bundesrat"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Bundesratsmitglied"
                 }
             ],

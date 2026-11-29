@@ -12,12 +12,14 @@
                     "female_form": "einer Mitarbeiterin",
                     "gender_role": "inclusive_gender",
                     "male_form": "eines Mitarbeiters",
+                    "sentence_fit": "fits",
                     "text": "einer*eines Mitarbeiter*in"
                 },
                 {
                     "female_form": "einer Mitarbeiterin",
                     "gender_role": "binary_gender",
                     "male_form": "eines Mitarbeiters",
+                    "sentence_fit": "fits",
                     "text": "einer/eines Mitarbeiterin/Mitarbeiters"
                 },
                 {
@@ -31,6 +33,7 @@
                     "text": "einer Mitarbeitende"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "eines Personal"
                 }
             ],

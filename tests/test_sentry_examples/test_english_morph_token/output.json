@@ -69,6 +69,7 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "rewrite",
                     "text": "They"
                 }
             ],

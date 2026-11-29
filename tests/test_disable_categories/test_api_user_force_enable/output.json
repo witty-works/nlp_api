@@ -32,15 +32,19 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "minimum viable product"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "minimum viable product (MVP)"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "most valuable player"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "most valuable player (MVP)"
                 }
             ],

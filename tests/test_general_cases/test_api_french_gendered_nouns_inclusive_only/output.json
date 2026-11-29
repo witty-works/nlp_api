@@ -9,26 +9,31 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Les profs"
                 },
                 {
                     "female_form": "Les professeuses",
                     "gender_role": "inclusive_gender",
                     "male_form": "Les professeurs",
+                    "sentence_fit": "rewrite",
                     "text": "Les professeur·ses"
                 },
                 {
                     "collective_noun": true,
+                    "sentence_fit": "rewrite",
                     "text": "Le professorat"
                 },
                 {
                     "female_form": "Les enseignantes",
                     "gender_role": "inclusive_gender",
                     "male_form": "Les enseignants",
+                    "sentence_fit": "rewrite",
                     "text": "Les enseignant·es"
                 },
                 {
                     "collective_noun": true,
+                    "sentence_fit": "fits",
                     "text": "Les corps enseignant"
                 }
             ],
@@ -60,27 +65,32 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Les profs"
                 },
                 {
                     "female_form": "La prof",
                     "gender_role": "inclusive_gender",
                     "male_form": "Le prof",
+                    "sentence_fit": "rewrite",
                     "text": "La·le prof"
                 },
                 {
                     "female_form": "La professeuse",
                     "gender_role": "inclusive_gender",
                     "male_form": "Le professeur",
+                    "sentence_fit": "rewrite",
                     "text": "La·le professeur·se"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Les professeurs"
                 },
                 {
                     "female_form": "La professeur",
                     "gender_role": "inclusive_gender",
                     "male_form": "Le professeur",
+                    "sentence_fit": "rewrite",
                     "text": "La·le professeur"
                 }
             ],
@@ -173,12 +183,14 @@
                     "female_form": "une peintresse",
                     "gender_role": "inclusive_gender",
                     "male_form": "un peintre",
+                    "sentence_fit": "fits",
                     "text": "un·e peintre·sse"
                 },
                 {
                     "female_form": "une peintre",
                     "gender_role": "inclusive_gender",
                     "male_form": "un peintre",
+                    "sentence_fit": "fits",
                     "text": "un·e peintre"
                 }
             ],

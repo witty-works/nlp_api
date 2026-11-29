@@ -7,20 +7,25 @@
             "alternatives": [
                 {
                     "context": "Person first",
+                    "sentence_fit": "fits",
                     "text": "colleague in engineering",
                     "type": "person_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "engineering team"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "development team"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "development"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "engineering"
                 }
             ],

@@ -7,6 +7,7 @@
             "alternatives": [
                 {
                     "context": "Identity first",
+                    "sentence_fit": "fits",
                     "text": "a substance user",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
@@ -33,19 +34,24 @@
             "alternatives": [
                 {
                     "context": "in marketing",
+                    "sentence_fit": "fits",
                     "text": "point of contact"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "point of contact (POC)"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "proof of concept"
                 },
                 {
                     "context": "in film, science, engineering",
+                    "sentence_fit": "fits",
                     "text": "proof of concept (POC)"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "People of Colour"
                 }
             ],

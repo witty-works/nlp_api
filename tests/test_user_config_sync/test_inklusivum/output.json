@@ -64,18 +64,23 @@
                     "female_form": "Jede Expertin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Jeder Experte",
+                    "sentence_fit": "fits",
                     "text": "Jedey Expertere"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Jede Fachgröße"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Jede Kapazität"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Jede Fachkraft"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Jede Fachperson"
                 }
             ],
@@ -112,9 +117,11 @@
                     "female_form": "Die Lehrerin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Der Lehrer",
+                    "sentence_fit": "fits",
                     "text": "De Lehrere"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Die Lehrkraft"
                 }
             ],
@@ -149,6 +156,7 @@
                     "female_form": "der Schülerin",
                     "gender_role": "inclusive_gender",
                     "male_form": "dem Schüler",
+                    "sentence_fit": "fits",
                     "text": "derm Schülere"
                 },
                 {
@@ -157,6 +165,7 @@
                     "text": "der Schülerschaft"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "dem Schulkind"
                 }
             ],
@@ -193,6 +202,7 @@
                     "female_form": "eine Mitarbeiterin",
                     "gender_role": "inclusive_gender",
                     "male_form": "einen Mitarbeiter",
+                    "sentence_fit": "fits",
                     "text": "ein Mitarbeitere"
                 },
                 {
@@ -206,9 +216,11 @@
                     "text": "eine Mitarbeitende"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ein Personal"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "eine Belegschaft"
                 }
             ],
@@ -279,12 +291,15 @@
                     "female_form": "Kolleginnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Kollegen",
+                    "sentence_fit": "fits",
                     "text": "Kollegernen"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Kollegschaft"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Team"
                 }
             ],

@@ -12,15 +12,18 @@
                     "female_form": "die Managerin",
                     "gender_role": "inclusive_gender",
                     "male_form": "der Manager",
+                    "sentence_fit": "fits",
                     "text": "die*der Manager*in"
                 },
                 {
                     "female_form": "die Managerin",
                     "gender_role": "binary_gender",
                     "male_form": "der Manager",
+                    "sentence_fit": "fits",
                     "text": "die/der Managerin/Manager"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "das Management"
                 }
             ],
@@ -51,12 +54,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "deine Leitungsperson"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "deine Leitung"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "dein Management"
                 }
             ],

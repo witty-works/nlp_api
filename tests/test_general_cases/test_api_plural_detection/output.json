@@ -9,9 +9,11 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Arbeitstage"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Tagessätze"
                 }
             ],

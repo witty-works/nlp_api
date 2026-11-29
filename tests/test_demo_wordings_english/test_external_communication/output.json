@@ -6,12 +6,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "rewrite",
                     "text": "a management team"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "a management"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "they"
                 }
             ],

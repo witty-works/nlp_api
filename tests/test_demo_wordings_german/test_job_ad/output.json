@@ -55,18 +55,22 @@
                     "female_form": "Projektleiterin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Projektleiter",
+                    "sentence_fit": "rewrite",
                     "text": "Projektleiter*in"
                 },
                 {
                     "female_form": "Projektleiterin",
                     "gender_role": "binary_gender",
                     "male_form": "Projektleiter",
+                    "sentence_fit": "rewrite",
                     "text": "Projektleiterin/Projektleiter"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Projektleitung"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Projektlead"
                 }
             ],
@@ -300,18 +304,22 @@
                     "female_form": "Kolleginnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Kollegen",
+                    "sentence_fit": "fits",
                     "text": "Kolleg*innen"
                 },
                 {
                     "female_form": "Kolleginnen",
                     "gender_role": "binary_gender",
                     "male_form": "Kollegen",
+                    "sentence_fit": "fits",
                     "text": "Kolleginnen und Kollegen"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Kollegschaft"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Team"
                 }
             ],
@@ -381,15 +389,19 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Sternstunden"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Meilensteine"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Teamziele"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "zuverlässige Ergebnisse"
                 }
             ],

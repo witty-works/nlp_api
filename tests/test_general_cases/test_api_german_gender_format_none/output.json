@@ -42,9 +42,11 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Programmierende"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Programmierungen"
                 }
             ],
@@ -75,15 +77,19 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Kundschaft"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Klientel"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Auftraggebende"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Bestellende"
                 }
             ],

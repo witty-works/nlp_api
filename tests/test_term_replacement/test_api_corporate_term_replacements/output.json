@@ -223,6 +223,7 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "globus (welt)"
                 }
             ],
@@ -245,6 +246,7 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Globus (welt)"
                 }
             ],
@@ -267,6 +269,7 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Globus (welt)"
                 }
             ],
@@ -289,6 +292,7 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Deutsche Natur"
                 }
             ],

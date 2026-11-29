@@ -12,21 +12,26 @@
                     "female_form": "Ärztin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Arzt",
+                    "sentence_fit": "rewrite",
                     "text": "Arzte"
                 },
                 {
                     "female_form": "Ärztin",
                     "gender_role": "binary_gender",
                     "male_form": "Arzt",
+                    "sentence_fit": "rewrite",
                     "text": "Ärztin/Arzt"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "medizinisches Team"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Praxis"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Untersuchung"
                 }
             ],

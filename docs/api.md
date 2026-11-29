@@ -52,6 +52,24 @@ rest is cut off at a word boundary and `limit_reached` says so. A `text` over
 100000 characters is refused with a `422`, and so is a config list
 (`disabled_categories`, `addons`) of more than 500 entries.
 
+An alternative's `sentence_fit` says whether it fits the rest of the
+sentence:
+
+| `sentence_fit` | Meaning |
+| --- | --- |
+| `"fits"` | It fits as it is: no LLM call is needed |
+| `"rewrite"` | Only a rewrite of the sentence by the LLM, through `/v1.0/rephrase`, makes it fit: a word outside the finding would no longer agree with it ("Les responsables" for "Le directeur" in "Le directeur est content"), or it is a pronoun that would need another case ("they" in "We hired a businessman") |
+| absent | Not checked: the result is not about a noun, comes from a check that does not compare (French doublets, emoji, patterns), the alternative is a removal or an inspiration, or `SENTENCE_FIT_CHECK` is off |
+
+Only the words the parse links to the flagged noun are compared: its articles
+and adjectives, a relative clause about it, its verb, a pronoun in a clause
+coordinated with that verb, and in French the adjective or participle that
+agrees with it ("est content", "s'est trompé", "semble content", "que nous
+avons vus"). Words the parse does not link to the noun are not seen, so an
+alternative can still need a change there: a possessive referring back
+("Der Lehrer korrigiert seine Hefte"), a pronoun set off by commas ("Le
+directeur, lui, décide"), or a participle the parse attaches elsewhere.
+
 Every endpoint refuses a request body over `REQUEST_MAX_BYTES` (8 MiB by
 default) with a `413`, before it is parsed.
 
