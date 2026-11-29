@@ -1,0 +1,283 @@
+"""`/v2.4/check` marks an alternative with `needs_rephrase` when a word
+outside the finding no longer agrees with it and only a rewrite can fix that
+(app/sentence_fit.py)."""
+
+import asyncio
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.models import Alternative, LangType
+from tests.test_api import set_redis  # noqa: F401  (fixture)
+
+
+def check(text: str, client: TestClient | None = None) -> list[dict]:
+    if client is None:
+        with TestClient(app) as client:
+            return check(text, client)
+    response = client.post(
+        "/v2.4/check",
+        json={"text": text},
+        headers={"X-TESTING-AUTH": "default@gmail.com"},
+    )
+    assert response.status_code == 200
+    return response.json()["results"]
+
+
+def result_for(text: str, flagged: str, client: TestClient | None = None) -> dict:
+    for result in check(text, client):
+        if text[result["start"] : result["end"]] == flagged:
+            return result
+    raise AssertionError(f"{flagged!r} not flagged in {text!r}")
+
+
+def alternatives_for(
+    text: str, flagged: str, client: TestClient | None = None
+) -> dict[str, dict]:
+    return {
+        alternative["text"]: alternative
+        for alternative in result_for(text, flagged, client)["alternatives"]
+    }
+
+
+def needing_rephrase(alternatives: dict[str, dict]) -> set[str]:
+    return {
+        text
+        for text, alternative in alternatives.items()
+        if alternative.get("needs_rephrase")
+    }
+
+
+def judge(text: str, flagged: str, lemmas: list[str]):
+    from app.sentence_fit import judge_alternatives
+
+    alternatives = [Alternative(lemma, lemma.split()) for lemma in lemmas]
+    start = text.index(flagged)
+    with TestClient(app):
+        context = app.state.context
+        doc = context.model.fetch_tokens(LangType.DE, text)
+        return asyncio.run(
+            judge_alternatives(
+                LangType.DE,
+                doc,
+                start,
+                start + len(flagged),
+                alternatives,
+                context.rule_check.alternative_features,
+            )
+        )
+
+
+def sites_of(verdict) -> list[tuple[str, str]]:
+    return [(site.token.text, str(site.role)) for site in verdict.sites]
+
+
+def test_a_plural_alternative_for_a_subject_needs_rephrase(set_redis):  # noqa: F811
+    from app.sentence_fit import Fit
+
+    plural, singular = judge(
+        "Der Herr des Hauses entscheidet.", "Der Herr", ["Alle", "Der höfliche Mensch"]
+    )
+    assert plural.fit == Fit.NEEDS_REPHRASE
+    assert sites_of(plural) == [("entscheidet", "verb")]
+    assert singular.fit == Fit.FITS
+
+
+def test_a_feminine_alternative_needs_rephrase_for_the_article_and_adjective(
+    set_redis,
+):  # noqa: F811
+    alternatives = alternatives_for("Wir suchen einen erfahrenen Fachmann.", "Fachmann")
+    assert alternatives["Fachkraft"]["needs_rephrase"] is True
+    assert alternatives["Fachperson"]["needs_rephrase"] is True
+
+
+def test_a_feminine_alternative_before_a_relative_clause_needs_rephrase(
+    set_redis,
+):  # noqa: F811
+    from app.sentence_fit import Fit
+
+    [verdict] = judge(
+        "Wir suchen einen Herrn, der das Projekt leitet.",
+        "einen Herrn",
+        ["eine Erwachsene"],
+    )
+    assert verdict.fit == Fit.NEEDS_REPHRASE
+    assert sites_of(verdict) == [("der", "relative_pronoun")]
+
+
+def test_a_pair_disagrees_with_the_relative_pronoun_only(set_redis):  # noqa: F811
+    alternatives = alternatives_for(
+        "Wir suchen einen Herrn, der das Projekt leitet.", "einen Herrn"
+    )
+    assert alternatives["eine*n Erwachsene*n"]["needs_rephrase"] is True
+    assert not any(
+        "needs_rephrase" in alternatives[text]
+        for text in alternatives
+        if "Menschen" in text
+    )
+
+
+def test_a_collective_noun_for_a_plural_needs_rephrase(set_redis):  # noqa: F811
+    alternatives = alternatives_for("Die Mitarbeiter entscheiden heute.", "Mitarbeiter")
+    assert needing_rephrase(alternatives) >= {"Mitarbeiterschaft", "Personal"}
+    assert "needs_rephrase" not in alternatives["Mitarbeiter*innen"]
+
+
+def test_a_noun_declined_like_an_adjective_needs_rephrase_after_an_article(
+    set_redis,
+):  # noqa: F811
+    # "Die Mitarbeitende entscheiden": after "die" the plural is "Mitarbeitenden".
+    alternatives = alternatives_for("Die Mitarbeiter entscheiden heute.", "Mitarbeiter")
+    assert alternatives["Mitarbeitende"]["needs_rephrase"] is True
+
+
+def test_an_english_collective_noun_has_no_number_of_its_own(set_redis):  # noqa: F811
+    from app.sentence_fit import Features
+
+    # The English noun table lists "police" as a singular, but "The police is
+    # here" is wrong. The rule data does not mark "police" as collective yet
+    # (witty-works/rule-editor#198), so the flag is set here.
+    police = Alternative("police", ["police"])
+    police.is_collective_noun = True
+    with TestClient(app):
+        features = app.state.context.rule_check.alternative_features
+        result = asyncio.run(features.of(LangType.EN, police, Features(None, "Sing")))
+    assert result.number is None
+
+
+def test_a_finding_without_agreeing_words_fits(set_redis):  # noqa: F811
+    result = result_for("Wir danken dem Herrn.", "dem Herrn")
+    assert result["fit_checked"] is True
+    assert not any(
+        "needs_rephrase" in alternative for alternative in result["alternatives"]
+    )
+
+
+def test_a_pronoun_alternative_takes_the_case_of_the_noun(set_redis):  # noqa: F811
+    from app.sentence_fit import Fit
+
+    # "Wir danken Alle": the dative is "allen".
+    [dative] = judge("Wir danken dem Herrn.", "dem Herrn", ["Alle"])
+    assert dative.fit == Fit.NEEDS_REPHRASE
+    assert sites_of(dative) == [("Herrn", "case")]
+    # "We hired they": the object form is "them".
+    alternatives = alternatives_for(
+        "We hired a businessman yesterday.", "a businessman"
+    )
+    assert alternatives["they"]["needs_rephrase"] is True
+    assert "needs_rephrase" not in alternatives["an entrepreneur"]
+
+
+def test_equal_unknown_features_do_not_fit(set_redis):  # noqa: F811
+    from app.sentence_fit import Features, Fit, Role, Site, assess
+
+    with TestClient(app):
+        doc = app.state.context.model.fetch_tokens(LangType.DE, "Der Herr kommt.")
+    unknown = Features(None, None)
+    verdict = asyncio.run(
+        assess(LangType.DE, [Site(doc[2], Role.VERB)], unknown, unknown)
+    )
+    assert verdict.fit == Fit.NEEDS_REPHRASE
+
+
+def test_a_duplicate_keeps_needs_rephrase(set_redis):  # noqa: F811
+    from types import SimpleNamespace
+
+    from app.models import ResultOut
+    from app.sentence_fit import Fit, Verdict
+
+    alternatives = [Alternative("Alle", ["Alle"]), Alternative("Alle", ["Alle"])]
+    _, _, cleaned, _ = ResultOut.clean_alternatives(
+        SimpleNamespace(lang=LangType.DE),
+        "Der Herr",
+        "gender-orientation",
+        0,
+        False,
+        alternatives,
+        5,
+        [Verdict(Fit.NEEDS_REPHRASE), Verdict(Fit.FITS)],
+    )
+    assert [alternative.needs_rephrase for alternative in cleaned] == [True]
+
+
+def test_a_french_plural_article_makes_the_alternative_plural(set_redis):  # noqa: F811
+    alternatives = alternatives_for("Le directeur a décidé.", "Le directeur")
+    assert alternatives["Les responsables"]["needs_rephrase"] is True
+    assert "needs_rephrase" not in alternatives["La direction"]
+
+
+def test_a_french_predicate_follows_the_gender(set_redis):  # noqa: F811
+    alternatives = alternatives_for("Le directeur est content.", "Le directeur")
+    assert alternatives["La direction"]["needs_rephrase"] is True
+
+
+def test_english_they_takes_a_plural_verb(set_redis):  # noqa: F811
+    alternatives = alternatives_for(
+        "The chairman decides, and he signs the letters.", "chairman"
+    )
+    assert alternatives["they"]["needs_rephrase"] is True
+
+
+def test_an_extended_span_still_finds_its_head(set_redis):  # noqa: F811
+    # The finding is "Herrn", the span grows to take in its article.
+    result = result_for(
+        "Wir suchen einen Herrn, der das Projekt leitet.", "einen Herrn"
+    )
+    assert result["fit_checked"] is True
+
+
+def test_findings_from_other_checks_are_not_checked(set_redis):  # noqa: F811
+    # French doublets come from their own check, which judges no alternatives.
+    result = result_for(
+        "Le directeur ou la directrice décide.", "Le directeur ou la directrice"
+    )
+    assert "fit_checked" not in result
+
+
+def test_a_verb_finding_is_not_checked(set_redis):  # noqa: F811
+    result = result_for("Wir suchen einen Herrn, der das Projekt leitet.", "leitet")
+    assert "fit_checked" not in result
+    assert not any(
+        "needs_rephrase" in alternative for alternative in result["alternatives"]
+    )
+
+
+def test_the_check_can_be_switched_off(set_redis, monkeypatch):  # noqa: F811
+    text = "Le directeur a décidé."
+    with TestClient(app) as client:
+        assert needing_rephrase(alternatives_for(text, "Le directeur", client))
+        monkeypatch.setattr(app.state.context.settings, "sentence_fit_check", False)
+        result = result_for(text, "Le directeur", client)
+    assert "fit_checked" not in result
+    assert not any(
+        "needs_rephrase" in alternative for alternative in result["alternatives"]
+    )
+
+
+@pytest.mark.parametrize(
+    "lang, lemma, expected",
+    [
+        ("de", "Alle", "Plur"),
+        ("de", "Der alle", "Plur"),
+        ("de", "Mitarbeiterinnen und Mitarbeiter", "Plur"),
+        ("de", "Mitarbeiterschaft", "Sing"),
+        ("fr", "Les responsables", "Plur"),
+        ("en", "they", "Plur"),
+        ("en", "team members", "Plur"),
+        ("en", "chairperson", "Sing"),
+    ],
+)
+def test_the_number_of_an_alternative(set_redis, lang, lemma, expected):  # noqa: F811
+    from app.sentence_fit import Features
+
+    with TestClient(app):
+        features = app.state.context.rule_check.alternative_features
+        result = asyncio.run(
+            features.of(
+                LangType(lang),
+                Alternative(lemma, lemma.split()),
+                Features(None, "Sing"),
+            )
+        )
+    assert result.number == expected

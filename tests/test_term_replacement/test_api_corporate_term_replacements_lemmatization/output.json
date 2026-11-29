@@ -120,6 +120,7 @@
                 "text": "better ding",
                 "url": "https://witty.works/foo bar"
             },
+            "fit_checked": true,
             "gravity": 0.9,
             "label": "Dictionary",
             "start": 44,

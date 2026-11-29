@@ -9,28 +9,33 @@
         {
             "alternatives": [
                 {
+                    "needs_rephrase": true,
                     "text": "Les profs"
                 },
                 {
                     "female_form": "Les professeuses",
                     "gender_role": "inclusive_gender",
                     "male_form": "Les professeurs",
+                    "needs_rephrase": true,
                     "text": "Les professeur·ses"
                 },
                 {
                     "female_form": "Les professeuses",
                     "gender_role": "binary_gender",
                     "male_form": "Les professeurs",
+                    "needs_rephrase": true,
                     "text": "Les professeurs et les professeuses"
                 },
                 {
                     "collective_noun": true,
+                    "needs_rephrase": true,
                     "text": "Le professorat"
                 },
                 {
                     "female_form": "Les enseignantes",
                     "gender_role": "inclusive_gender",
                     "male_form": "Les enseignants",
+                    "needs_rephrase": true,
                     "text": "Les enseignant·es"
                 }
             ],
@@ -51,6 +56,7 @@
                 "text": "Fait généralement penser à des hommes",
                 "url": "https://www.witty.works/fr/categories/genre-orientation-sexuelle/masculin-générique?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Genre + Orientation sexuelle: Masculin générique",
             "proficiency_level": "unconscious_bias",
@@ -65,27 +71,32 @@
                     "female_form": "La prof",
                     "gender_role": "inclusive_gender",
                     "male_form": "Le prof",
+                    "needs_rephrase": true,
                     "text": "La·le prof"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Les profs"
                 },
                 {
                     "female_form": "La prof",
                     "gender_role": "binary_gender",
                     "male_form": "Le prof",
+                    "needs_rephrase": true,
                     "text": "Le prof ou la prof"
                 },
                 {
                     "female_form": "La professeuse",
                     "gender_role": "inclusive_gender",
                     "male_form": "Le professeur",
+                    "needs_rephrase": true,
                     "text": "La·le professeur·se"
                 },
                 {
                     "female_form": "La professeuse",
                     "gender_role": "binary_gender",
                     "male_form": "Le professeur",
+                    "needs_rephrase": true,
                     "text": "Le professeur ou la professeuse"
                 }
             ],
@@ -106,6 +117,7 @@
                 "text": "Fait généralement penser à des hommes",
                 "url": "https://www.witty.works/fr/categories/genre-orientation-sexuelle/masculin-générique?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Genre + Orientation sexuelle: Masculin générique",
             "proficiency_level": "unconscious_bias",
@@ -222,6 +234,7 @@
                 "text": "Fait généralement penser à des hommes",
                 "url": "https://www.witty.works/fr/categories/genre-orientation-sexuelle/nom-de-métier?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Genre + Orientation sexuelle: Nom de métier",
             "proficiency_level": "unconscious_bias",
@@ -263,6 +276,7 @@
                 "text": "Entretient la vision traditionnelle binaire du genre",
                 "url": "https://www.witty.works/fr/categories/genre-orientation-sexuelle/binarité-de-genre?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 3.0,
             "label": "Genre + Orientation sexuelle: Binarité de genre",
             "proficiency_level": "unconscious_bias",

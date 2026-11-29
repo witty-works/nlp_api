@@ -76,9 +76,11 @@
                     "text": "Kolleginnen und Kollegen"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Kollegschaft"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Team"
                 }
             ],
@@ -100,6 +102,7 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -111,12 +114,15 @@
         {
             "alternatives": [
                 {
+                    "needs_rephrase": true,
                     "text": "ein Team"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "eine Equipe"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "eine Gruppe"
                 }
             ],
@@ -136,6 +142,7 @@
                 "text": "Wortteil macht andere Geschlechter unsichtbar",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/angedeutetes-gender?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Angedeutetes Gender",
             "proficiency_level": "unconscious_bias",
@@ -179,6 +186,7 @@
                 "url": "https://www.witty.works/de/kategorien/soziale-motivation/agentische-sprache?reducedView=true",
                 "video_url": "https://www.witty.works/assets/media/Agentische Sprache.mp4"
             },
+            "fit_checked": true,
             "gravity": 3.0,
             "label": "Soziale Motivation: Agentische Sprache",
             "proficiency_level": "unconscious_bias",

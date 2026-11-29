@@ -55,18 +55,22 @@
                     "female_form": "Projektleiterin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Projektleiter",
+                    "needs_rephrase": true,
                     "text": "Projektleiter*in"
                 },
                 {
                     "female_form": "Projektleiterin",
                     "gender_role": "binary_gender",
                     "male_form": "Projektleiter",
+                    "needs_rephrase": true,
                     "text": "Projektleiterin/Projektleiter"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Projektleitung"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Projektlead"
                 }
             ],
@@ -88,6 +92,7 @@
                 "text": "Bedient altmodisches Konzept von Führung",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/führungsbild?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Führungsbild",
             "proficiency_level": "unconscious_bias",
@@ -309,9 +314,11 @@
                     "text": "Kolleginnen und Kollegen"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Kollegschaft"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Team"
                 }
             ],
@@ -333,6 +340,7 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -403,6 +411,7 @@
                 "text": "Der Begriff wirkt überzogen und daher nicht einladend.",
                 "url": "https://www.witty.works/de/kategorien/soziale-motivation/übertreibung?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Soziale Motivation: Übertreibung",
             "proficiency_level": "unconscious_bias",

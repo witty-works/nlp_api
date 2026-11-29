@@ -32,6 +32,7 @@
                 "text": "Nicht konsistente Geschlechts-Schreibweise",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/inklusive-endung?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Inklusive Endung",
             "proficiency_level": "unconscious_bias",
@@ -71,15 +72,19 @@
                     "female_form": "Fachfrau",
                     "gender_role": "inclusive_gender",
                     "male_form": "Fachmann",
+                    "needs_rephrase": true,
                     "text": "Fachfrau*Fachmann"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Fachpersonal"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Fachperson"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Fachkraft"
                 },
                 {
@@ -108,6 +113,7 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -159,6 +165,7 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -210,6 +217,7 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",

@@ -69,6 +69,7 @@
         {
             "alternatives": [
                 {
+                    "needs_rephrase": true,
                     "text": "They"
                 }
             ],
@@ -88,6 +89,7 @@
                 "text": "Repeats outdated ideas about leading",
                 "url": "https://www.witty.works/en/categories/gender-orientation/traditional-leadership?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 3.0,
             "label": "Gender + Orientation: Traditional leadership",
             "proficiency_level": "unconscious_bias",

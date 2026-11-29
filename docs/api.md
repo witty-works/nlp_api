@@ -52,6 +52,27 @@ rest is cut off at a word boundary and `limit_reached` says so. A `text` over
 100000 characters is refused with a `422`, and so is a config list
 (`disabled_categories`, `addons`) of more than 500 entries.
 
+A result about a noun has `fit_checked: true` when Witty compared its
+alternatives with the rest of the sentence. An alternative in such a result
+has `needs_rephrase: true` when a word outside the finding would no longer
+agree with it ("Les responsables" for "Le directeur" in "Le directeur est
+content"), or when it is a pronoun that would need another case ("they" in
+"We hired a businessman"). Only a rewrite of the sentence by the LLM, through
+`/v1.0/rephrase`, makes it fit. Without `needs_rephrase` it fits as it is.
+Removals and inspirations are not checked and never have the key. Without
+`fit_checked` nothing is known about the fit: the result is not about a noun,
+comes from a check that does not compare (French doublets, emoji, patterns),
+or `SENTENCE_FIT_CHECK` is off.
+
+Only the words the parse links to the flagged noun are compared: its articles
+and adjectives, a relative clause about it, its verb, a pronoun in a clause
+coordinated with that verb, and in French the adjective or participle that
+agrees with it ("est content", "s'est trompé", "semble content", "que nous
+avons vus"). Words the parse does not link to the noun are not seen, so an
+alternative can still need a change there: a possessive referring back
+("Der Lehrer korrigiert seine Hefte"), a pronoun set off by commas ("Le
+directeur, lui, décide"), or a participle the parse attaches elsewhere.
+
 Every endpoint refuses a request body over `REQUEST_MAX_BYTES` (8 MiB by
 default) with a `413`, before it is parsed.
 

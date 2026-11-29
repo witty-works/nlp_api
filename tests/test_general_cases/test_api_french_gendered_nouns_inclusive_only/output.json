@@ -9,22 +9,26 @@
         {
             "alternatives": [
                 {
+                    "needs_rephrase": true,
                     "text": "Les profs"
                 },
                 {
                     "female_form": "Les professeuses",
                     "gender_role": "inclusive_gender",
                     "male_form": "Les professeurs",
+                    "needs_rephrase": true,
                     "text": "Les professeur·ses"
                 },
                 {
                     "collective_noun": true,
+                    "needs_rephrase": true,
                     "text": "Le professorat"
                 },
                 {
                     "female_form": "Les enseignantes",
                     "gender_role": "inclusive_gender",
                     "male_form": "Les enseignants",
+                    "needs_rephrase": true,
                     "text": "Les enseignant·es"
                 },
                 {
@@ -49,6 +53,7 @@
                 "text": "Fait généralement penser à des hommes",
                 "url": "https://www.witty.works/fr/categories/genre-orientation-sexuelle/masculin-générique?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Genre + Orientation sexuelle: Masculin générique",
             "proficiency_level": "unconscious_bias",
@@ -60,27 +65,32 @@
         {
             "alternatives": [
                 {
+                    "needs_rephrase": true,
                     "text": "Les profs"
                 },
                 {
                     "female_form": "La prof",
                     "gender_role": "inclusive_gender",
                     "male_form": "Le prof",
+                    "needs_rephrase": true,
                     "text": "La·le prof"
                 },
                 {
                     "female_form": "La professeuse",
                     "gender_role": "inclusive_gender",
                     "male_form": "Le professeur",
+                    "needs_rephrase": true,
                     "text": "La·le professeur·se"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Les professeurs"
                 },
                 {
                     "female_form": "La professeur",
                     "gender_role": "inclusive_gender",
                     "male_form": "Le professeur",
+                    "needs_rephrase": true,
                     "text": "La·le professeur"
                 }
             ],
@@ -101,6 +111,7 @@
                 "text": "Fait généralement penser à des hommes",
                 "url": "https://www.witty.works/fr/categories/genre-orientation-sexuelle/masculin-générique?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Genre + Orientation sexuelle: Masculin générique",
             "proficiency_level": "unconscious_bias",
@@ -199,6 +210,7 @@
                 "text": "Fait généralement penser à des hommes",
                 "url": "https://www.witty.works/fr/categories/genre-orientation-sexuelle/nom-de-métier?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Genre + Orientation sexuelle: Nom de métier",
             "proficiency_level": "unconscious_bias",

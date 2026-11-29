@@ -80,6 +80,7 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -103,12 +104,15 @@
                     "text": "Kundinnen und Kunden"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Kundschaft"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Klientel"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Auftraggebende"
                 }
             ],
@@ -130,6 +134,7 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",

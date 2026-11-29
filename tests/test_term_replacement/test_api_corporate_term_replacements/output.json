@@ -235,6 +235,7 @@
                 "text": "better globus",
                 "url": "https://witty.works/welt"
             },
+            "fit_checked": true,
             "gravity": 0.9,
             "label": "Wörterbuch",
             "start": 73,
@@ -257,6 +258,7 @@
                 "text": "better globus",
                 "url": "https://witty.works/welt"
             },
+            "fit_checked": true,
             "gravity": 0.9,
             "label": "Wörterbuch",
             "start": 84,
@@ -267,6 +269,7 @@
         {
             "alternatives": [
                 {
+                    "needs_rephrase": true,
                     "text": "Globus (welt)"
                 }
             ],
@@ -279,6 +282,7 @@
                 "text": "better globus",
                 "url": "https://witty.works/welt"
             },
+            "fit_checked": true,
             "gravity": 0.9,
             "label": "Wörterbuch",
             "start": 95,
@@ -289,6 +293,7 @@
         {
             "alternatives": [
                 {
+                    "needs_rephrase": true,
                     "text": "Deutsche Natur"
                 }
             ],
@@ -300,6 +305,7 @@
                 "long_text": "capitalization",
                 "text": "capitalization"
             },
+            "fit_checked": true,
             "gravity": 0.9,
             "label": "Wörterbuch",
             "start": 135,

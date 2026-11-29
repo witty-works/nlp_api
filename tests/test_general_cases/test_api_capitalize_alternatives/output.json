@@ -21,12 +21,15 @@
                     "text": "Kundinnen und Kunden"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Kundschaft"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Klientel"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Auftraggebende"
                 }
             ],
@@ -48,6 +51,7 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -91,6 +95,7 @@
                 "url": "https://www.witty.works/de/kategorien/soziale-motivation/agentische-sprache?reducedView=true",
                 "video_url": "https://www.witty.works/assets/media/Agentische Sprache.mp4"
             },
+            "fit_checked": true,
             "gravity": 3.0,
             "label": "Soziale Motivation: Agentische Sprache",
             "proficiency_level": "unconscious_bias",
@@ -172,6 +177,7 @@
                 "url": "https://www.witty.works/de/kategorien/soziale-motivation/agentische-sprache?reducedView=true",
                 "video_url": "https://www.witty.works/assets/media/Agentische Sprache.mp4"
             },
+            "fit_checked": true,
             "gravity": 3.0,
             "label": "Soziale Motivation: Agentische Sprache",
             "proficiency_level": "unconscious_bias",

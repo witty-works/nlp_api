@@ -47,6 +47,7 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -70,12 +71,15 @@
                     "text": "Kundinnen und Kunden"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Kundschaft"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Klientel"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Auftraggebende"
                 }
             ],
@@ -97,6 +101,7 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -134,6 +139,7 @@
                 "text": "Nicht konsistente Geschlechts-Schreibweise",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/inklusive-endung?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 3.0,
             "label": "Geschlecht + Orientierung: Inklusive Endung",
             "proficiency_level": "unconscious_bias",

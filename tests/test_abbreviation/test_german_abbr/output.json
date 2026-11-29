@@ -21,6 +21,7 @@
                     "text": "Frauen, Lesben, intersexuelle Personen, nicht-binäre-Personen, Trans/gender (FLINT)"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Alle, die aufgrund ihrer Geschlechtsidentität und sexuellen Orientierung im Patriarchat diskriminiert werden"
                 }
             ],
@@ -33,6 +34,7 @@
                 "text": "Werden alle Lesenden diese Abkürzung verstehen?",
                 "url": "https://www.witty.works/de/kategorien/kulturelle-diversität/abkürzung?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 3.0,
             "label": "Kulturelle Diversität: Abkürzung",
             "proficiency_level": "unconscious_bias",
@@ -56,6 +58,7 @@
                     "text": "Partnerinnen und Partner"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Partnerschaft"
                 },
                 {
@@ -82,6 +85,7 @@
                 "text": "Bedient die heteronormative Sicht von Geschlechteridentität",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/binäres-geschlecht?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 3.0,
             "label": "Geschlecht + Orientierung: Binäres Geschlecht",
             "proficiency_level": "unconscious_bias",

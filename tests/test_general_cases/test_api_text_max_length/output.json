@@ -161,6 +161,7 @@
                     "text": "co-workers"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "they"
                 }
             ],
@@ -180,6 +181,7 @@
                 "text": "Enforces the traditional binary form of gender",
                 "url": "https://www.witty.works/en/categories/gender-orientation/gender-binary?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Gender + Orientation: Gender binary",
             "proficiency_level": "unconscious_bias",
@@ -272,6 +274,7 @@
                 "url": "https://www.witty.works/en/categories/social-motive/agentic-language?reducedView=true",
                 "video_url": "https://www.witty.works/assets/media/Agentic Language.mp4"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Social Motive: Agentic language",
             "proficiency_level": "unconscious_bias",
@@ -315,6 +318,7 @@
                 "url": "https://www.witty.works/en/categories/social-motive/agentic-language?reducedView=true",
                 "video_url": "https://www.witty.works/assets/media/Agentic Language.mp4"
             },
+            "fit_checked": true,
             "gravity": 3.0,
             "label": "Social Motive: Agentic language",
             "proficiency_level": "unconscious_bias",
@@ -372,6 +376,7 @@
                     "text": "co-workers"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "they"
                 }
             ],
@@ -391,6 +396,7 @@
                 "text": "Enforces the traditional binary form of gender",
                 "url": "https://www.witty.works/en/categories/gender-orientation/gender-binary?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Gender + Orientation: Gender binary",
             "proficiency_level": "unconscious_bias",
@@ -483,6 +489,7 @@
                 "url": "https://www.witty.works/en/categories/social-motive/agentic-language?reducedView=true",
                 "video_url": "https://www.witty.works/assets/media/Agentic Language.mp4"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Social Motive: Agentic language",
             "proficiency_level": "unconscious_bias",
@@ -526,6 +533,7 @@
                 "url": "https://www.witty.works/en/categories/social-motive/agentic-language?reducedView=true",
                 "video_url": "https://www.witty.works/assets/media/Agentic Language.mp4"
             },
+            "fit_checked": true,
             "gravity": 3.0,
             "label": "Social Motive: Agentic language",
             "proficiency_level": "unconscious_bias",

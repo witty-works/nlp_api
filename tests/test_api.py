@@ -1926,18 +1926,21 @@ def test_rule_debug_gendered_declension_fallback():
         finding = response_content[0]
         assert finding["text"] == "Guatemalteke"
         assert finding["subcategory"] == "titles"
+        # "Der" stays outside the finding, so both need the sentence rewritten.
         assert finding["alternatives"] == [
             {
                 "text": "Guatemaltek*in",
                 "male_form": "Guatemalteken",
                 "female_form": "Guatemaltekin",
                 "gender_role": "inclusive_gender",
+                "needs_rephrase": True,
             },
             {
                 "text": "Guatemaltekin/Guatemalteken",
                 "male_form": "Guatemalteken",
                 "female_form": "Guatemaltekin",
                 "gender_role": "binary_gender",
+                "needs_rephrase": True,
             },
         ]
 

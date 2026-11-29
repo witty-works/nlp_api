@@ -48,6 +48,7 @@
                 "text": "Nährt Klischees über Menschen mit internationaler Biografie",
                 "url": "https://www.witty.works/de/kategorien/kulturelle-diversität/migrationshintergrund?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Kulturelle Diversität: Migrationshintergrund",
             "proficiency_level": "unconscious_bias",
@@ -101,6 +102,7 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -146,6 +148,7 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -160,12 +163,14 @@
                     "female_form": "Mitarbeiterin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Mitarbeiter",
+                    "needs_rephrase": true,
                     "text": "Mitarbeitere"
                 },
                 {
                     "female_form": "Mitarbeiterin",
                     "gender_role": "binary_gender",
                     "male_form": "Mitarbeiter",
+                    "needs_rephrase": true,
                     "text": "Mitarbeiterin/Mitarbeiter"
                 },
                 {
@@ -179,6 +184,7 @@
                     "text": "Mitarbeitende"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Personal"
                 }
             ],
@@ -201,6 +207,7 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -250,6 +257,7 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",

@@ -21,6 +21,7 @@
                     "text": "Lehrerinnen und Lehrer"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Lehrkräfte"
                 }
             ],
@@ -43,6 +44,7 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -66,6 +68,7 @@
                     "text": "Ärztinnen und Ärzte"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "medizinisches Team"
                 },
                 {
@@ -94,6 +97,7 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -180,12 +184,15 @@
                     "text": "Schülerinnen und Schülern"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Schülerschaft"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Lernende"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Studierende"
                 }
             ],
@@ -208,6 +215,7 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -231,9 +239,11 @@
                     "text": "Kolleginnen und Kollegen"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Kollegschaft"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Team"
                 }
             ],
@@ -256,6 +266,7 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",

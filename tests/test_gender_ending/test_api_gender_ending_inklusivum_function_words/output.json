@@ -12,15 +12,18 @@
                     "female_form": "Die Lehrerin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Der Lehrer",
+                    "needs_rephrase": true,
                     "text": "De Lehrere"
                 },
                 {
                     "female_form": "Die Lehrerin",
                     "gender_role": "binary_gender",
                     "male_form": "Der Lehrer",
+                    "needs_rephrase": true,
                     "text": "Die/der Lehrerin/Lehrer"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Die Lehrkraft"
                 }
             ],
@@ -43,6 +46,7 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -92,15 +96,18 @@
                     "text": "Geehrte Gäste"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Team"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Kollegium"
                 },
                 {
                     "text": "Alle"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Rektorat"
                 }
             ],
@@ -120,6 +127,7 @@
                 "text": "Bedient die heteronormative Sicht von Geschlechteridentität",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/binäres-geschlecht?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Binäres Geschlecht",
             "proficiency_level": "unconscious_bias",
@@ -134,12 +142,14 @@
                     "female_form": "Kollegin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Kollege",
+                    "needs_rephrase": true,
                     "text": "Kollegere"
                 },
                 {
                     "female_form": "Kollegin",
                     "gender_role": "binary_gender",
                     "male_form": "Kollege",
+                    "needs_rephrase": true,
                     "text": "Kollegin/Kollege"
                 },
                 {
@@ -148,9 +158,11 @@
                     "text": "Kollegschaft"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Team"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Teammitglied"
                 }
             ],
@@ -171,6 +183,7 @@
                 "text": "Bedient die heteronormative Sicht von Geschlechteridentität",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/binäres-geschlecht?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Binäres Geschlecht",
             "proficiency_level": "unconscious_bias",
@@ -211,12 +224,14 @@
                     "female_form": "Kollegin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Kollege",
+                    "needs_rephrase": true,
                     "text": "Kollegere"
                 },
                 {
                     "female_form": "Kollegin",
                     "gender_role": "binary_gender",
                     "male_form": "Kollege",
+                    "needs_rephrase": true,
                     "text": "Kollegin/Kollege"
                 },
                 {
@@ -225,9 +240,11 @@
                     "text": "Kollegschaft"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Team"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Teammitglied"
                 }
             ],
@@ -250,6 +267,7 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -300,15 +318,18 @@
                     "female_form": "Lehrerin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Lehrer",
+                    "needs_rephrase": true,
                     "text": "Lehrere"
                 },
                 {
                     "female_form": "Lehrerin",
                     "gender_role": "binary_gender",
                     "male_form": "Lehrer",
+                    "needs_rephrase": true,
                     "text": "Lehrerin/Lehrer"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "Lehrkraft"
                 }
             ],
@@ -331,6 +352,7 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -428,6 +450,7 @@
                 "text": "Bedient die heteronormative Sicht von Geschlechteridentität",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/binäres-geschlecht?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 3.0,
             "label": "Geschlecht + Orientierung: Binäres Geschlecht",
             "proficiency_level": "unconscious_bias",
@@ -456,6 +479,7 @@
                     "text": "Partnerschaft"
                 },
                 {
+                    "needs_rephrase": true,
                     "text": "jemand"
                 },
                 {
@@ -483,6 +507,7 @@
                 "text": "Bedient die heteronormative Sicht von Geschlechteridentität",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/binäres-geschlecht?reducedView=true"
             },
+            "fit_checked": true,
             "gravity": 3.0,
             "label": "Geschlecht + Orientierung: Binäres Geschlecht",
             "proficiency_level": "unconscious_bias",
