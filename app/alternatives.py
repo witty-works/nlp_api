@@ -34,6 +34,24 @@ from app.alternatives_engine import formatting
 from app.alternatives_engine import inklusivum
 from app.alternatives_engine import sentences
 
+# STTS tags of pronouns, articles and determiners (attributive "-AT" forms).
+GERMAN_PRONOUN_AND_DETERMINER_TAGS = {
+    "ART",
+    "PDAT",
+    "PDS",
+    "PIAT",
+    "PIDAT",
+    "PIS",
+    "PPER",
+    "PPOSAT",
+    "PPOSS",
+    "PRELAT",
+    "PRELS",
+    "PRF",
+    "PWAT",
+    "PWS",
+}
+
 
 class Alternatives:
     settings: Settings
@@ -437,10 +455,12 @@ class Alternatives:
                     LangType.DE, alternative.lemma
                 )
                 # A pronoun replaces the article along with the noun ("alle"),
-                # and a determiner brings its own ("jede Person").
-                if len(alternative_tokens) and alternative_tokens[0].pos_ in (
-                    "PRON",
-                    "DET",
+                # and a determiner brings its own ("jede Person"). Read from
+                # the STTS tag: the model maps some nouns to the universal
+                # PRON (a lone "Studi" is tagged NE, a proper noun).
+                if (
+                    len(alternative_tokens)
+                    and alternative_tokens[0].tag_ in GERMAN_PRONOUN_AND_DETERMINER_TAGS
                 ):
                     return alternative
 

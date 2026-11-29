@@ -62,6 +62,16 @@ def test_a_pronoun_takes_no_article(set_redis, text, article):  # noqa: F811
     assert f"{article} alle" not in alternatives
 
 
+def test_a_noun_the_tagger_maps_to_a_pronoun_keeps_its_article(
+    set_redis,
+):  # noqa: F811
+    # The model tags a lone "Studi" as a proper noun (NE), but maps it to
+    # the universal part of speech PRON.
+    alternatives = alternatives_for("Der Professor kennt einen Studenten.", "Studenten")
+    assert "Studi" not in alternatives
+    assert any(alternative.endswith(" Studi") for alternative in alternatives)
+
+
 @pytest.mark.parametrize(
     "article, case, gender, plural, ending",
     [
