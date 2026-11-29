@@ -7,6 +7,81 @@ from app.logger import Logger
 from app.helper import check_word_case, get_target_declension_form, find_matching_form
 from app.db import Db
 
+# Determiner forms without an ending of their own. After them the adjective
+# carries the ending instead ("ein höflicher Mensch", "ein kleines Team"),
+# after any other form it takes the weak ending ("der höfliche Mensch").
+GERMAN_DETERMINERS_WITHOUT_ENDING = {
+    "ein",
+    "kein",
+    "mein",
+    "dein",
+    "sein",
+    "ihr",
+    "unser",
+    "euer",
+}
+# "einzelne", the plural of "ein" in the article table, is an adjective itself,
+# so one after it takes the same strong ending ("einzelne höfliche Menschen").
+GERMAN_STRONG_PLURAL_DETERMINERS = {"einzelne"}
+GERMAN_STRONG_PLURAL_ENDINGS = {
+    "nominativ": "e",
+    "akkusativ": "e",
+    "dativ": "en",
+    "genitiv": "er",
+}
+GERMAN_ADJECTIVE_ENDINGS = ("en", "em", "er", "es", "e")
+
+
+def german_adjective_ending(
+    article: str, case: str, gender: str | None, plural: bool
+) -> str:
+    """The ending of an adjective between ``article`` and its noun.
+
+    ``case`` is a case name as used in the article table (``nominativ``,
+    ``akkusativ``, ``dativ``, ``genitiv``) and ``gender`` the noun's gender
+    (``masculine``, ``feminine``, ``neuter``).
+    """
+    article = article.lower()
+
+    if plural:
+        if article in GERMAN_STRONG_PLURAL_DETERMINERS:
+            return GERMAN_STRONG_PLURAL_ENDINGS.get(case, "e")
+        return "en"
+
+    if article in GERMAN_DETERMINERS_WITHOUT_ENDING:
+        if gender == "masculine" and case == "nominativ":
+            return "er"
+        if gender == "neuter" and case in ("nominativ", "akkusativ"):
+            return "es"
+
+    if case == "nominativ" or (
+        case == "akkusativ" and gender in ("feminine", "neuter")
+    ):
+        return "e"
+
+    return "en"
+
+
+def german_adjective_stem(text: str, lemma: str) -> str:
+    """The adjective without its ending: the lemma where it is a prefix of
+    the word, otherwise the word with a known ending removed."""
+    if lemma and text.lower().startswith(lemma.lower()):
+        return text[: len(lemma)]
+
+    for ending in GERMAN_ADJECTIVE_ENDINGS:
+        if text.endswith(ending) and len(text) > len(ending) + 2:
+            return text[: -len(ending)]
+
+    return text
+
+
+def decline_german_adjective(stem: str, ending: str) -> str:
+    # "leise" + "en" is "leisen", not "leiseen".
+    if stem.endswith("e") and ending.startswith("e"):
+        ending = ending[1:]
+
+    return stem + ending
+
 
 class Adjectives:
     settings: Settings

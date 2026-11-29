@@ -15,7 +15,12 @@ from app.db import Db
 from app.model import Model
 from app.nouns import Nouns, synthesize_gendered_pair
 from app.verbs import Verbs
-from app.adjectives import Adjectives
+from app.adjectives import (
+    Adjectives,
+    decline_german_adjective,
+    german_adjective_ending,
+    german_adjective_stem,
+)
 from app.categories import is_sub_category_enabled, make_category_advanced
 from app.helper import check_word_case
 from app.query_definitions import declensions_config
@@ -28,6 +33,24 @@ from app.alternatives_engine import utils
 from app.alternatives_engine import formatting
 from app.alternatives_engine import inklusivum
 from app.alternatives_engine import sentences
+
+# STTS tags of pronouns, articles and determiners (attributive "-AT" forms).
+GERMAN_PRONOUN_AND_DETERMINER_TAGS = {
+    "ART",
+    "PDAT",
+    "PDS",
+    "PIAT",
+    "PIDAT",
+    "PIS",
+    "PPER",
+    "PPOSAT",
+    "PPOSS",
+    "PRELAT",
+    "PRELS",
+    "PRF",
+    "PWAT",
+    "PWS",
+}
 
 
 class Alternatives:
@@ -428,17 +451,31 @@ class Alternatives:
                 # Models disagree with each other on isolated forms - de
                 # 3.7 and 3.8 give different numbers for the non-word
                 # "Kollege~Kollegin" and the ambiguous "Mitarbeitende".
+                alternative_tokens = self.model.fetch_tokens(
+                    LangType.DE, alternative.lemma
+                )
+                # A pronoun replaces the article along with the noun ("alle"),
+                # and a determiner brings its own ("jede Person"). Read from
+                # the STTS tag: the model maps some nouns to the universal
+                # PRON (a lone "Studi" is tagged NE, a proper noun).
+                if (
+                    len(alternative_tokens)
+                    and alternative_tokens[0].tag_ in GERMAN_PRONOUN_AND_DETERMINER_TAGS
+                ):
+                    return alternative
+
                 word = alternative.lemma.split()[-1]
                 if alternative.is_collective_noun:
                     plural = False
                 elif is_singular is not None:
                     plural = not is_singular
                 else:
-                    alternative_tokens = self.model.fetch_tokens(LangType.DE, word)
+                    word_tokens = self.model.fetch_tokens(LangType.DE, word)
                     plural = bool(
-                        self.model.is_token_plural(LangType.DE, alternative_tokens[0])
+                        self.model.is_token_plural(LangType.DE, word_tokens[0])
                     )
 
+                gender = None
                 if plural:
                     article = rule.dynamic.article.plural
                 else:
@@ -447,6 +484,16 @@ class Alternatives:
                     )
                     article = rule.dynamic.article.get_article(
                         gender, alternative.lemma
+                    )
+
+                if article and rule.dynamic.article.form:
+                    self.decline_adjectives_for_article(
+                        alternative,
+                        alternative_tokens,
+                        article,
+                        rule.dynamic.article.form,
+                        gender,
+                        plural,
                     )
 
         if article:
@@ -478,6 +525,54 @@ class Alternatives:
                 )
 
         return alternative
+
+    def decline_adjectives_for_article(
+        self,
+        alternative: Alternative,
+        alternative_tokens: Doc,
+        article: str,
+        case: str,
+        gender: str | None,
+        plural: bool,
+    ) -> None:
+        """Give the adjectives before the noun the ending the article asks for.
+
+        The stored alternative has the ending it takes without an article
+        ("höflicher Mensch"), which is wrong after "der" or "einen". Only the
+        adjectives directly before the last word, a noun, are changed.
+        """
+        if len(alternative_tokens) < 2 or alternative_tokens[-1].pos_ not in (
+            "NOUN",
+            "PROPN",
+        ):
+            return
+
+        ending = german_adjective_ending(article, case, gender, plural)
+        parts = [token.text_with_ws for token in alternative_tokens]
+        changed = False
+        for index in reversed(range(len(alternative_tokens) - 1)):
+            token = alternative_tokens[index]
+            if token.tag_ != "ADJA":
+                break
+
+            word_type = (
+                alternative.word_types[index]
+                if index < len(alternative.word_types)
+                else {}
+            )
+            if word_type.get("lemmatize") is False:
+                break
+
+            parts[index] = (
+                decline_german_adjective(
+                    german_adjective_stem(token.text, token.lemma_), ending
+                )
+                + token.whitespace_
+            )
+            changed = True
+
+        if changed:
+            alternative.lemma = "".join(parts)
 
     def add_article_to_alternative(
         self,
