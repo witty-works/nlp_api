@@ -1,0 +1,781 @@
+"""Whether an alternative fits the sentence it is put into.
+
+The words that have to agree with a flagged noun are found by following
+named dependency relations from the noun in the parse the check already has.
+The sentence is never scanned: a word the parse does not link to the noun
+through one of these relations is not seen.
+"""
+
+import re
+from collections import OrderedDict
+from dataclasses import dataclass, field
+from enum import StrEnum
+
+from inflex import Noun
+from spacy.tokens import Doc, Token
+
+from app.models import Alternative, BasicWordType, LangType, PluralizationType
+
+
+class Role(StrEnum):
+    # Articles, determiners and possessives of the noun.
+    DETERMINER = "determiner"
+    ADJECTIVE = "adjective"
+    RELATIVE_PRONOUN = "relative_pronoun"
+    RELATIVE_VERB = "relative_verb"
+    VERB = "verb"
+    PREDICATE = "predicate"
+    PRONOUN = "pronoun"
+    PRONOUN_VERB = "pronoun_verb"
+    # The flagged noun itself, where a pronoun alternative would have to take
+    # its case ("Wir danken allen", "We hired them").
+    CASE = "case"
+    # A relation whose word was not found, such as a relative clause without
+    # a recognisable pronoun.
+    UNKNOWN = "unknown"
+
+
+@dataclass(frozen=True)
+class Site:
+    token: Token
+    role: Role
+
+
+@dataclass(frozen=True)
+class Features:
+    gender: str | None  # "Masc", "Fem", "Neut"
+    number: str | None  # "Sing", "Plur"
+    pair: bool = False
+    # Declined like an adjective, so its form depends on the article
+    # ("die Mitarbeitenden", "Mitarbeitende").
+    adjectival: bool = False
+    # A pronoun or determiner that stands for the whole noun phrase ("alle",
+    # "they") and takes the noun's case.
+    pronoun: bool = False
+
+
+SUBJECT_DEPS = {
+    LangType.DE: {"sb"},
+    LangType.EN: {"nsubj", "nsubjpass"},
+    LangType.FR: {"nsubj", "nsubj:pass"},
+}
+NOUN_DEPS = {
+    LangType.DE: {"nk"},
+    LangType.EN: {"det", "poss"},
+    LangType.FR: {"det", "amod", "acl"},
+}
+RELATIVE_DEPS = {
+    LangType.DE: {"rc"},
+    LangType.EN: {"relcl"},
+    LangType.FR: {"acl:relcl"},
+}
+# The English model gives relative pronouns no PronType, only a tag.
+ENGLISH_RELATIVE_TAGS = {"WDT", "WP", "WP$"}
+ENGLISH_GENDERED_PRONOUNS = {"he", "she"}
+
+
+def single_feature(token: Token, name: str) -> str | None:
+    values = token.morph.get(name)
+    return values[0] if len(values) == 1 else None
+
+
+def token_features(token: Token) -> Features:
+    return Features(single_feature(token, "Gender"), single_feature(token, "Number"))
+
+
+def span_head(doc: Doc, start: int, end: int) -> Token | None:
+    """The noun a finding at the character offsets ``start``..``end`` of
+    ``doc.text`` is about, or ``None`` when it is not about a noun."""
+    if start >= end:
+        return None
+
+    span = doc.char_span(start, end, alignment_mode="expand")
+    if span is None or len(span) == 0:
+        return None
+
+    if span.root.pos_ not in ("NOUN", "PROPN"):
+        return None
+
+    return span.root
+
+
+def is_finite(token: Token) -> bool:
+    return "Fin" in token.morph.get("VerbForm")
+
+
+def finite_verb(lang: LangType, verb: Token) -> Token | None:
+    """The word of ``verb``'s clause that agrees with its subject: the verb
+    itself when it is finite, else its finite auxiliary."""
+    if is_finite(verb):
+        return verb
+
+    if lang == LangType.DE:
+        # In the German parse the finite auxiliary is the clause's head.
+        return None
+
+    for child in verb.children:
+        if (child.dep_.startswith("aux") or child.dep_ == "cop") and is_finite(child):
+            return child
+
+    return None
+
+
+def has_subject(lang: LangType, verb: Token) -> bool:
+    return any(child.dep_ in SUBJECT_DEPS[lang] for child in verb.children)
+
+
+def subject_of(lang: LangType, verb: Token) -> Token | None:
+    return next(
+        (child for child in verb.children if child.dep_ in SUBJECT_DEPS[lang]), None
+    )
+
+
+def coordinated(lang: LangType, token: Token) -> list[Token]:
+    """The words coordinated with ``token``: in German through ``cd`` and its
+    ``cj`` child, elsewhere through ``conj``."""
+    if lang == LangType.DE:
+        return [
+            conjunct
+            for child in token.children
+            if child.dep_ == "cd"
+            for conjunct in child.children
+            if conjunct.dep_ == "cj"
+        ]
+
+    return [child for child in token.children if child.dep_ == "conj"]
+
+
+def is_relative_pronoun(lang: LangType, token: Token) -> bool:
+    if "Rel" in token.morph.get("PronType"):
+        return True
+
+    return lang == LangType.EN and token.tag_ in ENGLISH_RELATIVE_TAGS
+
+
+# STTS tags of German words that agree with the noun they stand before,
+# whatever relation the parse gives them ("lieber Kollege" can come as mo).
+GERMAN_ATTRIBUTIVE_TAGS = {"ADJA", "ART", "PDAT", "PIAT", "PIDAT", "PPOSAT", "PWAT"}
+
+
+def noun_sites(lang: LangType, head: Token) -> list[Site]:
+    sites = []
+    for child in head.children:
+        if child.dep_ not in NOUN_DEPS[lang] and not (
+            lang == LangType.DE
+            and child.i < head.i
+            and child.tag_ in GERMAN_ATTRIBUTIVE_TAGS
+        ):
+            continue
+
+        if child.pos_ == "DET" or "Poss=Yes" in str(child.morph):
+            sites.append(Site(child, Role.DETERMINER))
+        elif lang == LangType.EN:
+            continue
+        elif child.pos_ == "ADJ" or (
+            lang == LangType.FR
+            and child.pos_ == "VERB"
+            and "Part" in child.morph.get("VerbForm")
+        ):
+            sites.append(Site(child, Role.ADJECTIVE))
+
+    return sites
+
+
+def relative_sites(lang: LangType, head: Token) -> list[Site]:
+    sites = []
+    for clause in head.children:
+        if clause.dep_ not in RELATIVE_DEPS[lang]:
+            continue
+
+        pronoun = next(
+            (
+                word
+                for child in clause.children
+                for word in (child, *child.children)
+                if is_relative_pronoun(lang, word)
+            ),
+            None,
+        )
+        if pronoun is None:
+            sites.append(Site(clause, Role.UNKNOWN))
+            continue
+
+        sites.append(Site(pronoun, Role.RELATIVE_PRONOUN))
+        if pronoun.head == clause and pronoun.dep_ in SUBJECT_DEPS[lang]:
+            verb = finite_verb(lang, clause)
+            sites.append(
+                Site(verb, Role.RELATIVE_VERB)
+                if verb is not None
+                else Site(clause, Role.UNKNOWN)
+            )
+            if lang == LangType.FR:
+                sites.extend(
+                    Site(predicate, Role.PREDICATE)
+                    for predicate in french_predicates(clause)
+                )
+        elif (
+            lang == LangType.FR
+            and is_participle_or_adjective(clause)
+            and clause.morph.get("Gender")
+        ):
+            # "Les directeurs que nous avons vus": the participle agrees with
+            # the object before it.
+            sites.append(Site(clause, Role.PREDICATE))
+
+    return sites
+
+
+def agrees_with(lang: LangType, pronoun: Token, noun: Features) -> bool:
+    """Whether a subject ``pronoun`` of a coordinated clause refers back to
+    a noun with the features ``noun``."""
+    if pronoun.pos_ != "PRON" or "Prs" not in pronoun.morph.get("PronType"):
+        return False
+
+    if lang == LangType.EN:
+        return pronoun.lower_ in ENGLISH_GENDERED_PRONOUNS
+
+    if "3" not in pronoun.morph.get("Person"):
+        return False
+
+    features = token_features(pronoun)
+    return features.gender == noun.gender and features.number == noun.number
+
+
+def verb_sites(lang: LangType, head: Token) -> list[Site]:
+    # A coordinated subject ("Der Herr und die Dame") already makes the verb
+    # plural, whatever replaces one of its nouns.
+    if head.dep_ not in SUBJECT_DEPS[lang] or coordinated(lang, head):
+        return []
+
+    verb = finite_verb(lang, head.head)
+    if verb is None:
+        return [Site(head.head, Role.UNKNOWN)]
+
+    sites = [Site(verb, Role.VERB)]
+    noun = token_features(head)
+    for conjunct in coordinated(lang, head.head):
+        conjunct_verb = finite_verb(lang, conjunct)
+        subject = subject_of(lang, conjunct)
+        if subject is None:
+            sites.append(
+                Site(conjunct_verb, Role.VERB)
+                if conjunct_verb is not None
+                else Site(conjunct, Role.UNKNOWN)
+            )
+        elif agrees_with(lang, subject, noun):
+            sites.append(Site(subject, Role.PRONOUN))
+            sites.append(
+                Site(conjunct_verb, Role.PRONOUN_VERB)
+                if conjunct_verb is not None
+                else Site(conjunct, Role.UNKNOWN)
+            )
+
+    return sites
+
+
+# French verbs whose complement agrees with the subject like a predicate.
+FRENCH_COPULA_LIKE = {"sembler", "devenir", "rester", "paraître", "demeurer"}
+
+
+def is_participle_or_adjective(token: Token) -> bool:
+    return token.pos_ == "ADJ" or (
+        token.pos_ == "VERB" and "Part" in token.morph.get("VerbForm")
+    )
+
+
+def french_predicates(verb: Token) -> list[Token]:
+    """The words of ``verb``'s clause that agree with its subject in French:
+    an adjective or participle after "être" ("est content", "est venu",
+    "s'est trompé"; not "a décidé"), and the complement of "sembler" and
+    its kind."""
+    predicates = []
+    if is_participle_or_adjective(verb) and any(
+        child.dep_ in ("cop", "aux:pass")
+        or (child.dep_.startswith("aux") and child.lemma_ == "être")
+        for child in verb.children
+    ):
+        predicates.append(verb)
+    elif any(child.dep_ == "cop" for child in verb.children):
+        # The model parses some predicates after "être" as nouns ("sont
+        # partis", "sont contents"), and "là" as an adverb with "tous" below
+        # it: whatever carries a gender there agrees.
+        if verb.morph.get("Gender"):
+            predicates.append(verb)
+        predicates.extend(
+            child
+            for child in verb.children
+            if child.dep_ in ("amod", "det")
+            and child.pos_ in ("ADJ", "DET")
+            and child.morph.get("Gender")
+        )
+
+    if verb.lemma_ in FRENCH_COPULA_LIKE:
+        predicates.extend(
+            child
+            for child in verb.children
+            if child.dep_ == "xcomp" and is_participle_or_adjective(child)
+        )
+
+    return predicates
+
+
+def predicate_sites(lang: LangType, head: Token) -> list[Site]:
+    if lang != LangType.FR or head.dep_ not in SUBJECT_DEPS[lang]:
+        return []
+
+    return [
+        Site(predicate, Role.PREDICATE) for predicate in french_predicates(head.head)
+    ]
+
+
+def collect_sites(lang: LangType, head: Token, span: range) -> list[Site]:
+    """The words that have to agree with the noun ``head``, ordered by
+    position. ``span`` holds the token indices the finding covers; words in
+    it are replaced along with the noun and left out."""
+    sites = [
+        *noun_sites(lang, head),
+        *relative_sites(lang, head),
+        *verb_sites(lang, head),
+        *predicate_sites(lang, head),
+    ]
+
+    unique = {}
+    for site in sites:
+        if site.token.i not in span:
+            unique.setdefault(site.token.i, site)
+
+    return [unique[i] for i in sorted(unique)]
+
+
+class Fit(StrEnum):
+    FITS = "fits"
+    REPAIRED = "repaired"
+    NEEDS_REPHRASE = "needs_rephrase"
+
+
+@dataclass
+class Verdict:
+    fit: Fit
+    # The sites that disagree with the alternative or whose agreement is unknown.
+    sites: list[Site] = field(default_factory=list)
+    # Character range in the checked text -> its new text.
+    replacements: dict[tuple[int, int], str] = field(default_factory=dict)
+
+
+GENDER_ROLES = {
+    Role.DETERMINER,
+    Role.ADJECTIVE,
+    Role.RELATIVE_PRONOUN,
+    Role.PRONOUN,
+    Role.PREDICATE,
+}
+
+
+def disagrees(
+    lang: LangType, site: Site, replaced: Features, alternative: Features
+) -> bool | None:
+    """Whether ``site`` has to change when the noun with the features
+    ``replaced`` is replaced by ``alternative``; ``None`` when that is not
+    known."""
+    if site.role == Role.UNKNOWN:
+        return None
+    # Only added where the case does not fit (judge_alternatives).
+    if site.role == Role.CASE:
+        return True
+    # After an article the noun takes the weak ending ("die Mitarbeitenden").
+    if site.role == Role.DETERMINER and alternative.adjectival:
+        return True
+
+    # The parse gives English nouns no gender, so "he" and "she" cannot be
+    # compared with the alternative.
+    if lang == LangType.EN and site.role == Role.PRONOUN:
+        return True
+
+    if alternative.number is None or replaced.number is None:
+        return None
+    if alternative.number != replaced.number:
+        return True
+
+    if (
+        site.role not in GENDER_ROLES
+        or lang == LangType.EN
+        or (lang == LangType.DE and alternative.number == "Plur")
+        # A word that does not mark gender here ("les", "die" in the plural).
+        or not site.token.morph.get("Gender")
+    ):
+        return False
+
+    if alternative.pair:
+        return True
+    if alternative.gender is None or replaced.gender is None:
+        return None
+
+    return alternative.gender != replaced.gender
+
+
+# Words an alternative starts with that make it plural, whatever the noun.
+PLURAL_FIRST_WORDS = {
+    LangType.EN: {"they", "all", "both", "several", "many", "these", "those", "we"},
+    LangType.FR: {
+        "les",
+        "des",
+        "ces",
+        "mes",
+        "tes",
+        "ses",
+        "nos",
+        "vos",
+        "leurs",
+        "plusieurs",
+        "certains",
+        "certaines",
+        "tous",
+        "toutes",
+    },
+}
+GERMAN_ARTICLES = {
+    "der",
+    "die",
+    "das",
+    "den",
+    "dem",
+    "des",
+    "ein",
+    "eine",
+    "einen",
+    "einem",
+    "einer",
+    "eines",
+}
+# Alternatives that stand for the whole noun phrase and have to take its
+# case: a subject form, or a German determiner used on its own.
+PRONOUN_ALTERNATIVES = {
+    LangType.DE: {"alle", "jemand", "niemand", "man", "jeder", "jede", "wer"},
+    LangType.EN: {"they", "we", "he", "she", "i"},
+    LangType.FR: {"iel", "il", "elle", "ils", "elles", "on"},
+}
+# Joining two nouns with these makes a plural subject.
+PLURAL_CONJUNCTIONS = {LangType.DE: {"und"}, LangType.EN: {"and"}, LangType.FR: {"et"}}
+# A gender pair written out: "Le responsable ou la responsable".
+PAIR_CONJUNCTIONS = {LangType.DE: {"oder"}, LangType.EN: {"or"}, LangType.FR: {"ou"}}
+PAIR_SEPARATORS = re.compile(r"\w[*·:/]\w|\wI\w*nnen")
+# Words after which the head noun of an alternative is complete
+# ("membre de la direction", "member of staff").
+HEAD_ENDS = {
+    LangType.EN: {"of", "for", "with", "who", "that", "which", "in", "at", "on", "to"},
+    LangType.FR: {"de", "du", "d'", "d’", "à", "au", "aux", "pour", "qui", "que"},
+}
+# German nouns with these endings are singular; their plurals add "-en".
+GERMAN_SINGULAR_ENDINGS = ("schaft", "ung", "heit", "keit", "ion", "tät")
+GERMAN_SINGULAR_COLUMNS = (
+    "sg_nom",
+    "sg_acc",
+    "sg_dat",
+    "sg_gen",
+    "sg_dat_2",
+    "sg_gen_2",
+)
+GERMAN_PLURAL_COLUMNS = ("pl_nom", "pl_acc", "pl_dat", "pl_gen")
+GENDERS = {"masculine": "Masc", "feminine": "Fem", "neuter": "Neut"}
+
+
+def alternative_words(alternative: Alternative) -> list[str]:
+    lemma = alternative.lemma if isinstance(alternative.lemma, str) else ""
+    return [word for word in re.findall(r"[\w*·:/'’-]+", lemma) if word.strip("-")]
+
+
+def head_word(lang: LangType, words: list[str]) -> str | None:
+    """The noun an alternative is about: in German the first capitalised word
+    after its article, elsewhere the last word before a preposition or a
+    relative pronoun."""
+    if not words:
+        return None
+
+    if lang == LangType.DE:
+        rest = (
+            words[1:]
+            if len(words) > 1 and words[0].lower() in GERMAN_ARTICLES
+            else words
+        )
+        return next((word for word in rest if word[0].isupper()), rest[-1])
+
+    head = words
+    for index, word in enumerate(words[1:], start=1):
+        if word.lower() in HEAD_ENDS[lang]:
+            head = words[:index]
+            break
+
+    return head[-1]
+
+
+class AlternativeFeatures:
+    """Gender and number of an alternative, from the rule tables and its own
+    words; no parse. Only words found in the noun tables are cached: they
+    come from the rule database, never from the checked text."""
+
+    CACHE_SIZE = 4096
+
+    def __init__(self, nouns, static_rules: dict):
+        self.nouns = nouns
+        self.static_rules = static_rules
+        self.cache: OrderedDict[tuple[LangType, str], tuple[str | None, str | None]] = (
+            OrderedDict()
+        )
+
+    def remember(self, key, value):
+        self.cache[key] = value
+        if len(self.cache) > self.CACHE_SIZE:
+            self.cache.popitem(last=False)
+
+    async def noun(
+        self, lang: LangType, word: str, needs_gender: bool, scratch: dict
+    ) -> tuple[str | None, str | None, bool]:
+        """Gender and number of the noun ``word``, ``None`` for what the
+        tables do not decide (a form shared by both numbers), and whether it
+        is declined like an adjective. A word in the
+        noun table is cached; one that is not, and may come from the checked
+        text, only in ``scratch``, which lives as long as one finding."""
+        key = (lang, word)
+        if key in self.cache:
+            self.cache.move_to_end(key)
+            return self.cache[key]
+        if key in scratch:
+            return scratch[key]
+
+        forms = await self.nouns.db.fetch_declensions(lang, BasicWordType.NOUN, word)
+        if forms is None:
+            gender = None
+            number = None
+            if lang == LangType.DE:
+                if word.lower().endswith(GERMAN_SINGULAR_ENDINGS):
+                    number = "Sing"
+                if needs_gender:
+                    # Splits compounds ("Fachperson"), at the cost of more
+                    # lookups, so only where a gender is compared.
+                    gender = GENDERS.get(
+                        await self.nouns.german_noun_gender_lookup(word)
+                    )
+            elif lang == LangType.EN:
+                inflected = Noun(word.lower())
+                singular, plural = inflected.is_singular(), inflected.is_plural()
+                if singular != plural:
+                    number = "Sing" if singular else "Plur"
+            scratch[key] = (gender, number, False)
+            return scratch[key]
+
+        value = (
+            self.table_gender(lang, word, forms),
+            self.table_number(lang, word, forms),
+            self.table_adjectival(lang, word, forms),
+        )
+        self.remember(key, value)
+        return value
+
+    @staticmethod
+    def table_gender(lang: LangType, word: str, forms: dict) -> str | None:
+        match lang:
+            case LangType.DE:
+                # As german_noun_gender_lookup decides it.
+                if word.endswith(("leute", "kraft", "person")):
+                    return "Fem"
+                return GENDERS.get(forms.get("gender_1"))
+            case LangType.FR:
+                genders = {forms.get("gender_1"), forms.get("gender_2")} - {None, ""}
+                return GENDERS.get(genders.pop()) if len(genders) == 1 else None
+        return None
+
+    @staticmethod
+    def table_adjectival(lang: LangType, word: str, forms: dict) -> bool:
+        """A German noun declined like an adjective: the table holds only
+        its weak forms ("die Mitarbeitenden"), so a form in -e has a plural
+        column that is the same word plus "n"."""
+        lower = word.lower()
+        return (
+            lang == LangType.DE
+            and lower.endswith("e")
+            and any(
+                (forms.get(column) or "").lower() == lower + "n"
+                for column in GERMAN_PLURAL_COLUMNS
+            )
+        )
+
+    @staticmethod
+    def table_number(lang: LangType, word: str, forms: dict) -> str | None:
+        lower = word.lower()
+
+        def form(column):
+            return (forms.get(column) or "").lower()
+
+        match lang:
+            case LangType.DE:
+                singular = any(
+                    form(column) == lower for column in GERMAN_SINGULAR_COLUMNS
+                )
+                plural = any(form(column) == lower for column in GERMAN_PLURAL_COLUMNS)
+                # The table holds the weak forms of a nominalised adjective
+                # only ("die Mitarbeitenden"), so its strong plural
+                # ("Mitarbeitende") reads as a singular there.
+                if lower.endswith("e") and any(
+                    form(column) == lower + "n" for column in GERMAN_PLURAL_COLUMNS
+                ):
+                    return None
+            case LangType.FR:
+                singular = form("base_form") == lower
+                plural = form("plural") == lower
+            case _:
+                singular = form("base_form") == lower
+                plural = lower in {form("plural"), form("plural_2")}
+
+        if singular == plural:
+            return None
+
+        return "Sing" if singular else "Plur"
+
+    def plural_first_word(self, lang: LangType, words: list[str]) -> bool:
+        if lang == LangType.DE:
+            plural_words = self.static_rules[LangType.DE]["plural_only_determiners"]
+            # "Der alle": an article before the determiner.
+            first = words[1:2] if words[0].lower() in GERMAN_ARTICLES else words[:1]
+            return any(word.lower() in plural_words for word in (words[0], *first))
+
+        return words[0].lower() in PLURAL_FIRST_WORDS[lang]
+
+    async def of(
+        self,
+        lang: LangType,
+        alternative: Alternative,
+        replaced: Features,
+        needs_gender: bool = True,
+        scratch: dict | None = None,
+    ) -> Features:
+        words = alternative_words(alternative)
+        lower = {word.lower() for word in words[1:-1]}
+        pair = bool(
+            alternative.gender_role
+            or any(PAIR_SEPARATORS.search(word) for word in words)
+            or lower & PAIR_CONJUNCTIONS[lang]
+        )
+        if not words:
+            return Features(None, None, pair)
+
+        pronoun = len(words) == 1 and words[0].lower() in PRONOUN_ALTERNATIVES[lang]
+        head = head_word(lang, words)
+        # A pair's gender does not matter, and its words are not in the tables.
+        gender, noun_number, adjectival = (
+            (None, None, False)
+            if pair
+            else await self.noun(
+                lang, head, needs_gender, {} if scratch is None else scratch
+            )
+        )
+
+        if alternative.pluralization == PluralizationType.PLURAL_ONLY:
+            number = "Plur"
+        elif alternative.pluralization == PluralizationType.SINGULAR_ONLY:
+            number = "Sing"
+        elif self.plural_first_word(lang, words) or lower & PLURAL_CONJUNCTIONS[lang]:
+            number = "Plur"
+        elif alternative.is_collective_noun:
+            if adjectival:
+                # Listed with the collective nouns ("Mitarbeitende"), but takes
+                # the number of what it replaces.
+                number = replaced.number
+            elif lang != LangType.EN:
+                # A German or French group noun takes the number the table
+                # gives it ("das Personal", "la direction a décidé"). An
+                # English one varies ("the police are"), and the table lists
+                # "police" as a singular.
+                number = noun_number
+            else:
+                number = None
+        elif noun_number is not None:
+            number = noun_number
+        else:
+            number = replaced.number
+
+        return Features(None if pair else gender, number, pair, adjectival, pronoun)
+
+
+async def assess(
+    lang: LangType, sites: list[Site], replaced: Features, alternative: Features
+) -> Verdict:
+    if not sites:
+        return Verdict(Fit.FITS)
+
+    if (
+        alternative == replaced
+        and alternative.number is not None
+        and not any(site.role == Role.PRONOUN for site in sites)
+    ):
+        return Verdict(Fit.FITS)
+
+    failing = [
+        site
+        for site in sites
+        if disagrees(lang, site, replaced, alternative) is not False
+    ]
+    if not failing:
+        return Verdict(Fit.FITS)
+
+    return Verdict(Fit.NEEDS_REPHRASE, failing)
+
+
+def takes_subject_case(lang: LangType, head: Token) -> bool:
+    """Whether a pronoun standing for ``head`` takes its subject form: in
+    German the nominative, elsewhere a subject position."""
+    if lang == LangType.DE:
+        return head.morph.get("Case") == ["Nom"]
+
+    return head.dep_ in SUBJECT_DEPS[lang]
+
+
+async def judge_alternatives(
+    lang: LangType,
+    doc: Doc,
+    start: int,
+    end: int,
+    alternatives: list[Alternative],
+    features: AlternativeFeatures,
+) -> list[Verdict | None]:
+    """A verdict per alternative, parallel to ``alternatives``: ``None`` for
+    removals and inspirations. ``start`` and ``end`` are character offsets
+    of the finding in ``doc.text``.
+
+    Every alternative is judged, not only as many as are shown: cleaning
+    drops duplicates and the text itself, so which ones are shown is only
+    known later, and one without a verdict would pass as fitting."""
+    verdicts: list[Verdict | None] = [None] * len(alternatives)
+    judged = [
+        index
+        for index, alternative in enumerate(alternatives)
+        if not alternative.is_remove and not alternative.is_inspiration
+    ]
+    head = span_head(doc, start, end)
+    if head is None:
+        return verdicts
+
+    span = doc.char_span(start, end, alignment_mode="expand")
+    sites = collect_sites(lang, head, range(span.start, span.end))
+    case_site = None if takes_subject_case(lang, head) else Site(head, Role.CASE)
+    if not sites and case_site is None:
+        for index in judged:
+            verdicts[index] = Verdict(Fit.FITS)
+        return verdicts
+
+    replaced = token_features(head)
+    needs_gender = lang != LangType.EN and any(
+        site.role in GENDER_ROLES and site.token.morph.get("Gender") for site in sites
+    )
+    scratch = {}
+    for index in judged:
+        alternative = await features.of(
+            lang, alternatives[index], replaced, needs_gender, scratch
+        )
+        own_sites = (
+            sorted([*sites, case_site], key=lambda site: site.token.i)
+            if alternative.pronoun and case_site is not None
+            else sites
+        )
+        verdicts[index] = await assess(lang, own_sites, replaced, alternative)
+
+    return verdicts
