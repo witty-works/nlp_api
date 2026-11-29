@@ -182,6 +182,16 @@ def is_compound_with(word: str, part: str, nouns) -> bool:
     return len(split) == 1 and word.lower() in (last + "er", last + "r")
 
 
+# The second half of a short pair, in lower case, and the form it follows:
+# `Fachmann/frau`, `Fachfrau/mann`, `Fachmänner/frauen`.
+SHORT_PAIR_HALVES = {
+    "frau": "mann",
+    "mann": "frau",
+    "frauen": "männer",
+    "männer": "frauen",
+}
+
+
 class RuleCheck:
     settings: Settings
     logger: Logger
@@ -1903,9 +1913,28 @@ class RuleCheck:
 
         return male_form_found and female_form_found
 
+    @staticmethod
+    def is_short_pair_half(token_index: int, tokens: Doc) -> bool:
+        """The second half of a pair written short, `Fachmann/frau` or
+        `Fachfrau/mann`: the tokenizer splits it at the slash (unlike
+        `Fachmann/-frau`), but it names both genders, not a word of its own
+        (#1074), in lower case or capitalised (`Fachmann/Frau`). Only after
+        the other form of the same word."""
+        if token_index < 2 or tokens[token_index - 1].text != "/":
+            return False
+        half = tokens[token_index].text.lower()
+        other = SHORT_PAIR_HALVES.get(half)
+        if other is None:
+            return False
+        before = tokens[token_index - 2]
+        return before.whitespace_ == "" and before.text.lower().endswith(other)
+
     async def is_rule_false_positive(
         self, full_text: str, token_index: int, tokens: Doc, rule: Rule
     ) -> bool:
+        if self.is_short_pair_half(token_index, tokens):
+            return True
+
         false_positives = await self.db.fetch_false_positives(rule)
         result = self.model.is_false_positive(
             full_text, token_index, tokens, false_positives
