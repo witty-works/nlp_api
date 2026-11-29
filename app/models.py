@@ -1126,9 +1126,11 @@ class ResultAlternative(BaseModel):
     male_form: Optional[str] = None
     female_form: Optional[str] = None
     gender_role: Optional[GenderedRolesFormatBasicType] = None
-    # Only a rewrite of the sentence (/v1.0/rephrase) makes this alternative
-    # fit: a word outside the finding would no longer agree with it.
-    needs_rephrase: Optional[bool] = None
+    # Whether this alternative fits the sentence (app/sentence_fit.py):
+    # "fits" as it is, or only after a "rewrite" through /v1.0/rephrase,
+    # because a word outside the finding would no longer agree with it.
+    # Absent when it was not checked.
+    sentence_fit: Optional[Literal["fits", "rewrite"]] = None
 
 
 class ResultExplanation(Explanation):
@@ -1156,10 +1158,6 @@ class ResultOut(BaseModel):
     # the configured gender format, generic masculines included.
     bulk: Optional[str] = None
     bulk_alternative: Optional[int] = None
-    # The sentence-fit check judged these alternatives (app/sentence_fit.py):
-    # an alternative without `needs_rephrase` fits the sentence. Absent when
-    # it did not, so nothing is known about the fit.
-    fit_checked: Optional[bool] = None
 
     @staticmethod
     def factory(
@@ -1406,11 +1404,6 @@ class ResultOut(BaseModel):
             gravity=gravity,
             proficiency_level=proficiency_level,
             source=source,
-            fit_checked=(
-                True
-                if verdicts and any(verdict is not None for verdict in verdicts)
-                else None
-            ),
         )
 
     @staticmethod
@@ -1492,11 +1485,7 @@ class ResultOut(BaseModel):
                     male_form=alternative.male_form,
                     female_form=alternative.female_form,
                     gender_role=alternative.gender_role,
-                    needs_rephrase=(
-                        True
-                        if verdict is not None and verdict.fit == Fit.NEEDS_REPHRASE
-                        else None
-                    ),
+                    sentence_fit=None if verdict is None else str(verdict.fit),
                 )
 
                 if alternative.type != AlternativeType.DEFAULT:
@@ -1504,10 +1493,10 @@ class ResultOut(BaseModel):
                     variation.url = alternative.url
 
                 # A duplicate replaces the earlier one, but an earlier
-                # verdict that it needs rephrasing still holds.
+                # verdict that it needs a rewrite still holds.
                 earlier = cleaned_alternatives.get(alternative.lemma)
-                if earlier is not None and earlier.needs_rephrase:
-                    variation.needs_rephrase = True
+                if earlier is not None and earlier.sentence_fit == Fit.REWRITE:
+                    variation.sentence_fit = earlier.sentence_fit
 
                 cleaned_alternatives[alternative.lemma] = variation
 

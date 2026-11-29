@@ -12,12 +12,14 @@
                     "female_form": "Erwachsene",
                     "gender_role": "inclusive_gender",
                     "male_form": "Erwachsener",
+                    "sentence_fit": "fits",
                     "text": "Erwachsene*r"
                 },
                 {
                     "female_form": "Erwachsene",
                     "gender_role": "binary_gender",
                     "male_form": "Erwachsener",
+                    "sentence_fit": "fits",
                     "text": "Erwachsene/Erwachsener"
                 },
                 {
@@ -26,6 +28,7 @@
                     "text": "Erwachsene"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "höflicher Mensch"
                 },
                 {
@@ -51,7 +54,6 @@
                 "text": "Bedient die heteronormative Sicht von Geschlechteridentität",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/binäres-geschlecht?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Geschlecht + Orientierung: Binäres Geschlecht",
             "proficiency_level": "unconscious_bias",
@@ -103,12 +105,14 @@
                     "female_form": "Erwachsene",
                     "gender_role": "inclusive_gender",
                     "male_form": "Erwachsener",
+                    "sentence_fit": "fits",
                     "text": "Erwachsene*r"
                 },
                 {
                     "female_form": "Erwachsene",
                     "gender_role": "binary_gender",
                     "male_form": "Erwachsener",
+                    "sentence_fit": "fits",
                     "text": "Erwachsene/Erwachsener"
                 },
                 {
@@ -117,6 +121,7 @@
                     "text": "Erwachsene"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "höflicher Mensch"
                 },
                 {
@@ -142,7 +147,6 @@
                 "text": "Bedient die heteronormative Sicht von Geschlechteridentität",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/binäres-geschlecht?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Geschlecht + Orientierung: Binäres Geschlecht",
             "proficiency_level": "unconscious_bias",

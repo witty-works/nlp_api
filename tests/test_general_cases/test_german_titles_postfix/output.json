@@ -12,21 +12,26 @@
                     "female_form": "Unsere Fachärztin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Unser Facharzt",
+                    "sentence_fit": "fits",
                     "text": "Unser*e Fachärztin*Facharzt"
                 },
                 {
                     "female_form": "Unsere Fachärztin",
                     "gender_role": "binary_gender",
                     "male_form": "Unser Facharzt",
+                    "sentence_fit": "fits",
                     "text": "Unser/e Fachärztin/Facharzt"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Unser medizinisches Team"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Unsere Praxis"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Unsere Untersuchung"
                 }
             ],
@@ -48,7 +53,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -63,26 +67,26 @@
                     "female_form": "Fachärztinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Fachärzte",
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Fachärzt*innen"
                 },
                 {
                     "female_form": "Fachärztinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Fachärzte",
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Fachärztinnen und Fachärzte"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Medizinisches Team"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Praxen"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Untersuchungen"
                 }
             ],
@@ -104,7 +108,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -119,12 +122,14 @@
                     "female_form": "Jüdinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Juden",
+                    "sentence_fit": "fits",
                     "text": "Jüdinnen*Juden"
                 },
                 {
                     "female_form": "Jüdinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Juden",
+                    "sentence_fit": "fits",
                     "text": "Jüdinnen und Juden"
                 }
             ],
@@ -146,7 +151,6 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -200,6 +204,7 @@
                     "remove": true
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "eine Taschenuhr"
                 }
             ],
@@ -218,7 +223,6 @@
                 "text": "Fällt unter antisemitische Verunglimpfungen",
                 "url": "https://www.witty.works/de/kategorien/glauben/antisemitismus?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 1.0,
             "label": "Glauben: Antisemitismus",
             "proficiency_level": "openly_discriminating",
@@ -378,22 +382,26 @@
                     "female_form": "Eine Ingenieurin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Ein Ingenieur",
+                    "sentence_fit": "fits",
                     "text": "Ein*e Ingenieur*in"
                 },
                 {
                     "female_form": "Eine Ingenieurin",
                     "gender_role": "binary_gender",
                     "male_form": "Ein Ingenieur",
+                    "sentence_fit": "fits",
                     "text": "Ein/e Ingenieurin/Ingenieur"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Ein Engineering-Team"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Ein Engineering"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Eine Technik"
                 }
             ],
@@ -415,7 +423,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -430,22 +437,26 @@
                     "female_form": "Eine Elektroingenieurin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Ein Elektroingenieur",
+                    "sentence_fit": "fits",
                     "text": "Ein*e Elektroingenieur*in"
                 },
                 {
                     "female_form": "Eine Elektroingenieurin",
                     "gender_role": "binary_gender",
                     "male_form": "Ein Elektroingenieur",
+                    "sentence_fit": "fits",
                     "text": "Ein/e Elektroingenieurin/Elektroingenieur"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Ein Elektroengineering-Team"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Ein Elektroengineering"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Eine Elektrotechnik"
                 }
             ],
@@ -467,7 +478,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",

@@ -28,11 +28,11 @@ def test_summarize_counts_and_times(report):
     checks = [
         (
             "de",
-            [[Verdict(Fit.FITS), Verdict(Fit.NEEDS_REPHRASE, [verb]), None]],
+            [[Verdict(Fit.FITS), Verdict(Fit.REWRITE, [verb]), None]],
             0.010,
             0.0001,
         ),
-        ("de", [[Verdict(Fit.REPAIRED)]], 0.030, 0.0003),
+        ("de", [[Verdict(Fit.EDIT)]], 0.030, 0.0003),
     ]
     assert report.summarize(checks) == {
         "de": {
@@ -40,7 +40,7 @@ def test_summarize_counts_and_times(report):
             "findings_without_llm": 1,
             "alternatives": 3,
             "with_edit": 1,
-            "needs_rephrase": 1,
+            "rewrite": 1,
             "roles": {"verb": 1},
             "check_median_ms": 20.0,
             "judge_median_ms": 0.2,

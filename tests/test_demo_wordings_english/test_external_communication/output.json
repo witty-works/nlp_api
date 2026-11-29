@@ -6,14 +6,15 @@
         {
             "alternatives": [
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "a management team"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "a management"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "they"
                 }
             ],
@@ -33,7 +34,6 @@
                 "text": "Generally provokes a mental image of men",
                 "url": "https://www.witty.works/en/categories/gender-orientation/jobs?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Gender + Orientation: Job Titles",
             "proficiency_level": "unconscious_bias",

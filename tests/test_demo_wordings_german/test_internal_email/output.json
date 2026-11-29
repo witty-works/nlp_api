@@ -67,20 +67,22 @@
                     "female_form": "Kolleginnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Kollegen",
+                    "sentence_fit": "fits",
                     "text": "Kolleg*innen"
                 },
                 {
                     "female_form": "Kolleginnen",
                     "gender_role": "binary_gender",
                     "male_form": "Kollegen",
+                    "sentence_fit": "fits",
                     "text": "Kolleginnen und Kollegen"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Kollegschaft"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Team"
                 }
             ],
@@ -102,7 +104,6 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -114,15 +115,15 @@
         {
             "alternatives": [
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "ein Team"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "eine Equipe"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "eine Gruppe"
                 }
             ],
@@ -142,7 +143,6 @@
                 "text": "Wortteil macht andere Geschlechter unsichtbar",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/angedeutetes-gender?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Angedeutetes Gender",
             "proficiency_level": "unconscious_bias",
@@ -154,18 +154,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "der Fleiß"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "der Eifer"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "die Strebsamkeit"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "das Engagement"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "die Entwicklungsmotivation"
                 }
             ],
@@ -186,7 +191,6 @@
                 "url": "https://www.witty.works/de/kategorien/soziale-motivation/agentische-sprache?reducedView=true",
                 "video_url": "https://www.witty.works/assets/media/Agentische Sprache.mp4"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Soziale Motivation: Agentische Sprache",
             "proficiency_level": "unconscious_bias",

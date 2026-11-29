@@ -12,24 +12,28 @@
                     "female_form": "Romnija",
                     "gender_role": "inclusive_gender",
                     "male_form": "Roma",
+                    "sentence_fit": "fits",
                     "text": "RomNija"
                 },
                 {
                     "female_form": "Romnija",
                     "gender_role": "binary_gender",
                     "male_form": "Roma",
+                    "sentence_fit": "fits",
                     "text": "Romnija und Roma"
                 },
                 {
                     "female_form": "Sintezas",
                     "gender_role": "inclusive_gender",
                     "male_form": "Sinti",
+                    "sentence_fit": "fits",
                     "text": "SintEzas"
                 },
                 {
                     "female_form": "Sintezas",
                     "gender_role": "binary_gender",
                     "male_form": "Sinti",
+                    "sentence_fit": "fits",
                     "text": "Sintezas und Sinti"
                 }
             ],
@@ -42,7 +46,6 @@
                 "text": "Hat rassistische Hintergründe oder Konnotationen  ",
                 "url": "https://www.witty.works/de/kategorien/kulturelle-diversität/abstammung?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Kulturelle Diversität: Abstammung",
             "proficiency_level": "unconscious_bias",
@@ -57,24 +60,28 @@
                     "female_form": "eine Romni",
                     "gender_role": "inclusive_gender",
                     "male_form": "ein Rom",
+                    "sentence_fit": "fits",
                     "text": "ein/e RomNi"
                 },
                 {
                     "female_form": "eine Romni",
                     "gender_role": "binary_gender",
                     "male_form": "ein Rom",
+                    "sentence_fit": "fits",
                     "text": "ein/e Romni/Rom"
                 },
                 {
                     "female_form": "eine Sinteza",
                     "gender_role": "inclusive_gender",
                     "male_form": "ein Sinto",
+                    "sentence_fit": "fits",
                     "text": "ein/e SintEza"
                 },
                 {
                     "female_form": "eine Sinteza",
                     "gender_role": "binary_gender",
                     "male_form": "ein Sinto",
+                    "sentence_fit": "fits",
                     "text": "ein/e Sinteza/Sinto"
                 }
             ],
@@ -87,7 +94,6 @@
                 "text": "Hat rassistische Hintergründe oder Konnotationen  ",
                 "url": "https://www.witty.works/de/kategorien/kulturelle-diversität/abstammung?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Kulturelle Diversität: Abstammung",
             "proficiency_level": "unconscious_bias",
@@ -102,24 +108,28 @@
                     "female_form": "eine Romni",
                     "gender_role": "inclusive_gender",
                     "male_form": "einen Rom",
+                    "sentence_fit": "fits",
                     "text": "eine/n RomNi"
                 },
                 {
                     "female_form": "eine Romni",
                     "gender_role": "binary_gender",
                     "male_form": "einen Rom",
+                    "sentence_fit": "fits",
                     "text": "eine/n Romni/Rom"
                 },
                 {
                     "female_form": "eine Sinteza",
                     "gender_role": "inclusive_gender",
                     "male_form": "einen Sinto",
+                    "sentence_fit": "fits",
                     "text": "eine/n SintEza"
                 },
                 {
                     "female_form": "eine Sinteza",
                     "gender_role": "binary_gender",
                     "male_form": "einen Sinto",
+                    "sentence_fit": "fits",
                     "text": "eine/n Sinteza/Sinto"
                 }
             ],
@@ -132,7 +142,6 @@
                 "text": "Hat rassistische Hintergründe oder Konnotationen  ",
                 "url": "https://www.witty.works/de/kategorien/kulturelle-diversität/abstammung?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Kulturelle Diversität: Abstammung",
             "proficiency_level": "unconscious_bias",

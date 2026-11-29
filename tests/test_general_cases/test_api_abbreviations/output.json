@@ -6,9 +6,11 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "American Sign Language"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "American Sign Language (ASL)"
                 }
             ],
@@ -21,7 +23,6 @@
                 "text": "Are you sure people know what this stands for? ",
                 "url": "https://www.witty.works/en/categories/cultural-diversity/abbreviation?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Cultural Diversity: Abbreviation",
             "proficiency_level": "unconscious_bias",

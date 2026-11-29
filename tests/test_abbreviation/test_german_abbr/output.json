@@ -9,19 +9,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Frauen, Lesben, intersexuelle Personen, nicht-binäre-Personen, Trans*gender"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Frauen, Lesben, intersexuelle Personen, nicht-binäre-Personen, Trans/gender"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Frauen, Lesben, intersexuelle Personen, nicht-binäre-Personen, Trans*gender (FLINT)"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Frauen, Lesben, intersexuelle Personen, nicht-binäre-Personen, Trans/gender (FLINT)"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Alle, die aufgrund ihrer Geschlechtsidentität und sexuellen Orientierung im Patriarchat diskriminiert werden"
                 }
             ],
@@ -34,7 +38,6 @@
                 "text": "Werden alle Lesenden diese Abkürzung verstehen?",
                 "url": "https://www.witty.works/de/kategorien/kulturelle-diversität/abkürzung?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Kulturelle Diversität: Abkürzung",
             "proficiency_level": "unconscious_bias",
@@ -49,22 +52,26 @@
                     "female_form": "Partnerinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Partner",
+                    "sentence_fit": "fits",
                     "text": "Partner*innen"
                 },
                 {
                     "female_form": "Partnerinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Partner",
+                    "sentence_fit": "fits",
                     "text": "Partnerinnen und Partner"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Partnerschaft"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Erwachsene"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Menschen"
                 }
             ],
@@ -85,7 +92,6 @@
                 "text": "Bedient die heteronormative Sicht von Geschlechteridentität",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/binäres-geschlecht?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Geschlecht + Orientierung: Binäres Geschlecht",
             "proficiency_level": "unconscious_bias",

@@ -9,21 +9,25 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "ayant l'expérience requise"
                 },
                 {
                     "female_form": "expérimentée",
                     "gender_role": "inclusive_gender",
                     "male_form": "expérimenté",
+                    "sentence_fit": "fits",
                     "text": "expérimenté·e"
                 },
                 {
                     "female_form": "expérimentée",
                     "gender_role": "binary_gender",
                     "male_form": "expérimenté",
+                    "sentence_fit": "fits",
                     "text": "expérimenté ou expérimentée"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ayant de l'expérience"
                 },
                 {
@@ -39,7 +43,6 @@
                 "text": "Est-ce pertinent de mentionner l'âge ?",
                 "url": "https://www.witty.works/fr/categories/diversité-acquise/information-sur-lâge?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Diversité acquise: Information sur l'âge",
             "proficiency_level": "unconscious_bias",
@@ -52,25 +55,25 @@
             "alternatives": [
                 {
                     "collective_noun": true,
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "La candidature"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "La personne candidate"
                 },
                 {
                     "female_form": "La candidate",
                     "gender_role": "inclusive_gender",
                     "male_form": "Le candidat",
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "La·le candidat·e"
                 },
                 {
                     "female_form": "La candidate",
                     "gender_role": "binary_gender",
                     "male_form": "Le candidat",
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Le candidat ou la candidate"
                 }
             ],
@@ -91,7 +94,6 @@
                 "text": "Fait généralement penser à des hommes",
                 "url": "https://www.witty.works/fr/categories/genre-orientation-sexuelle/nom-de-métier?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Genre + Orientation sexuelle: Nom de métier",
             "proficiency_level": "unconscious_bias",
@@ -107,21 +109,25 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "ayant l'expérience requise"
                 },
                 {
                     "female_form": "expérimentées",
                     "gender_role": "inclusive_gender",
                     "male_form": "expérimentés",
+                    "sentence_fit": "fits",
                     "text": "expérimenté·es"
                 },
                 {
                     "female_form": "expérimentées",
                     "gender_role": "binary_gender",
                     "male_form": "expérimentés",
+                    "sentence_fit": "fits",
                     "text": "expérimentés et expérimentées"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ayant de l'expérience"
                 },
                 {
@@ -137,7 +143,6 @@
                 "text": "Est-ce pertinent de mentionner l'âge ?",
                 "url": "https://www.witty.works/fr/categories/diversité-acquise/information-sur-lâge?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Diversité acquise: Information sur l'âge",
             "proficiency_level": "unconscious_bias",
@@ -183,15 +188,19 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "dans des situations difficiles"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "face à un enjeu important"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "lorsque les délais sont serrés"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "face à des attentes précises"
                 }
             ],
@@ -212,7 +221,6 @@
                 "url": "https://www.witty.works/fr/categories/motivation-sociale/langage-agentique?reducedView=true",
                 "video_url": "https://www.witty.works/assets/media/Agentic Language.mp4"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Motivation sociale: Langage agentique",
             "proficiency_level": "unconscious_bias",

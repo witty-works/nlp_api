@@ -7,6 +7,7 @@
             "alternatives": [
                 {
                     "context": "Identity first",
+                    "sentence_fit": "fits",
                     "text": "a substance user",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
@@ -21,7 +22,6 @@
                 "text": "Frames authentic behaviour as undesirable and other",
                 "url": "https://www.witty.works/en/categories/ability-physicality/behavior?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Ability + Physicality: Behaviour",
             "proficiency_level": "unconscious_bias",
@@ -34,19 +34,24 @@
             "alternatives": [
                 {
                     "context": "in marketing",
+                    "sentence_fit": "fits",
                     "text": "point of contact"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "point of contact (POC)"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "proof of concept"
                 },
                 {
                     "context": "in film, science, engineering",
+                    "sentence_fit": "fits",
                     "text": "proof of concept (POC)"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "People of Colour"
                 }
             ],
@@ -59,7 +64,6 @@
                 "text": "Are you sure people know what this stands for? ",
                 "url": "https://www.witty.works/en/categories/cultural-diversity/abbreviation?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Cultural Diversity: Abbreviation",
             "proficiency_level": "unconscious_bias",

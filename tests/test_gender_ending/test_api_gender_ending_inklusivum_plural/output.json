@@ -12,16 +12,18 @@
                     "female_form": "Lehrerinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Lehrer",
+                    "sentence_fit": "fits",
                     "text": "Lehrerne"
                 },
                 {
                     "female_form": "Lehrerinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Lehrer",
+                    "sentence_fit": "fits",
                     "text": "Lehrerinnen und Lehrer"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Lehrkräfte"
                 }
             ],
@@ -44,7 +46,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -59,22 +60,26 @@
                     "female_form": "Ärztinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Ärzte",
+                    "sentence_fit": "fits",
                     "text": "Ärzterne"
                 },
                 {
                     "female_form": "Ärztinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Ärzte",
+                    "sentence_fit": "fits",
                     "text": "Ärztinnen und Ärzte"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "medizinisches Team"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Praxen"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Untersuchungen"
                 }
             ],
@@ -97,7 +102,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -175,24 +179,26 @@
                     "female_form": "Schülerinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Schülern",
+                    "sentence_fit": "fits",
                     "text": "Schülernen"
                 },
                 {
                     "female_form": "Schülerinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Schülern",
+                    "sentence_fit": "fits",
                     "text": "Schülerinnen und Schülern"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Schülerschaft"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Lernende"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Studierende"
                 }
             ],
@@ -215,7 +221,6 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -230,20 +235,22 @@
                     "female_form": "Kolleginnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Kollegen",
+                    "sentence_fit": "fits",
                     "text": "Kollegerne"
                 },
                 {
                     "female_form": "Kolleginnen",
                     "gender_role": "binary_gender",
                     "male_form": "Kollegen",
+                    "sentence_fit": "fits",
                     "text": "Kolleginnen und Kollegen"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Kollegschaft"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Team"
                 }
             ],
@@ -266,7 +273,6 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",

@@ -48,12 +48,15 @@
                     "female_form": "Programmiererinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Programmierer",
+                    "sentence_fit": "fits",
                     "text": "Programmiererinnen und Programmierer"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Programmierende"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Programmierungen"
                 }
             ],
@@ -73,7 +76,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -88,22 +90,23 @@
                     "female_form": "Kundinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Kunden",
+                    "sentence_fit": "fits",
                     "text": "Kundinnen und Kunden"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Kundschaft"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Klientel"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Auftraggebende"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Bestellende"
                 }
             ],
@@ -123,7 +126,6 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",

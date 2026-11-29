@@ -9,18 +9,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "komplexe Aufgaben"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Schwierigkeiten"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Beeinträchtigungen"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Komplikationen"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Hürden"
                 }
             ],
@@ -41,7 +46,6 @@
                 "url": "https://www.witty.works/de/kategorien/soziale-motivation/agentische-sprache?reducedView=true",
                 "video_url": "https://www.witty.works/assets/media/Agentische Sprache.mp4"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Soziale Motivation: Agentische Sprache",
             "proficiency_level": "unconscious_bias",

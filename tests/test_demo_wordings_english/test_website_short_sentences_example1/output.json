@@ -32,18 +32,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "effectiveness"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "fulfillment"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "efficiency"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "running"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "capacity"
                 }
             ],
@@ -64,7 +69,6 @@
                 "url": "https://www.witty.works/en/categories/social-motive/agentic-language?reducedView=true",
                 "video_url": "https://www.witty.works/assets/media/Agentic Language.mp4"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Social Motive: Agentic language",
             "proficiency_level": "unconscious_bias",

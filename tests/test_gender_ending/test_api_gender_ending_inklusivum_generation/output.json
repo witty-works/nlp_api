@@ -38,18 +38,18 @@
                     "female_form": "Lehrerin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Lehrer",
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Lehrere"
                 },
                 {
                     "female_form": "Lehrerin",
                     "gender_role": "binary_gender",
                     "male_form": "Lehrer",
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Lehrerin/Lehrer"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Lehrkraft"
                 }
             ],
@@ -72,7 +72,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -181,12 +180,14 @@
                     "female_form": "seiner Kollegin",
                     "gender_role": "inclusive_gender",
                     "male_form": "seinem Kollegen",
+                    "sentence_fit": "fits",
                     "text": "enserm Kollegere"
                 },
                 {
                     "female_form": "seiner Kollegin",
                     "gender_role": "binary_gender",
                     "male_form": "seinem Kollegen",
+                    "sentence_fit": "fits",
                     "text": "seiner/seinem Kollegin/Kollegen"
                 },
                 {
@@ -195,9 +196,11 @@
                     "text": "seiner Kollegschaft"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "seinem Team"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "seinem Teammitglied"
                 }
             ],
@@ -220,7 +223,6 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -235,26 +237,26 @@
                     "female_form": "Ärztin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Arzt",
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Arzte"
                 },
                 {
                     "female_form": "Ärztin",
                     "gender_role": "binary_gender",
                     "male_form": "Arzt",
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Ärztin/Arzt"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "medizinisches Team"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Praxis"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Untersuchung"
                 }
             ],
@@ -277,7 +279,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",

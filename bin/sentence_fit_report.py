@@ -49,7 +49,7 @@ def summarize(checks: list[tuple[str, list[list], float, float]]) -> dict[str, d
         ]
         findings = [verdicts for verdicts in findings if verdicts]
         verdicts = [verdict for finding in findings for verdict in finding]
-        needing = [verdict for verdict in verdicts if verdict.fit == "needs_rephrase"]
+        needing = [verdict for verdict in verdicts if verdict.fit == "rewrite"]
         roles = Counter(
             str(role)
             for verdict in needing
@@ -62,11 +62,11 @@ def summarize(checks: list[tuple[str, list[list], float, float]]) -> dict[str, d
             "findings_without_llm": sum(
                 1
                 for finding in findings
-                if not any(verdict.fit == "needs_rephrase" for verdict in finding)
+                if not any(verdict.fit == "rewrite" for verdict in finding)
             ),
             "alternatives": len(verdicts),
-            "with_edit": sum(1 for verdict in verdicts if verdict.fit == "repaired"),
-            "needs_rephrase": len(needing),
+            "with_edit": sum(1 for verdict in verdicts if verdict.fit == "edit"),
+            "rewrite": len(needing),
             "roles": dict(roles.most_common()),
             "check_median_ms": round(check_ms, 3),
             "judge_median_ms": round(judge_ms, 3),

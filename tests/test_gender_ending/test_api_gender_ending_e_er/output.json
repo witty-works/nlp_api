@@ -51,15 +51,18 @@
                     "female_form": "die Beauftragte",
                     "gender_role": "inclusive_gender",
                     "male_form": "der Beauftragte",
+                    "sentence_fit": "fits",
                     "text": "die*der Beauftragte"
                 },
                 {
                     "female_form": "die Beauftragte",
                     "gender_role": "binary_gender",
                     "male_form": "der Beauftragte",
+                    "sentence_fit": "fits",
                     "text": "die/der Beauftragte"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "das Management"
                 }
             ],
@@ -81,7 +84,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",

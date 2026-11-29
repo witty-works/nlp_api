@@ -75,23 +75,26 @@
                     "female_form": "Mitarbeiterinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Mitarbeiter",
+                    "sentence_fit": "fits",
                     "text": "Mitarbeiter*innen"
                 },
                 {
                     "female_form": "Mitarbeiterinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Mitarbeiter",
+                    "sentence_fit": "fits",
                     "text": "Mitarbeiterinnen und Mitarbeiter"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Mitarbeiterschaft"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Mitarbeitende"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Personal"
                 }
             ],
@@ -113,7 +116,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",

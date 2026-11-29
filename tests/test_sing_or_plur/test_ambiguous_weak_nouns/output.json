@@ -12,12 +12,14 @@
                     "female_form": "eine Kollegin",
                     "gender_role": "inclusive_gender",
                     "male_form": "einen Kollegen",
+                    "sentence_fit": "fits",
                     "text": "eine*n Kolleg*in"
                 },
                 {
                     "female_form": "eine Kollegin",
                     "gender_role": "binary_gender",
                     "male_form": "einen Kollegen",
+                    "sentence_fit": "fits",
                     "text": "eine/n Kollegin/Kollegen"
                 },
                 {
@@ -26,9 +28,11 @@
                     "text": "eine Kollegschaft"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ein Team"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ein Teammitglied"
                 }
             ],
@@ -50,7 +54,6 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -65,20 +68,22 @@
                     "female_form": "Kolleginnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Kollegen",
+                    "sentence_fit": "fits",
                     "text": "Kolleg*innen"
                 },
                 {
                     "female_form": "Kolleginnen",
                     "gender_role": "binary_gender",
                     "male_form": "Kollegen",
+                    "sentence_fit": "fits",
                     "text": "Kolleginnen und Kollegen"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Kollegschaft"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Team"
                 }
             ],
@@ -100,7 +105,6 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -141,12 +145,14 @@
                     "female_form": "eine Kundin",
                     "gender_role": "inclusive_gender",
                     "male_form": "einen Kunden",
+                    "sentence_fit": "fits",
                     "text": "eine*n Kund*in"
                 },
                 {
                     "female_form": "eine Kundin",
                     "gender_role": "binary_gender",
                     "male_form": "einen Kunden",
+                    "sentence_fit": "fits",
                     "text": "eine/n Kundin/Kunden"
                 },
                 {
@@ -155,6 +161,7 @@
                     "text": "eine Kundschaft"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ein Klientel"
                 }
             ],
@@ -176,7 +183,6 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -217,24 +223,26 @@
                     "female_form": "Kundinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Kunden",
+                    "sentence_fit": "fits",
                     "text": "Kund*innen"
                 },
                 {
                     "female_form": "Kundinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Kunden",
+                    "sentence_fit": "fits",
                     "text": "Kundinnen und Kunden"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Kundschaft"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Klientel"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Auftraggebende"
                 }
             ],
@@ -256,7 +264,6 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -271,15 +278,18 @@
                     "female_form": "Die Professorin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Der Professor",
+                    "sentence_fit": "fits",
                     "text": "Die*der Professor*in"
                 },
                 {
                     "female_form": "Die Professorin",
                     "gender_role": "binary_gender",
                     "male_form": "Der Professor",
+                    "sentence_fit": "fits",
                     "text": "Die/der Professorin/Professor"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Das Praktikum"
                 }
             ],
@@ -301,7 +311,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -316,12 +325,14 @@
                     "female_form": "eine Studentin",
                     "gender_role": "inclusive_gender",
                     "male_form": "einen Studenten",
+                    "sentence_fit": "fits",
                     "text": "eine*n Student*in"
                 },
                 {
                     "female_form": "eine Studentin",
                     "gender_role": "binary_gender",
                     "male_form": "einen Studenten",
+                    "sentence_fit": "fits",
                     "text": "eine/n Studentin/Studenten"
                 },
                 {
@@ -335,6 +346,7 @@
                     "text": "eine Studierende"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "eine Studi"
                 }
             ],
@@ -356,7 +368,6 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -371,15 +382,18 @@
                     "female_form": "Die Professorin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Der Professor",
+                    "sentence_fit": "fits",
                     "text": "Die*der Professor*in"
                 },
                 {
                     "female_form": "Die Professorin",
                     "gender_role": "binary_gender",
                     "male_form": "Der Professor",
+                    "sentence_fit": "fits",
                     "text": "Die/der Professorin/Professor"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Das Praktikum"
                 }
             ],
@@ -401,7 +415,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -416,24 +429,26 @@
                     "female_form": "Studentinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Studenten",
+                    "sentence_fit": "fits",
                     "text": "Student*innen"
                 },
                 {
                     "female_form": "Studentinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Studenten",
+                    "sentence_fit": "fits",
                     "text": "Studentinnen und Studenten"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Studierendenschaft"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Studierende"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Studi"
                 }
             ],
@@ -455,7 +470,6 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -496,20 +510,22 @@
                     "female_form": "Kolleginnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Kollegen",
+                    "sentence_fit": "fits",
                     "text": "Kolleg*innen"
                 },
                 {
                     "female_form": "Kolleginnen",
                     "gender_role": "binary_gender",
                     "male_form": "Kollegen",
+                    "sentence_fit": "fits",
                     "text": "Kolleginnen und Kollegen"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Kollegschaft"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Team"
                 }
             ],
@@ -531,7 +547,6 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -572,14 +587,14 @@
                     "female_form": "Kollegin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Kollegen",
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Kolleg*in"
                 },
                 {
                     "female_form": "Kollegin",
                     "gender_role": "binary_gender",
                     "male_form": "Kollegen",
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Kollegin/Kollegen"
                 },
                 {
@@ -588,11 +603,11 @@
                     "text": "Kollegschaft"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Team"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Teammitglied"
                 }
             ],
@@ -614,7 +629,6 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",

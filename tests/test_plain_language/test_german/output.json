@@ -640,15 +640,15 @@
         {
             "alternatives": [
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Key Performance Indicator (KPI)"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Leistungskennzahl"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Kennzahl"
                 }
             ],
@@ -661,7 +661,6 @@
                 "text": "Werden alle Lesenden diese Abkürzung verstehen?",
                 "url": "https://www.witty.works/de/kategorien/kulturelle-diversität/abkürzung?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Kulturelle Diversität: Abkürzung",
             "proficiency_level": "unconscious_bias",
@@ -673,12 +672,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "eine Pressekonferenz"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "eine Anweisung"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "eine Einweisung"
                 }
             ],
@@ -691,7 +693,6 @@
                 "text": "Sicher, dass das alle Lesenden verstehen?",
                 "url": "https://www.witty.works/de/kategorien/kulturelle-diversität/anglizismen?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Kulturelle Diversität: Anglizismen",
             "proficiency_level": "unconscious_bias",
@@ -703,16 +704,19 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Leistung"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Durchsatz"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Leistungsfähigkeit"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Erfüllung"
                 }
             ],
@@ -725,7 +729,6 @@
                 "text": "Sicher, dass das alle Lesenden verstehen?",
                 "url": "https://www.witty.works/de/kategorien/kulturelle-diversität/anglizismen?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Kulturelle Diversität: Anglizismen",
             "proficiency_level": "unconscious_bias",
@@ -805,18 +808,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "ihre Kernfrage"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ihre komplexe Aufgabe"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ihre Schwierigkeit"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ihr Hindernis"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ihre komplexe Materie"
                 }
             ],
@@ -837,7 +845,6 @@
                 "url": "https://www.witty.works/de/kategorien/soziale-motivation/agentische-sprache?reducedView=true",
                 "video_url": "https://www.witty.works/assets/media/Agentische Sprache.mp4"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Soziale Motivation: Agentische Sprache",
             "proficiency_level": "unconscious_bias",

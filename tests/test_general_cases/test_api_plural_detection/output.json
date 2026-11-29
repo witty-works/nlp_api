@@ -9,11 +9,11 @@
         {
             "alternatives": [
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Arbeitstage"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Tagessätze"
                 }
             ],
@@ -33,7 +33,6 @@
                 "text": "Wortteil macht andere Geschlechter unsichtbar",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/angedeutetes-gender?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Angedeutetes Gender",
             "proficiency_level": "unconscious_bias",

@@ -12,12 +12,14 @@
                     "female_form": "die Arbeitgeberin",
                     "gender_role": "inclusive_gender",
                     "male_form": "der Arbeitgeber",
+                    "sentence_fit": "fits",
                     "text": "die*der Arbeitgeber*in"
                 },
                 {
                     "female_form": "die Arbeitgeberin",
                     "gender_role": "binary_gender",
                     "male_form": "der Arbeitgeber",
+                    "sentence_fit": "fits",
                     "text": "die/der Arbeitgeberin/Arbeitgeber"
                 },
                 {
@@ -27,6 +29,7 @@
                 },
                 {
                     "context": "wenn GmbH, Einzelfirma oder AG",
+                    "sentence_fit": "fits",
                     "text": "die Arbeitgeberin"
                 }
             ],
@@ -48,7 +51,6 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",

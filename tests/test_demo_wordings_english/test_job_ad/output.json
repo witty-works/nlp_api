@@ -40,10 +40,11 @@
         {
             "alternatives": [
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "they"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "project management"
                 }
             ],
@@ -63,7 +64,6 @@
                 "text": "Generally provokes a mental image of men",
                 "url": "https://www.witty.works/en/categories/gender-orientation/jobs?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Gender + Orientation: Job Titles",
             "proficiency_level": "unconscious_bias",
@@ -140,12 +140,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "opportunities"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "tests"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "trials"
                 }
             ],
@@ -166,7 +169,6 @@
                 "url": "https://www.witty.works/en/categories/social-motive/agentic-language?reducedView=true",
                 "video_url": "https://www.witty.works/assets/media/Agentic Language.mp4"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Social Motive: Agentic language",
             "proficiency_level": "unconscious_bias",
@@ -265,9 +267,11 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "a substantial contribution to business success"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "an amazing display of capability"
                 }
             ],
@@ -287,7 +291,6 @@
                 "text": "This term is a over-the-top and not inviting.",
                 "url": "https://www.witty.works/en/categories/social-motive/exaggeration?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Social Motive: Exaggeration",
             "proficiency_level": "unconscious_bias",

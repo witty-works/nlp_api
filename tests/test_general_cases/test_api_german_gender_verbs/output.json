@@ -9,12 +9,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "ausnehmen"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "prellen"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "abkassieren"
                 }
             ],
@@ -27,7 +30,6 @@
                 "text": "Abwertende Umdeutung eines neutralen oder positiven jiddischen Wortes",
                 "url": "https://www.witty.works/de/kategorien/kulturelle-diversität/negative-verwendung-jiddischer-worte?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Kulturelle Diversität: Negative Verwendung jiddischer Worte",
             "proficiency_level": "unconscious_bias",

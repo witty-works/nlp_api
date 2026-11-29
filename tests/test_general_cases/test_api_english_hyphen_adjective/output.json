@@ -26,6 +26,7 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Working-class"
                 }
             ],
@@ -38,7 +39,6 @@
                 "text": "Implies socioeconomic status sets the value of a person ",
                 "url": "https://www.witty.works/en/categories/acquired-diversity/classism?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Acquired Diversity: Classism",
             "proficiency_level": "unconscious_bias",

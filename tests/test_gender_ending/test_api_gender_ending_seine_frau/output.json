@@ -12,12 +12,14 @@
                     "female_form": "Partnerin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Partner",
+                    "sentence_fit": "fits",
                     "text": "sein/e PartnerIn"
                 },
                 {
                     "female_form": "Partnerin",
                     "gender_role": "binary_gender",
                     "male_form": "Partner",
+                    "sentence_fit": "fits",
                     "text": "sein/e Partnerin/Partner"
                 },
                 {
@@ -26,6 +28,7 @@
                     "text": "sein/e Partnerschaft"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "seine Begleitung"
                 }
             ],
@@ -45,7 +48,6 @@
                 "text": "Bedient die heteronormative Sicht von Geschlechteridentität",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/binäres-geschlecht?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Binäres Geschlecht",
             "proficiency_level": "unconscious_bias",

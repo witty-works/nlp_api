@@ -12,12 +12,14 @@
                     "female_form": "Konditorin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Konditor",
+                    "sentence_fit": "fits",
                     "text": "Bäcker*in-Confiseur*in-Konditor*in"
                 },
                 {
                     "female_form": "Konditorin",
                     "gender_role": "binary_gender",
                     "male_form": "Konditor",
+                    "sentence_fit": "fits",
                     "text": "Bäckerin/Bäcker-Confiseurin/Confiseur-Konditorin/Konditor"
                 },
                 {
@@ -42,7 +44,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -57,12 +58,14 @@
                     "female_form": "Konditorin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Konditor",
+                    "sentence_fit": "fits",
                     "text": "Bäcker*in-Confiseur*in-Konditor*in"
                 },
                 {
                     "female_form": "Konditorin",
                     "gender_role": "binary_gender",
                     "male_form": "Konditor",
+                    "sentence_fit": "fits",
                     "text": "Bäckerin/Bäcker-Confiseurin/Confiseur-Konditorin/Konditor"
                 },
                 {
@@ -87,7 +90,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -102,12 +104,14 @@
                     "female_form": "Konditorin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Konditor",
+                    "sentence_fit": "fits",
                     "text": "Bäcker*in-Confiseur*in-Konditor*in"
                 },
                 {
                     "female_form": "Konditorin",
                     "gender_role": "binary_gender",
                     "male_form": "Konditor",
+                    "sentence_fit": "fits",
                     "text": "Bäckerin/Bäcker-Confiseurin/Confiseur-Konditorin/Konditor"
                 },
                 {
@@ -132,7 +136,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -147,15 +150,18 @@
                     "female_form": "Immobilien-Asset-Managerin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Immobilien-Asset-Manager",
+                    "sentence_fit": "fits",
                     "text": "Immobilien-Asset-Manager*in"
                 },
                 {
                     "female_form": "Immobilien-Asset-Managerin",
                     "gender_role": "binary_gender",
                     "male_form": "Immobilien-Asset-Manager",
+                    "sentence_fit": "fits",
                     "text": "Immobilien-Asset-Managerin/Immobilien-Asset-Manager"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Immobilien-Asset-Management"
                 }
             ],
@@ -177,7 +183,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",

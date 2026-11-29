@@ -37,21 +37,26 @@
                     "female_form": "Fachfrau",
                     "gender_role": "inclusive_gender",
                     "male_form": "Fachmann",
+                    "sentence_fit": "fits",
                     "text": "Fachfrau*Fachmann"
                 },
                 {
                     "female_form": "Fachfrau",
                     "gender_role": "binary_gender",
                     "male_form": "Fachmann",
+                    "sentence_fit": "fits",
                     "text": "Fachfrau/Fachmann"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Fachpersonal"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Fachperson"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Fachkraft"
                 }
             ],
@@ -73,7 +78,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -88,21 +92,26 @@
                     "female_form": "Fachfrau",
                     "gender_role": "inclusive_gender",
                     "male_form": "Fachmann",
+                    "sentence_fit": "fits",
                     "text": "Fachfrau*Fachmann"
                 },
                 {
                     "female_form": "Fachfrau",
                     "gender_role": "binary_gender",
                     "male_form": "Fachmann",
+                    "sentence_fit": "fits",
                     "text": "Fachfrau/Fachmann"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Fachpersonal"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Fachperson"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Fachkraft"
                 }
             ],
@@ -124,7 +133,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",

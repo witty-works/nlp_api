@@ -77,7 +77,7 @@
                     "female_form": "Mitarbeiterin",
                     "gender_role": "binary_gender",
                     "male_form": "Mitarbeiter",
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Mitarbeiterin/Mitarbeiter"
                 },
                 {
@@ -94,7 +94,7 @@
                     "female_form": "Arbeitnehmerin",
                     "gender_role": "binary_gender",
                     "male_form": "Arbeitnehmer",
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Arbeitnehmerin/Arbeitnehmer"
                 },
                 {
@@ -113,7 +113,6 @@
                 "text": "Häufig verwendete Floskeln werden oft als nichtssagend empfunden.",
                 "url": "https://www.witty.works/de/kategorien/kulturelle-diversität/worthülsen?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Kulturelle Diversität: Worthülsen",
             "proficiency_level": "unconscious_bias",

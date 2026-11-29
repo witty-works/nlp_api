@@ -1,6 +1,6 @@
-"""`/v2.4/check` marks an alternative with `needs_rephrase` when a word
-outside the finding no longer agrees with it and only a rewrite can fix that
-(app/sentence_fit.py)."""
+"""`/v2.4/check` gives each checked alternative a `sentence_fit`: "fits" when
+it fits the sentence as it is, "rewrite" when a word outside the finding no
+longer agrees with it and only a rewrite can fix that (app/sentence_fit.py)."""
 
 import asyncio
 
@@ -45,8 +45,25 @@ def needing_rephrase(alternatives: dict[str, dict]) -> set[str]:
     return {
         text
         for text, alternative in alternatives.items()
-        if alternative.get("needs_rephrase")
+        if alternative.get("sentence_fit") == "rewrite"
     }
+
+
+def unchecked(result: dict) -> bool:
+    return not any(
+        "sentence_fit" in alternative for alternative in result["alternatives"]
+    )
+
+
+def checked(result: dict) -> list[dict]:
+    """The alternatives the check judges: all but removals and inspirations."""
+    judged = [
+        alternative
+        for alternative in result["alternatives"]
+        if not alternative.get("inspiration") and not alternative.get("remove")
+    ]
+    assert judged and all("sentence_fit" in alternative for alternative in judged)
+    return judged
 
 
 def judge(text: str, flagged: str, lemmas: list[str]):
@@ -73,26 +90,26 @@ def sites_of(verdict) -> list[tuple[str, str]]:
     return [(site.token.text, str(site.role)) for site in verdict.sites]
 
 
-def test_a_plural_alternative_for_a_subject_needs_rephrase(set_redis):  # noqa: F811
+def test_a_plural_alternative_for_a_subject_needs_a_rewrite(set_redis):  # noqa: F811
     from app.sentence_fit import Fit
 
     plural, singular = judge(
         "Der Herr des Hauses entscheidet.", "Der Herr", ["Alle", "Der höfliche Mensch"]
     )
-    assert plural.fit == Fit.NEEDS_REPHRASE
+    assert plural.fit == Fit.REWRITE
     assert sites_of(plural) == [("entscheidet", "verb")]
     assert singular.fit == Fit.FITS
 
 
-def test_a_feminine_alternative_needs_rephrase_for_the_article_and_adjective(
+def test_a_feminine_alternative_needs_a_rewrite_for_the_article_and_adjective(
     set_redis,
 ):  # noqa: F811
     alternatives = alternatives_for("Wir suchen einen erfahrenen Fachmann.", "Fachmann")
-    assert alternatives["Fachkraft"]["needs_rephrase"] is True
-    assert alternatives["Fachperson"]["needs_rephrase"] is True
+    assert alternatives["Fachkraft"]["sentence_fit"] == "rewrite"
+    assert alternatives["Fachperson"]["sentence_fit"] == "rewrite"
 
 
-def test_a_feminine_alternative_before_a_relative_clause_needs_rephrase(
+def test_a_feminine_alternative_before_a_relative_clause_needs_a_rewrite(
     set_redis,
 ):  # noqa: F811
     from app.sentence_fit import Fit
@@ -102,7 +119,7 @@ def test_a_feminine_alternative_before_a_relative_clause_needs_rephrase(
         "einen Herrn",
         ["eine Erwachsene"],
     )
-    assert verdict.fit == Fit.NEEDS_REPHRASE
+    assert verdict.fit == Fit.REWRITE
     assert sites_of(verdict) == [("der", "relative_pronoun")]
 
 
@@ -110,26 +127,26 @@ def test_a_pair_disagrees_with_the_relative_pronoun_only(set_redis):  # noqa: F8
     alternatives = alternatives_for(
         "Wir suchen einen Herrn, der das Projekt leitet.", "einen Herrn"
     )
-    assert alternatives["eine*n Erwachsene*n"]["needs_rephrase"] is True
-    assert not any(
-        "needs_rephrase" in alternatives[text]
+    assert alternatives["eine*n Erwachsene*n"]["sentence_fit"] == "rewrite"
+    assert all(
+        alternatives[text]["sentence_fit"] == "fits"
         for text in alternatives
         if "Menschen" in text
     )
 
 
-def test_a_collective_noun_for_a_plural_needs_rephrase(set_redis):  # noqa: F811
+def test_a_collective_noun_for_a_plural_needs_a_rewrite(set_redis):  # noqa: F811
     alternatives = alternatives_for("Die Mitarbeiter entscheiden heute.", "Mitarbeiter")
     assert needing_rephrase(alternatives) >= {"Mitarbeiterschaft", "Personal"}
-    assert "needs_rephrase" not in alternatives["Mitarbeiter*innen"]
+    assert alternatives["Mitarbeiter*innen"]["sentence_fit"] == "fits"
 
 
-def test_a_noun_declined_like_an_adjective_needs_rephrase_after_an_article(
+def test_a_noun_declined_like_an_adjective_needs_a_rewrite_after_an_article(
     set_redis,
 ):  # noqa: F811
     # "Die Mitarbeitende entscheiden": after "die" the plural is "Mitarbeitenden".
     alternatives = alternatives_for("Die Mitarbeiter entscheiden heute.", "Mitarbeiter")
-    assert alternatives["Mitarbeitende"]["needs_rephrase"] is True
+    assert alternatives["Mitarbeitende"]["sentence_fit"] == "rewrite"
 
 
 def test_an_english_collective_noun_has_no_number_of_its_own(set_redis):  # noqa: F811
@@ -148,10 +165,8 @@ def test_an_english_collective_noun_has_no_number_of_its_own(set_redis):  # noqa
 
 def test_a_finding_without_agreeing_words_fits(set_redis):  # noqa: F811
     result = result_for("Wir danken dem Herrn.", "dem Herrn")
-    assert result["fit_checked"] is True
-    assert not any(
-        "needs_rephrase" in alternative for alternative in result["alternatives"]
-    )
+    assert all(alternative["sentence_fit"] == "fits" for alternative in checked(result))
+    assert "fit_checked" not in result
 
 
 def test_a_pronoun_alternative_takes_the_case_of_the_noun(set_redis):  # noqa: F811
@@ -159,14 +174,14 @@ def test_a_pronoun_alternative_takes_the_case_of_the_noun(set_redis):  # noqa: F
 
     # "Wir danken Alle": the dative is "allen".
     [dative] = judge("Wir danken dem Herrn.", "dem Herrn", ["Alle"])
-    assert dative.fit == Fit.NEEDS_REPHRASE
+    assert dative.fit == Fit.REWRITE
     assert sites_of(dative) == [("Herrn", "case")]
     # "We hired they": the object form is "them".
     alternatives = alternatives_for(
         "We hired a businessman yesterday.", "a businessman"
     )
-    assert alternatives["they"]["needs_rephrase"] is True
-    assert "needs_rephrase" not in alternatives["an entrepreneur"]
+    assert alternatives["they"]["sentence_fit"] == "rewrite"
+    assert alternatives["an entrepreneur"]["sentence_fit"] == "fits"
 
 
 def test_equal_unknown_features_do_not_fit(set_redis):  # noqa: F811
@@ -178,10 +193,10 @@ def test_equal_unknown_features_do_not_fit(set_redis):  # noqa: F811
     verdict = asyncio.run(
         assess(LangType.DE, [Site(doc[2], Role.VERB)], unknown, unknown)
     )
-    assert verdict.fit == Fit.NEEDS_REPHRASE
+    assert verdict.fit == Fit.REWRITE
 
 
-def test_a_duplicate_keeps_needs_rephrase(set_redis):  # noqa: F811
+def test_a_duplicate_keeps_rewrite(set_redis):  # noqa: F811
     from types import SimpleNamespace
 
     from app.models import ResultOut
@@ -196,27 +211,27 @@ def test_a_duplicate_keeps_needs_rephrase(set_redis):  # noqa: F811
         False,
         alternatives,
         5,
-        [Verdict(Fit.NEEDS_REPHRASE), Verdict(Fit.FITS)],
+        [Verdict(Fit.REWRITE), Verdict(Fit.FITS)],
     )
-    assert [alternative.needs_rephrase for alternative in cleaned] == [True]
+    assert [alternative.sentence_fit for alternative in cleaned] == ["rewrite"]
 
 
 def test_a_french_plural_article_makes_the_alternative_plural(set_redis):  # noqa: F811
     alternatives = alternatives_for("Le directeur a décidé.", "Le directeur")
-    assert alternatives["Les responsables"]["needs_rephrase"] is True
-    assert "needs_rephrase" not in alternatives["La direction"]
+    assert alternatives["Les responsables"]["sentence_fit"] == "rewrite"
+    assert alternatives["La direction"]["sentence_fit"] == "fits"
 
 
 def test_a_french_predicate_follows_the_gender(set_redis):  # noqa: F811
     alternatives = alternatives_for("Le directeur est content.", "Le directeur")
-    assert alternatives["La direction"]["needs_rephrase"] is True
+    assert alternatives["La direction"]["sentence_fit"] == "rewrite"
 
 
 def test_english_they_takes_a_plural_verb(set_redis):  # noqa: F811
     alternatives = alternatives_for(
         "The chairman decides, and he signs the letters.", "chairman"
     )
-    assert alternatives["they"]["needs_rephrase"] is True
+    assert alternatives["they"]["sentence_fit"] == "rewrite"
 
 
 def test_an_extended_span_still_finds_its_head(set_redis):  # noqa: F811
@@ -224,7 +239,7 @@ def test_an_extended_span_still_finds_its_head(set_redis):  # noqa: F811
     result = result_for(
         "Wir suchen einen Herrn, der das Projekt leitet.", "einen Herrn"
     )
-    assert result["fit_checked"] is True
+    assert checked(result)
 
 
 def test_findings_from_other_checks_are_not_checked(set_redis):  # noqa: F811
@@ -232,15 +247,12 @@ def test_findings_from_other_checks_are_not_checked(set_redis):  # noqa: F811
     result = result_for(
         "Le directeur ou la directrice décide.", "Le directeur ou la directrice"
     )
-    assert "fit_checked" not in result
+    assert unchecked(result)
 
 
 def test_a_verb_finding_is_not_checked(set_redis):  # noqa: F811
     result = result_for("Wir suchen einen Herrn, der das Projekt leitet.", "leitet")
-    assert "fit_checked" not in result
-    assert not any(
-        "needs_rephrase" in alternative for alternative in result["alternatives"]
-    )
+    assert unchecked(result)
 
 
 def test_the_check_can_be_switched_off(set_redis, monkeypatch):  # noqa: F811
@@ -249,10 +261,7 @@ def test_the_check_can_be_switched_off(set_redis, monkeypatch):  # noqa: F811
         assert needing_rephrase(alternatives_for(text, "Le directeur", client))
         monkeypatch.setattr(app.state.context.settings, "sentence_fit_check", False)
         result = result_for(text, "Le directeur", client)
-    assert "fit_checked" not in result
-    assert not any(
-        "needs_rephrase" in alternative for alternative in result["alternatives"]
-    )
+    assert unchecked(result)
 
 
 @pytest.mark.parametrize(

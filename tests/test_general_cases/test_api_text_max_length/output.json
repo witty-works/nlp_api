@@ -146,22 +146,26 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "team"
                 },
                 {
                     "context": "Identity first",
+                    "sentence_fit": "fits",
                     "text": "everyone",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "colleagues"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "co-workers"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "they"
                 }
             ],
@@ -181,7 +185,6 @@
                 "text": "Enforces the traditional binary form of gender",
                 "url": "https://www.witty.works/en/categories/gender-orientation/gender-binary?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Gender + Orientation: Gender binary",
             "proficiency_level": "unconscious_bias",
@@ -242,18 +245,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "dedication"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "goals"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "plans"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "career goals"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "dreams"
                 }
             ],
@@ -274,7 +282,6 @@
                 "url": "https://www.witty.works/en/categories/social-motive/agentic-language?reducedView=true",
                 "video_url": "https://www.witty.works/assets/media/Agentic Language.mp4"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Social Motive: Agentic language",
             "proficiency_level": "unconscious_bias",
@@ -286,18 +293,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "dedication"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "steadfastness"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "diligence"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "constancy"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "care"
                 }
             ],
@@ -318,7 +330,6 @@
                 "url": "https://www.witty.works/en/categories/social-motive/agentic-language?reducedView=true",
                 "video_url": "https://www.witty.works/assets/media/Agentic Language.mp4"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Social Motive: Agentic language",
             "proficiency_level": "unconscious_bias",
@@ -361,22 +372,26 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "team"
                 },
                 {
                     "context": "Identity first",
+                    "sentence_fit": "fits",
                     "text": "everyone",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "colleagues"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "co-workers"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "they"
                 }
             ],
@@ -396,7 +411,6 @@
                 "text": "Enforces the traditional binary form of gender",
                 "url": "https://www.witty.works/en/categories/gender-orientation/gender-binary?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Gender + Orientation: Gender binary",
             "proficiency_level": "unconscious_bias",
@@ -457,18 +471,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "dedication"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "goals"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "plans"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "career goals"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "dreams"
                 }
             ],
@@ -489,7 +508,6 @@
                 "url": "https://www.witty.works/en/categories/social-motive/agentic-language?reducedView=true",
                 "video_url": "https://www.witty.works/assets/media/Agentic Language.mp4"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Social Motive: Agentic language",
             "proficiency_level": "unconscious_bias",
@@ -501,18 +519,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "dedication"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "steadfastness"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "diligence"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "constancy"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "care"
                 }
             ],
@@ -533,7 +556,6 @@
                 "url": "https://www.witty.works/en/categories/social-motive/agentic-language?reducedView=true",
                 "video_url": "https://www.witty.works/assets/media/Agentic Language.mp4"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Social Motive: Agentic language",
             "proficiency_level": "unconscious_bias",

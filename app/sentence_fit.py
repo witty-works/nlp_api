@@ -348,9 +348,14 @@ def collect_sites(lang: LangType, head: Token, span: range) -> list[Site]:
 
 
 class Fit(StrEnum):
+    """An alternative's `sentence_fit` in the response."""
+
+    # Fits the sentence as it is.
     FITS = "fits"
-    REPAIRED = "repaired"
-    NEEDS_REPHRASE = "needs_rephrase"
+    # Fits once the rules' edit of the sentence is applied.
+    EDIT = "edit"
+    # Only a rewrite of the sentence by the LLM makes it fit.
+    REWRITE = "rewrite"
 
 
 @dataclass
@@ -717,7 +722,7 @@ async def assess(
     if not failing:
         return Verdict(Fit.FITS)
 
-    return Verdict(Fit.NEEDS_REPHRASE, failing)
+    return Verdict(Fit.REWRITE, failing)
 
 
 def takes_subject_case(lang: LangType, head: Token) -> bool:

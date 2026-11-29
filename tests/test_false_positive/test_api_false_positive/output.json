@@ -60,15 +60,19 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Leistung"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Durchsatz"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Leistungsfähigkeit"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Erfüllung"
                 }
             ],
@@ -81,7 +85,6 @@
                 "text": "Sicher, dass das alle Lesenden verstehen?",
                 "url": "https://www.witty.works/de/kategorien/kulturelle-diversität/anglizismen?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Kulturelle Diversität: Anglizismen",
             "proficiency_level": "unconscious_bias",
@@ -93,12 +96,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Key Performance Indicator (KPI)"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Leistungskennzahl"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Kennzahl"
                 }
             ],
@@ -111,7 +117,6 @@
                 "text": "Werden alle Lesenden diese Abkürzung verstehen?",
                 "url": "https://www.witty.works/de/kategorien/kulturelle-diversität/abkürzung?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Kulturelle Diversität: Abkürzung",
             "proficiency_level": "unconscious_bias",

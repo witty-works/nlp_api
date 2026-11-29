@@ -12,21 +12,26 @@
                     "female_form": "Technikingenieurin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Technikingenieur",
+                    "sentence_fit": "fits",
                     "text": "Technikingenieur*in"
                 },
                 {
                     "female_form": "Technikingenieurin",
                     "gender_role": "binary_gender",
                     "male_form": "Technikingenieur",
+                    "sentence_fit": "fits",
                     "text": "Technikingenieurin/Technikingenieur"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Technikengineering-Team"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Technikengineering"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Technik"
                 }
             ],
@@ -48,7 +53,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -63,21 +67,26 @@
                     "female_form": "Technikexpertin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Technikexperte",
+                    "sentence_fit": "fits",
                     "text": "Technikexpert*in"
                 },
                 {
                     "female_form": "Technikexpertin",
                     "gender_role": "binary_gender",
                     "male_form": "Technikexperte",
+                    "sentence_fit": "fits",
                     "text": "Technikexpertin/Technikexperte"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Technikfachgröße"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Kapazität"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Technikfachkraft"
                 }
             ],
@@ -99,7 +108,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",

@@ -13,16 +13,20 @@
                 },
                 {
                     "collective_noun": true,
+                    "sentence_fit": "fits",
                     "text": "tout le monde"
                 },
                 {
                     "collective_noun": true,
+                    "sentence_fit": "fits",
                     "text": "l’équipe"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "les gens"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "vous"
                 }
             ],
@@ -41,7 +45,6 @@
                 "text": "Entretient la vision traditionnelle binaire du genre",
                 "url": "https://www.witty.works/fr/categories/genre-orientation-sexuelle/binarité-de-genre?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Genre + Orientation sexuelle: Binarité de genre",
             "proficiency_level": "unconscious_bias",
@@ -231,29 +234,29 @@
             "alternatives": [
                 {
                     "collective_noun": true,
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "direction"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "responsable"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "membre de la direction"
                 },
                 {
                     "female_form": "directrice",
                     "gender_role": "inclusive_gender",
                     "male_form": "directeur",
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "directeur·rice"
                 },
                 {
                     "female_form": "directrice",
                     "gender_role": "binary_gender",
                     "male_form": "directeur",
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "directeur ou directrice"
                 }
             ],
@@ -274,7 +277,6 @@
                 "text": "Fait généralement penser à des hommes",
                 "url": "https://www.witty.works/fr/categories/genre-orientation-sexuelle/nom-de-métier?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Genre + Orientation sexuelle: Nom de métier",
             "proficiency_level": "unconscious_bias",

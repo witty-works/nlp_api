@@ -38,21 +38,26 @@
                     "female_form": "meine Fachärztin",
                     "gender_role": "inclusive_gender",
                     "male_form": "meinen Facharzt",
+                    "sentence_fit": "fits",
                     "text": "meine*n Fachärztin*Facharzt"
                 },
                 {
                     "female_form": "meine Fachärztin",
                     "gender_role": "binary_gender",
                     "male_form": "meinen Facharzt",
+                    "sentence_fit": "fits",
                     "text": "meine/n Fachärztin/Facharzt"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "mein medizinisches Team"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "meine Praxis"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "meine Untersuchung"
                 }
             ],
@@ -74,7 +79,6 @@
                 "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Berufstitel",
             "proficiency_level": "unconscious_bias",
@@ -89,15 +93,18 @@
                     "female_form": "Bundesrätin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Bundesrat",
+                    "sentence_fit": "fits",
                     "text": "Bundesrätin*Bundesrat"
                 },
                 {
                     "female_form": "Bundesrätin",
                     "gender_role": "binary_gender",
                     "male_form": "Bundesrat",
+                    "sentence_fit": "fits",
                     "text": "Bundesrätin/Bundesrat"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Bundesratsmitglied"
                 }
             ],
@@ -119,7 +126,6 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",

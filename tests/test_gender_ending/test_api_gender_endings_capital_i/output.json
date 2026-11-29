@@ -12,12 +12,14 @@
                     "female_form": "Kundin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Kunde",
+                    "sentence_fit": "fits",
                     "text": "KundIn"
                 },
                 {
                     "female_form": "Kundin",
                     "gender_role": "binary_gender",
                     "male_form": "Kunde",
+                    "sentence_fit": "fits",
                     "text": "Kundin/Kunde"
                 },
                 {
@@ -26,6 +28,7 @@
                     "text": "Kundschaft"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Klientel"
                 }
             ],
@@ -47,7 +50,6 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",
@@ -62,24 +64,26 @@
                     "female_form": "Kundinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Kunden",
+                    "sentence_fit": "fits",
                     "text": "KundInnen"
                 },
                 {
                     "female_form": "Kundinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Kunden",
+                    "sentence_fit": "fits",
                     "text": "Kundinnen und Kunden"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Kundschaft"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Klientel"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Auftraggebende"
                 }
             ],
@@ -101,7 +105,6 @@
                 "text": "Viele denken bei diesem Wort tendentiell an einen Mann",
                 "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/generisches-maskulinum?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Geschlecht + Orientierung: Generisches Maskulinum",
             "proficiency_level": "unconscious_bias",

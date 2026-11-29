@@ -41,21 +41,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Les personnes participante"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Les personnes présente"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Les personnes invitée"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Les membres"
                 },
                 {
-                    "needs_rephrase": true,
+                    "sentence_fit": "rewrite",
                     "text": "Les assemblées"
                 }
             ],
@@ -74,7 +76,6 @@
                 "text": "Entretient la vision traditionnelle binaire du genre",
                 "url": "https://www.witty.works/fr/categories/genre-orientation-sexuelle/binarité-de-genre?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Genre + Orientation sexuelle: Binarité de genre",
             "proficiency_level": "unconscious_bias",

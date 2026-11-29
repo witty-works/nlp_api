@@ -30,6 +30,7 @@
             "alternatives": [
                 {
                     "context": "Identity first",
+                    "sentence_fit": "fits",
                     "text": "an older person",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
@@ -44,7 +45,6 @@
                 "text": "Reveals and feeds biases against people aged 50+",
                 "url": "https://www.witty.works/en/categories/acquired-diversity/50-years-and-older?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 2.0,
             "label": "Acquired Diversity: Age-bias against 50+",
             "proficiency_level": "unconscious_bias",

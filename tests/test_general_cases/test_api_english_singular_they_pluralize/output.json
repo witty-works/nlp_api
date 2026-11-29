@@ -59,6 +59,7 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "theirs"
                 }
             ],
@@ -78,7 +79,6 @@
                 "text": "Confident you're not excluding non-binary people?",
                 "url": "https://www.witty.works/en/categories/gender-orientation/binary-pronouns?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Gender + Orientation: Binary pronouns",
             "proficiency_level": "unconscious_bias",

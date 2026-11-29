@@ -29,6 +29,7 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "with suitable prior knowledge and experience"
                 }
             ],
@@ -42,7 +43,6 @@
                 "text": "Is age relevant to your message?",
                 "url": "https://www.witty.works/en/categories/acquired-diversity/age-information?reducedView=true"
             },
-            "fit_checked": true,
             "gravity": 3.0,
             "label": "Acquired Diversity: Age information",
             "proficiency_level": "unconscious_bias",
