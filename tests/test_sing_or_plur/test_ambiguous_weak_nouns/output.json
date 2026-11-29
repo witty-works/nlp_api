@@ -440,7 +440,12 @@
                     "text": "Studentinnen und Studenten"
                 },
                 {
-                    "sentence_fit": "rewrite",
+                    "edit": {
+                        "end": 197,
+                        "start": 183,
+                        "text": "jede Studierendenschaft"
+                    },
+                    "sentence_fit": "edit",
                     "text": "Studierendenschaft"
                 },
                 {
@@ -448,7 +453,12 @@
                     "text": "Studierende"
                 },
                 {
-                    "sentence_fit": "rewrite",
+                    "edit": {
+                        "end": 197,
+                        "start": 183,
+                        "text": "jede Studi"
+                    },
+                    "sentence_fit": "edit",
                     "text": "Studi"
                 }
             ],

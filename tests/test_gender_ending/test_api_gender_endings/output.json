@@ -75,7 +75,12 @@
                     "text": "Kundinnen und Kunden"
                 },
                 {
-                    "sentence_fit": "rewrite",
+                    "edit": {
+                        "end": 37,
+                        "start": 23,
+                        "text": "unserer Kundschaft"
+                    },
+                    "sentence_fit": "edit",
                     "text": "Kundschaft"
                 },
                 {

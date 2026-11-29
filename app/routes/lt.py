@@ -274,8 +274,24 @@ def fetch_sentence(text: str, start: int, end: int) -> str:
 def build_match(result: ResultOut, text: str, offsets: dict | bool) -> LTMatch:
     # Internal results carry UTF-16 code unit offsets (what LanguageTool
     # clients expect too); map them back to Python string indexes for slicing.
-    start = to_char_offset(offsets, result.start)
-    end = to_char_offset(offsets, result.end)
+    # The protocol has one range per match: widened to take in every
+    # alternative's edit (app/sentence_fit.py), each replacement then fills
+    # the whole range, with the words it does not change copied.
+    match_start = min(
+        [result.start]
+        + [a.edit.start for a in result.alternatives or [] if a.edit is not None]
+    )
+    match_end = max(
+        [result.end]
+        + [a.edit.end for a in result.alternatives or [] if a.edit is not None]
+    )
+    start = to_char_offset(offsets, match_start)
+    end = to_char_offset(offsets, match_end)
+    finding_start = to_char_offset(offsets, result.start)
+    finding_end = to_char_offset(offsets, result.end)
+
+    def filled(change_start: int, change_end: int, value: str) -> str:
+        return text[start:change_start] + value + text[change_end:end]
 
     context_start = max(0, start - CONTEXT_RADIUS)
     context_end = min(len(text), end + CONTEXT_RADIUS)
@@ -287,10 +303,19 @@ def build_match(result: ResultOut, text: str, offsets: dict | bool) -> LTMatch:
 
     replacements = []
     for alternative in result.alternatives or []:
-        if alternative.remove:
-            replacements.append(LTReplacement(value=""))
+        if alternative.edit is not None:
+            value = filled(
+                to_char_offset(offsets, alternative.edit.start),
+                to_char_offset(offsets, alternative.edit.end),
+                alternative.edit.text,
+            )
+        elif alternative.remove:
+            value = filled(finding_start, finding_end, "")
         elif alternative.text:
-            replacements.append(LTReplacement(value=alternative.text))
+            value = filled(finding_start, finding_end, alternative.text)
+        else:
+            continue
+        replacements.append(LTReplacement(value=value))
 
     category = result.category or "witty"
     subcategory = result.subcategory or category
@@ -307,13 +332,13 @@ def build_match(result: ResultOut, text: str, offsets: dict | bool) -> LTMatch:
     return LTMatch(
         message=message,
         shortMessage=result.label or "",
-        offset=result.start,
-        length=result.end - result.start,
+        offset=match_start,
+        length=match_end - match_start,
         replacements=replacements,
         context=LTContext(
             text=text[context_start:context_end],
             offset=context_offset,
-            length=result.end - result.start,
+            length=match_end - match_start,
         ),
         sentence=fetch_sentence(text, start, end),
         type=LTMatchType(typeName="Other" if is_orthography else "Hint"),
@@ -516,14 +541,23 @@ async def lt_check(
     offsets = utf16_offsets(checked_text)
 
     matches = []
-    for result in results:
-        start = to_char_offset(offsets, result.start)
-        end = to_char_offset(offsets, result.end)
-        if any(
+
+    def over_markup(start: int, end: int) -> bool:
+        start, end = to_char_offset(offsets, start), to_char_offset(offsets, end)
+        return any(
             start < span_end and end > span_start
             for span_start, span_end in markup_spans
-        ):
+        )
+
+    for result in results:
+        if over_markup(result.start, result.end):
             continue
+        # An edit would replace the markup it spans along with the words.
+        for alternative in result.alternatives or []:
+            if alternative.edit is not None and over_markup(
+                alternative.edit.start, alternative.edit.end
+            ):
+                alternative.edit = None
 
         matches.append(build_match(result, checked_text, offsets))
 

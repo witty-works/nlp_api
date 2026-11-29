@@ -33,6 +33,7 @@ from copy import deepcopy
 from spacy.tokens import Token, Doc, Span
 from logging import Logger
 from app.rule_engine.utils import append_result
+from app.agreement import inflectors
 from app.sentence_fit import AlternativeFeatures, judge_alternatives
 from app.rule_engine.matchers.pattern import is_phrase_match
 from app.alternatives_engine import inklusivum
@@ -226,6 +227,7 @@ class RuleCheck:
         self.adjectives = adjectives
         self.alternatives = alternatives
         self.alternative_features = AlternativeFeatures(nouns, static_rules)
+        self.inflectors = inflectors(static_rules)
 
     def substring_standard_words(self, rule: Rule) -> list:
         standard_words = self.static_rules[LangType.DE]["standard_words"]
@@ -1662,6 +1664,7 @@ class RuleCheck:
                     start + len(text),
                     rule.alternatives,
                     self.alternative_features,
+                    self.inflectors.get(language.lang),
                 )
 
             append_result(
