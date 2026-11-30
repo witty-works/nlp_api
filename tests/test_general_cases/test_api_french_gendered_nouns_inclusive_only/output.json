@@ -13,22 +13,37 @@
                     "text": "Les profs"
                 },
                 {
+                    "edit": {
+                        "end": 25,
+                        "start": 0,
+                        "text": "Les professeur·ses sont bon·nes"
+                    },
                     "female_form": "Les professeuses",
                     "gender_role": "inclusive_gender",
                     "male_form": "Les professeurs",
-                    "sentence_fit": "rewrite",
+                    "sentence_fit": "edit",
                     "text": "Les professeur·ses"
                 },
                 {
                     "collective_noun": true,
-                    "sentence_fit": "rewrite",
+                    "edit": {
+                        "end": 25,
+                        "start": 0,
+                        "text": "Le professorat est bon"
+                    },
+                    "sentence_fit": "edit",
                     "text": "Le professorat"
                 },
                 {
+                    "edit": {
+                        "end": 25,
+                        "start": 0,
+                        "text": "Les enseignant·es sont bon·nes"
+                    },
                     "female_form": "Les enseignantes",
                     "gender_role": "inclusive_gender",
                     "male_form": "Les enseignants",
-                    "sentence_fit": "rewrite",
+                    "sentence_fit": "edit",
                     "text": "Les enseignant·es"
                 },
                 {
@@ -69,17 +84,27 @@
                     "text": "Les profs"
                 },
                 {
+                    "edit": {
+                        "end": 48,
+                        "start": 27,
+                        "text": "La·le prof est bon·ne"
+                    },
                     "female_form": "La prof",
                     "gender_role": "inclusive_gender",
                     "male_form": "Le prof",
-                    "sentence_fit": "rewrite",
+                    "sentence_fit": "edit",
                     "text": "La·le prof"
                 },
                 {
+                    "edit": {
+                        "end": 48,
+                        "start": 27,
+                        "text": "La·le professeur·se est bon·ne"
+                    },
                     "female_form": "La professeuse",
                     "gender_role": "inclusive_gender",
                     "male_form": "Le professeur",
-                    "sentence_fit": "rewrite",
+                    "sentence_fit": "edit",
                     "text": "La·le professeur·se"
                 },
                 {
@@ -87,10 +112,15 @@
                     "text": "Les professeurs"
                 },
                 {
+                    "edit": {
+                        "end": 48,
+                        "start": 27,
+                        "text": "La·le professeur est bon·ne"
+                    },
                     "female_form": "La professeur",
                     "gender_role": "inclusive_gender",
                     "male_form": "Le professeur",
-                    "sentence_fit": "rewrite",
+                    "sentence_fit": "edit",
                     "text": "La·le professeur"
                 }
             ],
