@@ -28,6 +28,9 @@ class Role(StrEnum):
     PREDICATE = "predicate"
     PRONOUN = "pronoun"
     PRONOUN_VERB = "pronoun_verb"
+    # A possessive that refers back to the noun ("Le directeur prend sa
+    # décision"): it follows the noun's number ("leur décision").
+    POSSESSIVE = "possessive"
     # The flagged noun itself, where a pronoun alternative would have to take
     # its case ("Wir danken allen", "We hired them").
     CASE = "case"
@@ -78,6 +81,8 @@ RELATIVE_DEPS = {
 # The English model gives relative pronouns no PronType, only a tag.
 ENGLISH_RELATIVE_TAGS = {"WDT", "WP", "WP$"}
 ENGLISH_GENDERED_PRONOUNS = {"he", "she"}
+# The French model leaves PronType off some subject pronouns ("il").
+FRENCH_SUBJECT_PRONOUNS = {"il", "elle", "ils", "elles"}
 
 
 def single_feature(token: Token, name: str) -> str | None:
@@ -166,6 +171,15 @@ GERMAN_ATTRIBUTIVE_TAGS = {"ADJA", "ART", "PDAT", "PIAT", "PIDAT", "PPOSAT", "PW
 def noun_sites(lang: LangType, head: Token) -> list[Site]:
     sites = []
     for child in head.children:
+        # "du", "au": an article joined to a preposition, which the rules do
+        # not split ("de la direction").
+        if (
+            lang == LangType.FR
+            and child.pos_ == "ADP"
+            and "Art" in child.morph.get("PronType")
+        ):
+            sites.append(Site(child, Role.UNKNOWN))
+            continue
         if child.dep_ not in NOUN_DEPS[lang] and not (
             lang == LangType.DE
             and child.i < head.i
@@ -173,10 +187,22 @@ def noun_sites(lang: LangType, head: Token) -> list[Site]:
         ):
             continue
 
-        if child.pos_ == "DET" or "Poss=Yes" in str(child.morph):
+        if lang == LangType.FR and repeats_the_subject(child):
+            # "eux-mêmes", "tout": forms the rules do not make.
+            sites.append(Site(child, Role.UNKNOWN))
+        elif child.pos_ == "DET" or "Poss=Yes" in str(child.morph):
             sites.append(Site(child, Role.DETERMINER))
         elif lang == LangType.EN:
             continue
+        elif (
+            lang == LangType.FR
+            and child.dep_ == "amod"
+            and child.pos_ not in ("ADJ", "VERB")
+            and (child.morph.get("Gender") or child.morph.get("Number"))
+        ):
+            # An adjective the parse calls a noun ("Les directeurs, contents,
+            # signent"): it agrees, but the rules do not know its forms.
+            sites.append(Site(child, Role.UNKNOWN))
         elif child.pos_ == "ADJ" or (
             lang == LangType.FR
             and child.pos_ == "VERB"
@@ -234,7 +260,10 @@ def relative_sites(lang: LangType, head: Token) -> list[Site]:
 def agrees_with(lang: LangType, pronoun: Token, noun: Features) -> bool:
     """Whether a subject ``pronoun`` of a coordinated clause refers back to
     a noun with the features ``noun``."""
-    if pronoun.pos_ != "PRON" or "Prs" not in pronoun.morph.get("PronType"):
+    if pronoun.pos_ != "PRON" or not (
+        "Prs" in pronoun.morph.get("PronType")
+        or (lang == LangType.FR and pronoun.lower_ in FRENCH_SUBJECT_PRONOUNS)
+    ):
         return False
 
     if lang == LangType.EN:
@@ -260,8 +289,21 @@ def verb_sites(lang: LangType, head: Token) -> list[Site]:
     sites = [Site(verb, Role.VERB)]
     noun = token_features(head)
     for conjunct in coordinated(lang, head.head):
+        # A conjunct of a conjunct ("vient, voit et signe") is not followed.
+        if lang == LangType.FR:
+            sites.extend(
+                Site(nested, Role.UNKNOWN) for nested in coordinated(lang, conjunct)
+            )
         conjunct_verb = finite_verb(lang, conjunct)
         subject = subject_of(lang, conjunct)
+        # The French model parses some subject pronouns as expletives ("et
+        # il est content"), and an impersonal "il" ("et il pleut") the same:
+        # which one it is, is not known.
+        if lang == LangType.FR and any(
+            child.dep_ == "expl:subj" for child in conjunct.children
+        ):
+            sites.append(Site(conjunct, Role.UNKNOWN))
+            continue
         if subject is None:
             sites.append(
                 Site(conjunct_verb, Role.VERB)
@@ -274,6 +316,14 @@ def verb_sites(lang: LangType, head: Token) -> list[Site]:
                 Site(conjunct_verb, Role.PRONOUN_VERB)
                 if conjunct_verb is not None
                 else Site(conjunct, Role.UNKNOWN)
+            )
+        else:
+            continue
+        # Its predicates agree too ("et il est content").
+        if lang == LangType.FR:
+            sites.extend(
+                Site(predicate, Role.PREDICATE)
+                for predicate in french_predicates(conjunct)
             )
 
     return sites
@@ -326,12 +376,228 @@ def french_predicates(verb: Token) -> list[Token]:
 
 
 def predicate_sites(lang: LangType, head: Token) -> list[Site]:
-    if lang != LangType.FR or head.dep_ not in SUBJECT_DEPS[lang]:
+    # A coordinated subject already makes the predicate plural ("Le
+    # directeur et son adjoint sont contents").
+    if (
+        lang != LangType.FR
+        or head.dep_ not in SUBJECT_DEPS[lang]
+        or coordinated(lang, head)
+    ):
         return []
 
     return [
         Site(predicate, Role.PREDICATE) for predicate in french_predicates(head.head)
     ]
+
+
+# Possessives that can refer back to a third person subject.
+FRENCH_THIRD_PERSON_POSSESSIVES = {"son", "sa", "ses", "leur", "leurs"}
+# Relations of a French clause that start a phrase of its own, whose words
+# agree with that phrase, not with the subject.
+FRENCH_OWN_PHRASE_DEPS = {"obj", "iobj", "obl", "obl:arg", "obl:mod", "nmod"}
+# Words that agree with the subject wherever the parse puts them ("décident
+# tous", "Tout le personnel"), and pronouns that repeat it ("Le directeur,
+# lui, décide", "lui-même").
+FRENCH_FLOATING = {"tout", "toute", "tous", "toutes", "même", "mêmes"}
+FRENCH_STRESSED_PRONOUNS = {"lui", "elle", "eux", "elles"}
+
+
+def repeats_the_subject(token: Token) -> bool:
+    lower = token.lower_
+    return (
+        lower in FRENCH_FLOATING or lower in FRENCH_STRESSED_PRONOUNS or "même" in lower
+    )
+
+
+# French pronouns that can stand for the noun in another clause ("pense
+# qu'il signera", "un client qui le connaît").
+FRENCH_THIRD_PERSON_CLITICS = {
+    "il",
+    "elle",
+    "ils",
+    "elles",
+    "le",
+    "la",
+    "les",
+    "l'",
+    "l’",
+    "lui",
+    "leur",
+}
+FRENCH_SUBORDINATE_DEPS = {"advcl", "ccomp", "acl", "acl:relcl", "parataxis", "csubj"}
+
+
+def refers_back(word: Token, in_clause_of_its_own: bool) -> bool:
+    """Whether ``word`` may stand for the subject: a stressed pronoun or a
+    "-même" anywhere ("rentre chez lui"), a third person pronoun in another
+    clause ("pense qu'il signera")."""
+    if word.pos_ != "PRON" and "même" not in word.lower_:
+        return False
+    lower = word.lower_
+    return (
+        lower in FRENCH_STRESSED_PRONOUNS
+        or lower == "soi"
+        or "même" in lower
+        or (in_clause_of_its_own and lower in FRENCH_THIRD_PERSON_CLITICS)
+    )
+
+
+def in_subordinate_clause(word: Token, top: Token) -> bool:
+    """Whether ``word`` lies in a clause of its own below ``top``."""
+    while word != top and word.head != word:
+        if word.dep_ in FRENCH_SUBORDINATE_DEPS:
+            return True
+        word = word.head
+    return False
+
+
+def french_clause_sites(head: Token, known: set[int]) -> list[Site]:
+    """The other words of the subject ``head``'s clause that can agree with
+    it: a possessive referring back, and any word with a gender or number
+    that no rule covers ("peut être content", "le meilleur", "décident
+    tous", a nominal predicate, "rentre chez lui", "pense qu'il signera").
+    The latter keep a rewrite, rather than an edit that looks complete and
+    is not."""
+    if head.dep_ not in SUBJECT_DEPS[LangType.FR]:
+        return []
+
+    sites = []
+    clause = head.head
+    unknown = set()
+
+    def add_unknown(word: Token) -> None:
+        if word.i not in known and word.i not in unknown:
+            unknown.add(word.i)
+            sites.append(Site(word, Role.UNKNOWN))
+
+    def scan_phrase(phrase: Token) -> None:
+        """A phrase or clause the rules do not follow: whatever in it may
+        refer back to the subject."""
+        for word in phrase.subtree:
+            if refers_back(word, in_subordinate_clause(word, clause)):
+                add_unknown(word)
+
+    # Nouns that could own a possessive instead of the subject ("félicite
+    # l'employée pour son travail", also after an infinitive: "doit
+    # féliciter l'employée").
+    other_nouns = [
+        word
+        for word in clause.subtree
+        if word.i != head.i
+        and word.dep_ in FRENCH_OWN_PHRASE_DEPS
+        and word.pos_ in ("NOUN", "PROPN", "PRON")
+        and not in_subordinate_clause(word, clause)
+        and head not in word.ancestors
+    ]
+
+    def visit(token: Token) -> None:
+        for child in token.children:
+            if child.i == head.i or child.dep_ in ("cc", "punct"):
+                continue
+            # Coordination is followed by verb_sites; another clause has a
+            # subject of its own, but may refer back to this one.
+            if child.dep_ == "conj" or child.dep_ in FRENCH_SUBORDINATE_DEPS:
+                scan_phrase(child)
+                continue
+            # A complement agrees with the subject whatever the parse calls
+            # it ("considéré comme compétent", "devient directeur"); a bare
+            # infinitive after a modal does not ("doit signer").
+            if child.dep_ == "xcomp" and not (
+                "Inf" in child.morph.get("VerbForm")
+                and not child.morph.get("Gender")
+                and not any(
+                    grandchild.dep_ in ("cop", "aux:pass")
+                    for grandchild in child.children
+                )
+            ):
+                add_unknown(child)
+                continue
+            # "tous" and "toutes" float with the subject ("décident tous");
+            # "tout" as an object is "everything" ("a tout fait").
+            if (
+                (child.dep_ == "obj" and token.lemma_ in FRENCH_COPULA_LIKE)
+                or child.lower_ in ("tous", "toutes")
+                or (
+                    child.lower_ in FRENCH_FLOATING
+                    and child.dep_ not in FRENCH_OWN_PHRASE_DEPS
+                )
+            ):
+                add_unknown(child)
+                continue
+            if child.dep_ in FRENCH_OWN_PHRASE_DEPS or child.pos_ in (
+                "NOUN",
+                "PROPN",
+                "PRON",
+                "NUM",
+            ):
+                scan_phrase(child)
+                # Its possessives may refer back, when no other noun could
+                # own them.
+                for word in child.subtree:
+                    if (
+                        word.pos_ == "DET"
+                        and "Yes" in word.morph.get("Poss")
+                        and word.lower_ in FRENCH_THIRD_PERSON_POSSESSIVES
+                    ):
+                        owners = [noun for noun in other_nouns if noun != word.head]
+                        if owners or in_subordinate_clause(word, clause):
+                            add_unknown(word)
+                        else:
+                            sites.append(Site(word, Role.POSSESSIVE))
+                continue
+            if (
+                (child.morph.get("Gender") or child.morph.get("Number"))
+                and child.pos_ in ("ADJ", "DET", "VERB", "AUX")
+                and not (child.pos_ in ("VERB", "AUX") and is_finite(child))
+            ):
+                add_unknown(child)
+            visit(child)
+
+    # A nominal predicate ("sont des experts", "devient directeur").
+    if clause.pos_ in ("NOUN", "PROPN"):
+        add_unknown(clause)
+    # Next to the subject: a pronoun or "tout" that repeats it, an adjective
+    # the model reads as a verb ("Un directeur mécontent arrive"), and a
+    # possessive in an apposition ("Le directeur, son dossier à la main").
+    for child in head.children:
+        if (
+            repeats_the_subject(child)
+            or (
+                child.pos_ in ("VERB", "AUX")
+                and is_finite(child)
+                and child.dep_ in ("amod", "acl")
+            )
+            # An adjective set off by commas, which the parse may call a
+            # noun ("Les directeurs, contents, signent").
+            or (
+                child.dep_ == "appos"
+                and (child.morph.get("Gender") or child.morph.get("Number"))
+                and not any(grandchild.dep_ == "det" for grandchild in child.children)
+            )
+        ):
+            add_unknown(child)
+        elif child.dep_ not in ("acl:relcl", "det", "amod", "case", "punct", "cc"):
+            for word in child.subtree:
+                if refers_back(word, True):
+                    add_unknown(word)
+                elif (
+                    word.pos_ == "DET"
+                    and "Yes" in word.morph.get("Poss")
+                    and word.lower_ in FRENCH_THIRD_PERSON_POSSESSIVES
+                    and word.i not in known
+                ):
+                    # In an apposition or a coordinated noun it is the
+                    # subject's ("Le directeur, son dossier à la main").
+                    sites.append(Site(word, Role.POSSESSIVE))
+    for child in clause.children:
+        if (
+            child.i != head.i
+            and child.lower_ in FRENCH_STRESSED_PRONOUNS
+            and child.dep_ not in FRENCH_OWN_PHRASE_DEPS
+        ):
+            add_unknown(child)
+    visit(clause)
+    return sites
 
 
 def collect_sites(lang: LangType, head: Token, span: range) -> list[Site]:
@@ -344,6 +610,9 @@ def collect_sites(lang: LangType, head: Token, span: range) -> list[Site]:
         *verb_sites(lang, head),
         *predicate_sites(lang, head),
     ]
+    if lang == LangType.FR:
+        known = {site.token.i for site in sites} | set(span)
+        sites.extend(french_clause_sites(head, known))
 
     unique = {}
     for site in sites:
@@ -382,6 +651,16 @@ GENDER_ROLES = {
 }
 
 
+# French possessives the model gives no gender, though they mark it.
+FRENCH_GENDERED_POSSESSIVES = {"mon", "ton", "son", "ma", "ta", "sa"}
+
+
+def marks_gender(lang: LangType, token: Token) -> bool:
+    return bool(token.morph.get("Gender")) or (
+        lang == LangType.FR and token.lower_ in FRENCH_GENDERED_POSSESSIVES
+    )
+
+
 def disagrees(
     lang: LangType, site: Site, replaced: Features, alternative: Features
 ) -> bool | None:
@@ -413,7 +692,7 @@ def disagrees(
         or lang == LangType.EN
         or (lang == LangType.DE and alternative.number == "Plur")
         # A word that does not mark gender here ("les", "die" in the plural).
-        or not site.token.morph.get("Gender")
+        or not marks_gender(lang, site.token)
     ):
         return False
 
@@ -896,7 +1175,7 @@ async def judge_alternatives(
 
     replaced = token_features(head)
     needs_gender = lang != LangType.EN and any(
-        site.role in GENDER_ROLES and site.token.morph.get("Gender") for site in sites
+        site.role in GENDER_ROLES and marks_gender(lang, site.token) for site in sites
     )
     scratch = {}
     for index in judged:
@@ -942,8 +1221,18 @@ async def judge_alternatives(
 
 
 # The roles an inflector may change; any other disagreeing word keeps the
-# rewrite.
-REPAIRABLE_ROLES = {Role.DETERMINER, Role.ADJECTIVE}
+# rewrite. An inflector returns None for a role its language has no rules
+# for yet.
+REPAIRABLE_ROLES = {
+    Role.POSSESSIVE,
+    Role.DETERMINER,
+    Role.ADJECTIVE,
+    Role.PREDICATE,
+    Role.VERB,
+    Role.RELATIVE_VERB,
+    Role.PRONOUN,
+    Role.PRONOUN_VERB,
+}
 
 
 async def repair(
