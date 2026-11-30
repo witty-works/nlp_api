@@ -72,6 +72,20 @@ repair:
 
 - German: articles and adjectives in front of the noun, for an alternative
   that is a single noun already in the case the sentence needs.
+- English: verbs in the alternative's number ("they decide", "they are",
+  "they have"; past tenses and modals do not change) and the determiner
+  ("The chairman" -> "They", "a chairman" -> "an officer", "this" ->
+  "these", "a" dropped for a plural, "a" or "an" by the alternative's first
+  sound). It stays a rewrite where a change of number would leave a word
+  behind or land in a context the rules do not follow: a noun predicate,
+  "there is", a partitive, a possessive "'s", other words before the noun
+  ("The new chairman"), a noun after its verb, words tied to the old number
+  ("its", "themselves", "each other", "in pairs", "many"), "every" or
+  "each" before a plural, a collective noun, whose number varies, a
+  contraction, and a first sound the spelling does not settle ("hour",
+  "university", acronyms). A "he", "his" or "her" in the sentence that may
+  refer to the noun keeps a rewrite too: whether it does would mean
+  guessing a person's gender from the word.
 - French: adjectives, participles and predicates in the alternative's gender
   and number ("La direction est contente"). For an alternative that names no
   gender ("les responsables", "spécialiste": the noun table lists it with
