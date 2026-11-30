@@ -14,6 +14,7 @@ from enum import StrEnum
 from inflex import Noun
 from spacy.tokens import Doc, Token
 
+from app.agreement.german import case_of, noun_takes_case
 from app.models import Alternative, BasicWordType, LangType, PluralizationType
 
 
@@ -30,6 +31,9 @@ class Role(StrEnum):
     # The flagged noun itself, where a pronoun alternative would have to take
     # its case ("Wir danken allen", "We hired them").
     CASE = "case"
+    # The flagged noun itself, a plural without an article, where a singular
+    # alternative would need one ("Wir suchen Mitarbeiter" -> "Fachkraft").
+    ARTICLE = "article"
     # A relation whose word was not found, such as a relative clause without
     # a recognisable pronoun.
     UNKNOWN = "unknown"
@@ -52,6 +56,8 @@ class Features:
     # A pronoun or determiner that stands for the whole noun phrase ("alle",
     # "they") and takes the noun's case.
     pronoun: bool = False
+    # Starts with its own article or determiner ("eine Fachkraft").
+    determined: bool = False
 
 
 SUBJECT_DEPS = {
@@ -384,8 +390,9 @@ def disagrees(
     known."""
     if site.role == Role.UNKNOWN:
         return None
-    # Only added where the case does not fit (judge_alternatives).
-    if site.role == Role.CASE:
+    # Only added where the case or the article does not fit
+    # (judge_alternatives).
+    if site.role in (Role.CASE, Role.ARTICLE):
         return True
     # After an article the noun takes the weak ending ("die Mitarbeitenden").
     if site.role == Role.DETERMINER and alternative.adjectival:
@@ -459,6 +466,62 @@ PRONOUN_ALTERNATIVES = {
     LangType.EN: {"they", "we", "he", "she", "i"},
     LangType.FR: {"iel", "il", "elle", "ils", "elles", "on"},
 }
+# Words an alternative can start with that bring their own article.
+DETERMINER_FIRST_WORDS = {
+    LangType.EN: {
+        "a",
+        "an",
+        "the",
+        "this",
+        "that",
+        "these",
+        "those",
+        "every",
+        "each",
+        "one",
+        "any",
+        "some",
+        "no",
+        "my",
+        "your",
+        "his",
+        "her",
+        "its",
+        "our",
+        "their",
+    },
+    LangType.FR: {
+        "le",
+        "la",
+        "les",
+        "un",
+        "une",
+        "des",
+        "du",
+        "au",
+        "aux",
+        "ce",
+        "cet",
+        "cette",
+        "ces",
+        "chaque",
+        "mon",
+        "ma",
+        "mes",
+        "ton",
+        "ta",
+        "tes",
+        "son",
+        "sa",
+        "ses",
+        "notre",
+        "nos",
+        "votre",
+        "vos",
+        "leur",
+        "leurs",
+    },
+}
 # Joining two nouns with these makes a plural subject.
 PLURAL_CONJUNCTIONS = {LangType.DE: {"und"}, LangType.EN: {"and"}, LangType.FR: {"et"}}
 # A gender pair written out: "Le responsable ou la responsable".
@@ -513,6 +576,24 @@ def head_word(lang: LangType, words: list[str]) -> str | None:
     return head[-1]
 
 
+def is_adjectival_form(word: str, forms: dict) -> bool:
+    """A German noun declined like an adjective, in a form ending in -e: the
+    noun table holds only its weak forms ("die Mitarbeitenden"), so the word
+    is one of its singular forms and a plural form is the word plus "n".
+    An ordinary plural in -e ("Fachkräfte", dative "Fachkräften") is no
+    singular form."""
+    lower = word.lower()
+
+    def has(columns, value):
+        return any((forms.get(column) or "").lower() == value for column in columns)
+
+    return (
+        lower.endswith("e")
+        and has(GERMAN_SINGULAR_COLUMNS, lower)
+        and has(GERMAN_PLURAL_COLUMNS, lower + "n")
+    )
+
+
 class AlternativeFeatures:
     """Gender and number of an alternative, from the rule tables and its own
     words; no parse. Only words found in the noun tables are cached: they
@@ -534,10 +615,10 @@ class AlternativeFeatures:
 
     async def noun(
         self, lang: LangType, word: str, needs_gender: bool, scratch: dict
-    ) -> tuple[str | None, str | None, bool]:
+    ) -> tuple[str | None, str | None, bool, dict | None]:
         """Gender and number of the noun ``word``, ``None`` for what the
-        tables do not decide (a form shared by both numbers), and whether it
-        is declined like an adjective. A word in the
+        tables do not decide (a form shared by both numbers), whether it is
+        declined like an adjective, and its row in the noun table. A word in the
         noun table is cached; one that is not, and may come from the checked
         text, only in ``scratch``, which lives as long as one finding."""
         key = (lang, word)
@@ -565,13 +646,17 @@ class AlternativeFeatures:
                 singular, plural = inflected.is_singular(), inflected.is_plural()
                 if singular != plural:
                     number = "Sing" if singular else "Plur"
-            scratch[key] = (gender, number, False)
+            # A noun formed from a participle ("Programmierende") is declined
+            # like an adjective, as those in the table are.
+            adjectival = lang == LangType.DE and word.lower().endswith("ende")
+            scratch[key] = (gender, number, adjectival, None)
             return scratch[key]
 
         value = (
             self.table_gender(lang, word, forms),
             self.table_number(lang, word, forms),
             self.table_adjectival(lang, word, forms),
+            forms,
         )
         self.remember(key, value)
         return value
@@ -594,15 +679,7 @@ class AlternativeFeatures:
         """A German noun declined like an adjective: the table holds only
         its weak forms ("die Mitarbeitenden"), so a form in -e has a plural
         column that is the same word plus "n"."""
-        lower = word.lower()
-        return (
-            lang == LangType.DE
-            and lower.endswith("e")
-            and any(
-                (forms.get(column) or "").lower() == lower + "n"
-                for column in GERMAN_PLURAL_COLUMNS
-            )
-        )
+        return lang == LangType.DE and is_adjectival_form(word, forms)
 
     @staticmethod
     def table_number(lang: LangType, word: str, forms: dict) -> str | None:
@@ -617,12 +694,8 @@ class AlternativeFeatures:
                     form(column) == lower for column in GERMAN_SINGULAR_COLUMNS
                 )
                 plural = any(form(column) == lower for column in GERMAN_PLURAL_COLUMNS)
-                # The table holds the weak forms of a nominalised adjective
-                # only ("die Mitarbeitenden"), so its strong plural
-                # ("Mitarbeitende") reads as a singular there.
-                if lower.endswith("e") and any(
-                    form(column) == lower + "n" for column in GERMAN_PLURAL_COLUMNS
-                ):
+                # Its strong plural ("Mitarbeitende") reads as a singular.
+                if is_adjectival_form(word, forms):
                     return None
             case LangType.FR:
                 singular = form("base_form") == lower
@@ -635,6 +708,15 @@ class AlternativeFeatures:
             return None
 
         return "Sing" if singular else "Plur"
+
+    async def head_noun(
+        self, lang: LangType, alternative: Alternative, scratch: dict
+    ) -> tuple[list[str], dict | None]:
+        """The alternative's words, and the noun-table row of its head noun."""
+        words = alternative_words(alternative)
+        if not words:
+            return words, None
+        return words, (await self.noun(lang, head_word(lang, words), False, scratch))[3]
 
     def plural_first_word(self, lang: LangType, words: list[str]) -> bool:
         if lang == LangType.DE:
@@ -664,10 +746,17 @@ class AlternativeFeatures:
             return Features(None, None, pair)
 
         pronoun = len(words) == 1 and words[0].lower() in PRONOUN_ALTERNATIVES[lang]
+        first = words[0].lower()
+        determined = (
+            first in self.static_rules[LangType.DE]["articles"]
+            if lang == LangType.DE
+            else first in DETERMINER_FIRST_WORDS[lang]
+            or (lang == LangType.FR and first.startswith(("l'", "l’")))
+        )
         head = head_word(lang, words)
         # A pair's gender does not matter, and its words are not in the tables.
-        gender, noun_number, adjectival = (
-            (None, None, False)
+        gender, noun_number, adjectival, _ = (
+            (None, None, False, None)
             if pair
             else await self.noun(
                 lang, head, needs_gender, {} if scratch is None else scratch
@@ -698,7 +787,9 @@ class AlternativeFeatures:
         else:
             number = replaced.number
 
-        return Features(None if pair else gender, number, pair, adjectival, pronoun)
+        return Features(
+            None if pair else gender, number, pair, adjectival, pronoun, determined
+        )
 
 
 async def assess(
@@ -725,6 +816,26 @@ async def assess(
     return Verdict(Fit.REWRITE, failing)
 
 
+# Where a noun is an argument of a verb or preposition, so that a singular
+# needs an article; not a vocative ("Hey guys") or a heading.
+ARGUMENT_DEPS = {
+    LangType.DE: {"sb", "oa", "da", "og", "nk", "pd", "oa2", "sbp"},
+    LangType.EN: {"nsubj", "nsubjpass", "dobj", "pobj", "iobj", "attr", "dative"},
+    LangType.FR: {"nsubj", "nsubj:pass", "obj", "iobj", "obl", "obl:arg", "obl:mod"},
+}
+
+
+def has_determiner(lang: LangType, head: Token) -> bool:
+    """Whether the noun ``head`` has an article or determiner of its own."""
+    for child in head.children:
+        if lang == LangType.DE:
+            if child.tag_ in GERMAN_ATTRIBUTIVE_TAGS and child.tag_ != "ADJA":
+                return True
+        elif child.dep_ in ("det", "poss"):
+            return True
+    return False
+
+
 def takes_subject_case(lang: LangType, head: Token) -> bool:
     """Whether a pronoun standing for ``head`` takes its subject form: in
     German the nominative, elsewhere a subject position."""
@@ -741,10 +852,13 @@ async def judge_alternatives(
     end: int,
     alternatives: list[Alternative],
     features: AlternativeFeatures,
+    inflector=None,
 ) -> list[Verdict | None]:
     """A verdict per alternative, parallel to ``alternatives``: ``None`` for
     removals and inspirations. ``start`` and ``end`` are character offsets
-    of the finding in ``doc.text``.
+    of the finding in ``doc.text``. With an ``inflector``
+    (app/agreement/), a rewrite becomes an edit where it can inflect every
+    word that disagrees.
 
     Every alternative is judged, not only as many as are shown: cleaning
     drops duplicates and the text itself, so which ones are shown is only
@@ -762,7 +876,20 @@ async def judge_alternatives(
     span = doc.char_span(start, end, alignment_mode="expand")
     sites = collect_sites(lang, head, range(span.start, span.end))
     case_site = None if takes_subject_case(lang, head) else Site(head, Role.CASE)
-    if not sites and case_site is None:
+    article_site = (
+        Site(head, Role.ARTICLE)
+        if token_features(head).number == "Plur"
+        and head.dep_ in ARGUMENT_DEPS[lang]
+        and not has_determiner(lang, head)
+        else None
+    )
+    # A German noun alternative has to be in the noun's case already
+    # ("allen Fachleuten", not "allen Fachleute"); checked against the noun
+    # table, for a case other than the nominative.
+    noun_case = None
+    if lang == LangType.DE and head.morph.get("Case") in (["Acc"], ["Dat"], ["Gen"]):
+        noun_case = case_of(head)
+    if not sites and case_site is None and article_site is None and noun_case is None:
         for index in judged:
             verdicts[index] = Verdict(Fit.FITS)
         return verdicts
@@ -776,11 +903,133 @@ async def judge_alternatives(
         alternative = await features.of(
             lang, alternatives[index], replaced, needs_gender, scratch
         )
-        own_sites = (
-            sorted([*sites, case_site], key=lambda site: site.token.i)
-            if alternative.pronoun and case_site is not None
-            else sites
-        )
-        verdicts[index] = await assess(lang, own_sites, replaced, alternative)
+        own_sites = list(sites)
+        if alternative.pronoun and case_site is not None:
+            own_sites.append(case_site)
+        if (
+            article_site is not None
+            and alternative.number != "Plur"
+            and not alternative.determined
+            and not alternative.pronoun
+        ):
+            own_sites.append(article_site)
+        # A noun declined like an adjective has only its weak forms in the
+        # table ("leistungsstarke Mitarbeitende" is right).
+        if (
+            noun_case is not None
+            and not alternative.pronoun
+            and not alternative.pair
+            and not alternative.adjectival
+        ):
+            words, forms = await features.head_noun(lang, alternatives[index], scratch)
+            if (
+                len(words) == 1
+                and forms is not None
+                and alternative.number is not None
+                and not noun_takes_case(words[0], forms, noun_case, alternative)
+            ):
+                own_sites.append(Site(head, Role.CASE))
+        own_sites.sort(key=lambda site: site.token.i)
+        verdict = await assess(lang, own_sites, replaced, alternative)
+        if verdict.fit == Fit.REWRITE and inflector is not None:
+            words, forms = await features.head_noun(lang, alternatives[index], scratch)
+            verdict = await repair(
+                verdict, replaced, alternative, inflector, head, words, forms
+            )
+        verdicts[index] = verdict
 
     return verdicts
+
+
+# The roles an inflector may change; any other disagreeing word keeps the
+# rewrite.
+REPAIRABLE_ROLES = {Role.DETERMINER, Role.ADJECTIVE}
+
+
+async def repair(
+    verdict: Verdict,
+    replaced: Features,
+    alternative: Features,
+    inflector,
+    head: Token,
+    words: list[str],
+    forms: dict | None,
+) -> Verdict:
+    """The edit for ``verdict`` when ``inflector`` inflects all of its
+    sites, else ``verdict`` unchanged."""
+    if not all(site.role in REPAIRABLE_ROLES for site in verdict.sites):
+        return verdict
+
+    repaired: dict[int, str] = {}
+    for site in sorted(verdict.sites, key=lambda site: site.token.i):
+        form = await inflector.inflect(
+            site, replaced, alternative, repaired, head, words, forms
+        )
+        if form is None:
+            return verdict
+        repaired[site.token.i] = form
+
+    doc = head.doc
+    replacements = {
+        (doc[i].idx, doc[i].idx + len(doc[i].text)): form
+        for i, form in repaired.items()
+        if form != doc[i].text
+    }
+    if not replacements:
+        return Verdict(Fit.FITS)
+
+    return Verdict(Fit.EDIT, verdict.sites, replacements)
+
+
+def compose_edit(
+    full_text: str,
+    start: int,
+    end: int,
+    alternative_text: str,
+    replacements: dict[tuple[int, int], str],
+) -> tuple[int, int, str]:
+    """The change to ``full_text`` for an alternative: from the first to the
+    last changed character, the finding's range ``start``..``end`` replaced
+    by ``alternative_text``, each replacement's range by its text, and
+    everything in between copied. A word replaced by ``""`` takes the space
+    after it along. Character offsets."""
+    changes = [(start, end, alternative_text)]
+    for (change_start, change_end), text in replacements.items():
+        if text == "":
+            while change_end < len(full_text) and full_text[change_end].isspace():
+                change_end += 1
+        changes.append((change_start, change_end, text))
+    changes.sort()
+
+    first = changes[0][0]
+    position = first
+    parts = []
+    for change_start, change_end, text in changes:
+        parts.append(full_text[position:change_start])
+        parts.append(text)
+        position = change_end
+    text = "".join(parts)
+
+    # A dropped first word leaves the next one to start the sentence.
+    if full_text[first : first + 1].isupper() and text[:1].islower():
+        text = text[0].upper() + text[1:]
+
+    return first, max(change[1] for change in changes), text
+
+
+def drop_overlapping_edits(results: list) -> None:
+    """An edit that reaches into another finding becomes a rewrite: the
+    findings could no longer be accepted one by one, nor all at once."""
+    for result in results:
+        for alternative in result.alternatives or []:
+            edit = alternative.edit
+            if edit is None:
+                continue
+            if any(
+                other is not result
+                and other.start < edit.end
+                and edit.start < other.end
+                for other in results
+            ):
+                alternative.edit = None
+                alternative.sentence_fit = str(Fit.REWRITE)

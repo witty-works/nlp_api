@@ -1115,6 +1115,15 @@ class CheckBodyIn(CheckRequestIn):
     text: Annotated[str, Len(max_length=CHECK_TEXT_MAX_LENGTH)]
 
 
+class ResultEdit(BaseModel):
+    """The change to the checked text for an alternative: replace `start`
+    to `end` (UTF-16 code units, like a result's) by `text`."""
+
+    start: int
+    end: int
+    text: str
+
+
 class ResultAlternative(BaseModel):
     text: Optional[str] = None
     remove: Optional[bool] = None
@@ -1127,10 +1136,11 @@ class ResultAlternative(BaseModel):
     female_form: Optional[str] = None
     gender_role: Optional[GenderedRolesFormatBasicType] = None
     # Whether this alternative fits the sentence (app/sentence_fit.py):
-    # "fits" as it is, or only after a "rewrite" through /v1.0/rephrase,
-    # because a word outside the finding would no longer agree with it.
-    # Absent when it was not checked.
-    sentence_fit: Optional[Literal["fits", "rewrite"]] = None
+    # "fits" as it is, after applying `edit` ("edit"), or only after a
+    # "rewrite" through /v1.0/rephrase, because a word outside the finding
+    # would no longer agree with it. Absent when it was not checked.
+    sentence_fit: Optional[Literal["fits", "edit", "rewrite"]] = None
+    edit: Optional[ResultEdit] = None
 
 
 class ResultExplanation(Explanation):
@@ -1346,6 +1356,9 @@ class ResultOut(BaseModel):
             alternatives,
             config.alternatives_max_count,
             verdicts,
+            full_text=full_text,
+            end=end,
+            offsets=offsets,
         )
 
         if category == "orthography":
@@ -1423,9 +1436,17 @@ class ResultOut(BaseModel):
         alternatives: list[Alternative],
         alternatives_max_count: int,
         verdicts: list | None = None,
+        full_text: str | None = None,
+        end: int | None = None,
+        offsets: dict | None = None,
     ):
         # Imported here: sentence_fit builds on these models.
-        from app.sentence_fit import Fit
+        from app.sentence_fit import Fit, compose_edit
+
+        def utf16(position: int) -> int:
+            if offsets and len(offsets["chars"]) > position:
+                return offsets["chars"][position]
+            return position
 
         if alternatives is None:
             return text, start, [], False
@@ -1487,16 +1508,35 @@ class ResultOut(BaseModel):
                     gender_role=alternative.gender_role,
                     sentence_fit=None if verdict is None else str(verdict.fit),
                 )
+                if verdict is not None and verdict.fit == Fit.EDIT:
+                    # After the casing above, so the edit holds the text shown.
+                    edit_start, edit_end, edit_text = compose_edit(
+                        full_text,
+                        start,
+                        start + len(text) if end is None else end,
+                        variation.text,
+                        verdict.replacements,
+                    )
+                    variation.edit = ResultEdit(
+                        start=utf16(edit_start), end=utf16(edit_end), text=edit_text
+                    )
 
                 if alternative.type != AlternativeType.DEFAULT:
                     variation.type = alternative.type
                     variation.url = alternative.url
 
-                # A duplicate replaces the earlier one, but an earlier
-                # verdict that it needs a rewrite still holds.
+                # A duplicate replaces the earlier one, but the more cautious
+                # of their verdicts holds, with its edit.
                 earlier = cleaned_alternatives.get(alternative.lemma)
-                if earlier is not None and earlier.sentence_fit == Fit.REWRITE:
+                caution = {Fit.FITS: 0, Fit.EDIT: 1, Fit.REWRITE: 2}
+                if (
+                    earlier is not None
+                    and earlier.sentence_fit is not None
+                    and caution[earlier.sentence_fit]
+                    > caution.get(variation.sentence_fit, -1)
+                ):
                     variation.sentence_fit = earlier.sentence_fit
+                    variation.edit = earlier.edit
 
                 cleaned_alternatives[alternative.lemma] = variation
 
@@ -1603,6 +1643,8 @@ class FeatureOut(BaseModel):
     available: bool
     allowed: Optional[bool] = None
     values: Optional[list[str]] = None
+    # How clients should use it, where the deployment decides.
+    mode: Optional[str] = None
 
 
 class FeaturesOut(BaseModel):

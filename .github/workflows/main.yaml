@@ -91,7 +91,7 @@ jobs:
 
       - name: Set up uv and Python
         # setup-uv publishes no major-version tags, only full versions.
-        uses: astral-sh/setup-uv@v10.3.3
+        uses: astral-sh/setup-uv@v10.4.0
         with:
           # The same uv as the Dockerfile's deps stage.
           version: "0.13.9"

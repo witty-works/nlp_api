@@ -94,6 +94,17 @@ def parts(text: str, size: int) -> list[tuple[int, str]]:
     return result
 
 
+def shift_finding(finding, shift: int) -> None:
+    """Move a finding of one part to its place in the whole answer, with the
+    edits of its alternatives (UTF-16 offsets, like the finding's)."""
+    finding.start += shift
+    finding.end += shift
+    for alternative in finding.alternatives or []:
+        if alternative.edit is not None:
+            alternative.edit.start += shift
+            alternative.edit.end += shift
+
+
 def utf16_length(text: str) -> int:
     """`text`'s length in the offsets findings use."""
     offsets = utf16_offsets(text)
@@ -213,8 +224,7 @@ async def review(
             # behind it.
             languagetool=False,
         ):
-            finding.start += shift
-            finding.end += shift
+            shift_finding(finding, shift)
             findings.append(finding)
 
     if language is None:

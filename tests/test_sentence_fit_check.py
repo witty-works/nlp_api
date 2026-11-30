@@ -101,12 +101,13 @@ def test_a_plural_alternative_for_a_subject_needs_a_rewrite(set_redis):  # noqa:
     assert singular.fit == Fit.FITS
 
 
-def test_a_feminine_alternative_needs_a_rewrite_for_the_article_and_adjective(
+def test_a_feminine_alternative_disagrees_with_the_article_and_adjective(
     set_redis,
 ):  # noqa: F811
+    # The rules repair both (tests/test_sentence_fit_edit.py).
     alternatives = alternatives_for("Wir suchen einen erfahrenen Fachmann.", "Fachmann")
-    assert alternatives["Fachkraft"]["sentence_fit"] == "rewrite"
-    assert alternatives["Fachperson"]["sentence_fit"] == "rewrite"
+    assert alternatives["Fachkraft"]["sentence_fit"] == "edit"
+    assert alternatives["Fachperson"]["sentence_fit"] == "edit"
 
 
 def test_a_feminine_alternative_before_a_relative_clause_needs_a_rewrite(

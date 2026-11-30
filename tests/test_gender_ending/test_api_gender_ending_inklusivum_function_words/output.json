@@ -158,11 +158,21 @@
                     "text": "Kollegschaft"
                 },
                 {
-                    "sentence_fit": "rewrite",
+                    "edit": {
+                        "end": 128,
+                        "start": 114,
+                        "text": "Liebes Team"
+                    },
+                    "sentence_fit": "edit",
                     "text": "Team"
                 },
                 {
-                    "sentence_fit": "rewrite",
+                    "edit": {
+                        "end": 128,
+                        "start": 114,
+                        "text": "Liebes Teammitglied"
+                    },
+                    "sentence_fit": "edit",
                     "text": "Teammitglied"
                 }
             ],
