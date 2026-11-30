@@ -242,6 +242,9 @@ def test_english_they_takes_a_plural_verb(set_redis):  # noqa: F811
     alternatives = alternatives_for(
         "The chairman decides, and he signs the letters.", "chairman"
     )
+    # The rules could make both verbs plural (app/agreement/english.py), but
+    # "he signs" is a finding of its own ("they sign"), which the edit would
+    # reach into.
     assert alternatives["they"]["sentence_fit"] == "rewrite"
 
 

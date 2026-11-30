@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 
 from inflex import Noun
+
+from app.agreement.english import indefinite_article
 from spacy.tokens import Doc, Token
 
 from app.agreement.german import case_of, noun_takes_case
@@ -31,6 +33,12 @@ class Role(StrEnum):
     # A possessive that refers back to the noun ("Le directeur prend sa
     # décision"): it follows the noun's number ("leur décision").
     POSSESSIVE = "possessive"
+    # English "a" or "an" before an alternative that starts with another
+    # sound ("an officer").
+    INDEFINITE_ARTICLE = "indefinite_article"
+    # An English gendered pronoun the rules do not follow ("signs his
+    # letters", "says that he will"), which may refer to the noun.
+    REFERENCE = "reference"
     # The flagged noun itself, where a pronoun alternative would have to take
     # its case ("Wir danken allen", "We hired them").
     CASE = "case"
@@ -81,6 +89,17 @@ RELATIVE_DEPS = {
 # The English model gives relative pronouns no PronType, only a tag.
 ENGLISH_RELATIVE_TAGS = {"WDT", "WP", "WP$"}
 ENGLISH_GENDERED_PRONOUNS = {"he", "she"}
+# Every gendered pronoun form, which may refer to a gendered noun.
+ENGLISH_GENDERED_REFERENCES = {
+    "he",
+    "she",
+    "him",
+    "her",
+    "his",
+    "hers",
+    "himself",
+    "herself",
+}
 # The French model leaves PronType off some subject pronouns ("il").
 FRENCH_SUBJECT_PRONOUNS = {"il", "elle", "ils", "elles"}
 
@@ -293,8 +312,9 @@ def verb_sites(lang: LangType, head: Token) -> list[Site]:
     sites = [Site(verb, Role.VERB)]
     noun = token_features(head)
     for conjunct in coordinated(lang, head.head):
-        # A conjunct of a conjunct ("vient, voit et signe") is not followed.
-        if lang == LangType.FR:
+        # A conjunct of a conjunct ("vient, voit et signe", "reads and signs
+        # it and files it") is not followed.
+        if lang in (LangType.FR, LangType.EN):
             sites.extend(
                 Site(nested, Role.UNKNOWN) for nested in coordinated(lang, conjunct)
             )
@@ -604,6 +624,21 @@ def french_clause_sites(head: Token, known: set[int]) -> list[Site]:
     return sites
 
 
+def may_refer_to(pronoun: Token, noun: Token) -> bool:
+    """Whether the English ``pronoun`` can be the person ``noun`` names.
+    Not the subject of a clause the noun is part of ("He hired a new
+    salesman"), nor a possessive of that subject ("His brother became a
+    salesman", "Her husband is a policeman"): a pronoun there names someone
+    else."""
+    subject_deps = ("nsubj", "nsubjpass")
+    owner = pronoun
+    if pronoun.dep_ == "poss" and pronoun.head.dep_ in subject_deps:
+        owner = pronoun.head
+    if owner.dep_ in subject_deps and noun in owner.head.subtree:
+        return owner.i > noun.i
+    return True
+
+
 def collect_sites(lang: LangType, head: Token, span: range) -> list[Site]:
     """The words that have to agree with the noun ``head``, ordered by
     position. ``span`` holds the token indices the finding covers; words in
@@ -617,6 +652,15 @@ def collect_sites(lang: LangType, head: Token, span: range) -> list[Site]:
     if lang == LangType.FR:
         known = {site.token.i for site in sites} | set(span)
         sites.extend(french_clause_sites(head, known))
+    if lang == LangType.EN:
+        known = {site.token.i for site in sites} | set(span)
+        sites.extend(
+            Site(token, Role.REFERENCE)
+            for token in head.sent
+            if token.i not in known
+            and token.lower_ in ENGLISH_GENDERED_REFERENCES
+            and may_refer_to(token, head)
+        )
 
     unique = {}
     for site in sites:
@@ -671,8 +715,10 @@ def disagrees(
     """Whether ``site`` has to change when the noun with the features
     ``replaced`` is replaced by ``alternative``; ``None`` when that is not
     known."""
-    if site.role == Role.UNKNOWN:
+    if site.role in (Role.UNKNOWN, Role.REFERENCE):
         return None
+    if site.role == Role.INDEFINITE_ARTICLE:
+        return True
     # Only added where the case or the article does not fit
     # (judge_alternatives).
     if site.role in (Role.CASE, Role.ARTICLE):
@@ -682,8 +728,16 @@ def disagrees(
         return True
 
     # The parse gives English nouns no gender, so "he" and "she" cannot be
-    # compared with the alternative.
-    if lang == LangType.EN and site.role == Role.PRONOUN:
+    # compared with the alternative; becoming "they", they take a plural verb.
+    if lang == LangType.EN and site.role in (Role.PRONOUN, Role.PRONOUN_VERB):
+        return True
+    # A pronoun takes no article ("The firemen" -> "They"), and one that
+    # brings its own replaces it ("a chairman" -> "an officer").
+    if (
+        lang == LangType.EN
+        and site.role == Role.DETERMINER
+        and (alternative.pronoun or alternative.determined)
+    ):
         return True
 
     if alternative.number is None or replaced.number is None:
@@ -1167,7 +1221,10 @@ async def assess(
     if (
         alternative == replaced
         and alternative.number is not None
-        and not any(site.role == Role.PRONOUN for site in sites)
+        and not any(
+            site.role in (Role.PRONOUN, Role.REFERENCE, Role.INDEFINITE_ARTICLE)
+            for site in sites
+        )
     ):
         return Verdict(Fit.FITS)
 
@@ -1296,6 +1353,23 @@ async def judge_alternatives(
                 and not noun_takes_case(words[0], forms, noun_case, alternative)
             ):
                 own_sites.append(Site(head, Role.CASE))
+        # English "a" or "an" depends on the alternative's first sound, not
+        # on its number: "a chairman" is "an officer".
+        if lang == LangType.EN and alternative.number == "Sing":
+            first = alternative_words(alternatives[index])[:1]
+            own_sites = [
+                (
+                    Site(site.token, Role.INDEFINITE_ARTICLE)
+                    if site.role == Role.DETERMINER and site.token.lower_ in ("a", "an")
+                    # Only right before the finding: "an interim chair".
+                    and site.token.i + 1 == span.start
+                    # One with its own article replaces it instead.
+                    and not alternative.determined
+                    and (not first or indefinite_article(first[0]) != site.token.lower_)
+                    else site
+                )
+                for site in own_sites
+            ]
         own_sites.sort(key=lambda site: site.token.i)
         verdict = await assess(lang, own_sites, replaced, alternative)
         if verdict.fit == Fit.REWRITE and inflector is not None:
@@ -1319,6 +1393,8 @@ async def judge_alternatives(
 # rewrite. An inflector returns None for a role its language has no rules
 # for yet.
 REPAIRABLE_ROLES = {
+    Role.INDEFINITE_ARTICLE,
+    Role.RELATIVE_PRONOUN,
     Role.POSSESSIVE,
     Role.DETERMINER,
     Role.ADJECTIVE,
