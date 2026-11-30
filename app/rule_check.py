@@ -33,7 +33,7 @@ from copy import deepcopy
 from spacy.tokens import Token, Doc, Span
 from logging import Logger
 from app.rule_engine.utils import append_result
-from app.agreement import inflectors
+from app.agreement import gender_format, inflectors
 from app.sentence_fit import AlternativeFeatures, judge_alternatives
 from app.rule_engine.matchers.pattern import is_phrase_match
 from app.alternatives_engine import inklusivum
@@ -1665,6 +1665,7 @@ class RuleCheck:
                     rule.alternatives,
                     self.alternative_features,
                     self.inflectors.get(language.lang),
+                    gender_format(config, language.lang),
                 )
 
             append_result(

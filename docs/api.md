@@ -73,21 +73,27 @@ repair:
 - German: articles and adjectives in front of the noun, for an alternative
   that is a single noun already in the case the sentence needs.
 - French: adjectives, participles and predicates in the alternative's gender
-  and number ("La direction est contente"), with the pair's own separator for
-  a pair ("La·le responsable est content·e"); verbs in its number (regular
-  "-er" verbs and the common irregular ones, in the present, imperfect,
-  future and conditional); "il" and "elle"; a possessive that refers back
-  ("prend sa décision" -> "prennent leur décision"); and an article outside
-  the finding. Where a form is not certain, the alternative stays a rewrite:
-  a plural that names no gender ("les responsables") for an adjective or
-  predicate, a feminine outside the regular endings ("seul", "long"), a
-  verb next to an elision ("s'est", "n'est"), an inverted subject, a
-  pronominal participle ("s'est lavé les mains"), "leur" before a consonant
-  in the singular ("son" or "sa"), and any word that may refer to the noun
-  but is not one the rules follow: a pronoun in another clause ("pense
-  qu'il signera"), a stressed pronoun ("rentre chez lui"), "tous", a
-  complement ("peut être content"), or a possessive another noun in the
-  clause could own.
+  and number ("La direction est contente"). For an alternative that names no
+  gender ("les responsables", "spécialiste": the noun table lists it with
+  both, and no article settles it) or a pair written with the user's
+  separator ("la·le responsable"), they take both genders in the user's
+  format: the inclusive form with the configured separator and suffix
+  ("content·es", "content·e·s", "heureux·euse"), or with only binary forms
+  configured both words in the plural ("contents et contentes"); with
+  `gendered_roles_format` `none` they are left to a rewrite. Verbs take its
+  number (regular "-er" verbs and the common irregular ones, in the present,
+  imperfect, future and conditional); "il" and "elle"; a possessive that
+  refers back ("prend sa décision" -> "prennent leur décision"); and an
+  article outside the finding. Where a form is not certain, the alternative
+  stays a rewrite: a feminine outside the regular endings ("seul", "long"),
+  an inclusive form that is not settled ("vieux", "surpris"), a pair written
+  out or with another separator, a verb next to an elision ("s'est",
+  "n'est"), an inverted subject, a pronominal participle ("s'est lavé les
+  mains"), "leur" before a consonant in the singular ("son" or "sa"), and
+  any word that may refer to the noun but is not one the rules follow: a
+  pronoun in another clause ("pense qu'il signera"), a stressed pronoun
+  ("rentre chez lui"), "tous", a complement ("peut être content"), or a
+  possessive another noun in the clause could own.
 
 Only the words the parse links to the flagged noun are compared: its articles
 and adjectives, a relative clause about it, its verb, a pronoun in a clause

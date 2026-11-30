@@ -9,7 +9,12 @@
         {
             "alternatives": [
                 {
-                    "sentence_fit": "rewrite",
+                    "edit": {
+                        "end": 25,
+                        "start": 0,
+                        "text": "Les profs sont bon·nes"
+                    },
+                    "sentence_fit": "edit",
                     "text": "Les profs"
                 },
                 {
@@ -80,7 +85,12 @@
         {
             "alternatives": [
                 {
-                    "sentence_fit": "rewrite",
+                    "edit": {
+                        "end": 48,
+                        "start": 27,
+                        "text": "Les profs sont bon·nes"
+                    },
+                    "sentence_fit": "edit",
                     "text": "Les profs"
                 },
                 {
@@ -108,7 +118,12 @@
                     "text": "La·le professeur·se"
                 },
                 {
-                    "sentence_fit": "rewrite",
+                    "edit": {
+                        "end": 48,
+                        "start": 27,
+                        "text": "Les professeurs sont bon·nes"
+                    },
+                    "sentence_fit": "edit",
                     "text": "Les professeurs"
                 },
                 {

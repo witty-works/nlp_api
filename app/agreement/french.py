@@ -6,20 +6,23 @@ gives it for certain, and anything else returns ``None`` and keeps the
 rewrite: a feminine outside the endings whose rule is regular, a verb
 outside the regular "-er" verbs and the known irregular ones, a word next to
 an elision ("s'est", "n'est"), an inverted subject ("a-t-il"), a pronominal
-participle ("s'est lavé les mains"), a sentence the parse found no verb in,
-and the gender of an alternative that names none ("les responsables"), which
-would bring back the masculine or need the user's gender format."""
+participle ("s'est lavé les mains"), and a sentence the parse found no verb
+in. A word that agrees with an alternative that names no gender ("les
+responsables") or both ("la·le responsable") takes both genders in the
+user's format (``GenderFormat``)."""
 
 import re
 
 from spacy.tokens import Token
 
 from app.adjectives import french_feminine
+from app.gender_format import french_suffix_form
+from app.models import LangType
 
-# The separator of a pair written with one ("la·le responsable"), as
-# app/sentence_fit.py recognises pairs.
-SEPARATOR = re.compile(r"\w([*·:/])\w")
 VOWELS = "aeiouyéèêëàâîïôûùh"
+# A pair written with a separator ("la·le responsable", "expert·e·s"), as
+# app/sentence_fit.py recognises pairs.
+WRITTEN_PAIR = re.compile(r"\w([*·:/.])\w")
 
 # Adjective endings whose feminine french_feminine forms by a regular rule:
 # "content" -> "contente", "général" -> "générale", "actif" -> "active". Any
@@ -200,17 +203,59 @@ def masculine_singular(token: Token) -> str | None:
     return text[:-1] if text.endswith("s") else None
 
 
-def separator(words: list[str]) -> str | None:
-    for word in words:
-        match = SEPARATOR.search(word)
-        if match:
-            return match.group(1)
+def both_genders(gender_format, base: str, female: str, plural: bool) -> str | None:
+    """The masculine ``base`` and its feminine ``female`` in the user's
+    ``gender_format``: "content·e", "fier·ères", "né·e·s", "contents et
+    contentes"."""
+    if gender_format.inclusive:
+        common = 0
+        while common < min(len(base), len(female)) and base[common] == female[common]:
+            common += 1
+        # The masculine stays whole and the separator adds what the
+        # feminine changes ("fier·ère", "discret·ète"); a feminine that
+        # differs more ("vieux", "vieille") has no settled form.
+        if len(base) - common > 2 or (
+            len(base) - common == 2 and not base.endswith(("er", "et", "f"))
+        ):
+            return None
+        if plural and masculine_plural(base) not in (base, base + "s"):
+            return None
+        mark = gender_format.separator
+        form = base + mark + female[common:]
+        if plural:
+            form += (mark if gender_format.separate_plural else "") + "s"
+        return french_suffix_form(form, gender_format.suffix, mark)
+    if gender_format.binary and plural:
+        masculine = masculine_plural(base)
+        return f"{masculine} et {female}s" if masculine else None
     return None
 
 
-def agreeing_form(token: Token, alternative, words: list[str]) -> str | None:
+def names_no_gender(words: list[str], forms: dict | None) -> bool:
+    """Whether the alternative ``words`` name no gender: the noun table
+    lists its noun with both genders ("responsable", "collègue", "membre"),
+    and only determiners that do not name one come before it ("les",
+    "chaque"), as opposed to a noun whose gender is just not known to the
+    rules ("l'équipe" has no row) or is named by other words ("la plupart
+    des", "les nouvelles")."""
+    from app.sentence_fit import french_determiners, head_word
+
+    genders = {(forms or {}).get("gender_1"), (forms or {}).get("gender_2")}
+    if not {"masculine", "feminine"} <= genders:
+        return False
+    head = head_word(LangType.FR, words)
+    if head not in words:
+        return False
+    only_determiners, named = french_determiners(words[: words.index(head)], head)
+    return only_determiners and named is None
+
+
+def agreeing_form(
+    token: Token, alternative, words: list[str], forms: dict | None, gender_format
+) -> str | None:
     """The form of the adjective or participle ``token`` that agrees with
-    ``alternative``."""
+    ``alternative``: for one that names no gender ("les responsables") or
+    both ("la·le responsable"), in the user's ``gender_format``."""
     # An adjective with an object is a verb the parse misread ("Les
     # directeurs président la séance").
     if any(child.dep_ in ("obj", "iobj") for child in token.children):
@@ -237,13 +282,27 @@ def agreeing_form(token: Token, alternative, words: list[str]) -> str | None:
     if token.pos_ not in ("ADJ", "VERB"):
         return None
 
-    if alternative.pair:
-        mark = separator(words)
-        if mark is None or female is None or not female.startswith(base):
+    if alternative.pair or alternative.gender is None:
+        if alternative.pair:
+            marks = {
+                match.group(1)
+                for word in words
+                for match in WRITTEN_PAIR.finditer(word)
+            }
+            # Written out ("le responsable ou la responsable"), or with another
+            # separator than the user's: the words would not match.
+            if (
+                not marks
+                or gender_format is None
+                or not gender_format.inclusive
+                or marks != {gender_format.separator}
+            ):
+                return None
+        if not alternative.pair and not names_no_gender(words, forms):
             return None
-        if plural and masculine_plural(base) != base + "s":
+        if gender_format is None or female is None:
             return None
-        return base + mark + female[len(base) :] + ("s" if plural else "")
+        return both_genders(gender_format, base, female, plural)
     if alternative.gender == "Fem":
         if female is None:
             return None
@@ -360,7 +419,17 @@ def has_finite_verb(head: Token) -> bool:
 
 
 class FrenchInflector:
-    async def inflect(self, site, replaced, alternative, repaired, head, words, forms):
+    async def inflect(
+        self,
+        site,
+        replaced,
+        alternative,
+        repaired,
+        head,
+        words,
+        forms,
+        gender_format=None,
+    ):
         from app.sentence_fit import Role
 
         if alternative.number is None:
@@ -368,12 +437,22 @@ class FrenchInflector:
         if head.dep_ == "ROOT" or not has_finite_verb(head):
             return None
         token = site.token
+        # Nouns joined by "et" or "ou" ("les chefs et cheffes") name their
+        # genders in full: a word that marks gender has no single form.
+        joined = any(word.lower() in ("et", "ou") for word in words)
+        if joined and site.role in (
+            Role.ADJECTIVE,
+            Role.PREDICATE,
+            Role.PRONOUN,
+            Role.DETERMINER,
+        ):
+            return None
         if site.role in (Role.ADJECTIVE, Role.PREDICATE):
             # Coordinated adjectives ("motivé et compétent") would all have
             # to change, and only the first is a site.
             if coordinated(token):
                 return None
-            form = agreeing_form(token, alternative, words)
+            form = agreeing_form(token, alternative, words, forms, gender_format)
             return with_case_of(form, token.text) if form is not None else None
         if site.role in (Role.VERB, Role.RELATIVE_VERB, Role.PRONOUN_VERB):
             return verb_form(token, alternative.number == "Plur")
