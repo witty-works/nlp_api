@@ -193,7 +193,12 @@
                     "text": "Mitarbeitende"
                 },
                 {
-                    "sentence_fit": "rewrite",
+                    "edit": {
+                        "end": 120,
+                        "start": 100,
+                        "text": "Das neue Personal"
+                    },
+                    "sentence_fit": "edit",
                     "text": "Personal"
                 }
             ],

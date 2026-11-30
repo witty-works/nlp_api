@@ -23,7 +23,7 @@
                     "text": "Lehrerinnen und Lehrer"
                 },
                 {
-                    "sentence_fit": "rewrite",
+                    "sentence_fit": "fits",
                     "text": "Lehrkräfte"
                 }
             ],
@@ -190,7 +190,12 @@
                     "text": "Schülerinnen und Schülern"
                 },
                 {
-                    "sentence_fit": "rewrite",
+                    "edit": {
+                        "end": 67,
+                        "start": 55,
+                        "text": "der Schülerschaft"
+                    },
+                    "sentence_fit": "edit",
                     "text": "Schülerschaft"
                 },
                 {
@@ -246,11 +251,16 @@
                     "text": "Kolleginnen und Kollegen"
                 },
                 {
-                    "sentence_fit": "rewrite",
+                    "sentence_fit": "fits",
                     "text": "Kollegschaft"
                 },
                 {
-                    "sentence_fit": "rewrite",
+                    "edit": {
+                        "end": 89,
+                        "start": 77,
+                        "text": "das Team"
+                    },
+                    "sentence_fit": "edit",
                     "text": "Team"
                 }
             ],

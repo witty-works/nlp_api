@@ -58,8 +58,18 @@ sentence:
 | `sentence_fit` | Meaning |
 | --- | --- |
 | `"fits"` | It fits as it is: no LLM call is needed |
-| `"rewrite"` | Only a rewrite of the sentence by the LLM, through `/v1.0/rephrase`, makes it fit: a word outside the finding would no longer agree with it ("Les responsables" for "Le directeur" in "Le directeur est content"), or it is a pronoun that would need another case ("they" in "We hired a businessman") |
+| `"edit"` | It fits once `edit` is applied instead of `text`: no LLM call is needed |
+| `"rewrite"` | Only a rewrite of the sentence by the LLM, through `/v1.0/rephrase`, makes it fit: a word outside the finding would no longer agree with it ("Les responsables" for "Le directeur" in "Le directeur est content"), it is a pronoun that would need another case ("they" in "We hired a businessman"), or it is a singular that would need an article ("Fachkraft" in "Wir suchen Mitarbeiter") |
 | absent | Not checked: the result is not about a noun, comes from a check that does not compare (French doublets, emoji, patterns), the alternative is a removal or an inspiration, or `SENTENCE_FIT_CHECK` is off |
+
+`edit` is `{"start", "end", "text"}`: the change to the checked text for that
+alternative, offsets in UTF-16 code units like the result's. It runs from the
+first to the last word that changes, includes the alternative's `text`, and
+copies the words in between ("eine erfahrene Fachkraft" for "Fachkraft" in
+"Wir suchen einen erfahrenen Fachmann"). An edit never reaches into another
+result; where it would, the alternative gets `"rewrite"` instead. For now
+the rules repair German articles and adjectives in front of the noun, for an
+alternative that is a single noun already in the case the sentence needs.
 
 Only the words the parse links to the flagged noun are compared: its articles
 and adjectives, a relative clause about it, its verb, a pronoun in a clause
@@ -287,6 +297,13 @@ prefix.)
 
 `/lt/v2/check` refuses a `text` over 100000 characters, or a `data` over
 500000, with a `422`.
+
+A LanguageTool match has one range for all its replacements. Where an
+alternative has an `edit`, the match covers the finding and every edit, and
+each replacement fills that whole range: an alternative with an edit gives the
+edited text, any other its `text` with the words around it copied. The
+underline is then wider than the flagged word. A match is never widened over
+markup in `data`: an edit that would span markup is left out of the match.
 
 Example request (form-encoded, as LanguageTool clients send it):
 
