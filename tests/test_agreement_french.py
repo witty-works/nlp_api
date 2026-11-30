@@ -8,14 +8,22 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.models import Alternative, LangType
+from app.models import (
+    Alternative,
+    Config,
+    FrenchGenderSeparatorType,
+    GenderedRolesFormatType,
+    LangType,
+)
 from app.sentence_fit import Fit
 from tests.test_api import set_redis  # noqa: F401  (fixture)
 
 
-def judge(text: str, flagged: str, alternative: str):
+def judge(text: str, flagged: str, alternative: str, config: Config | None = None):
     """The verdict for ``alternative`` replacing ``flagged`` in ``text``,
-    and its changes as {original word: new form}."""
+    and its changes as {original word: new form}, for a user with
+    ``config`` (the default settings unless given)."""
+    from app.agreement import gender_format
     from app.sentence_fit import judge_alternatives
 
     start = text.index(flagged)
@@ -31,6 +39,7 @@ def judge(text: str, flagged: str, alternative: str):
                 [Alternative(alternative, alternative.split())],
                 context.rule_check.alternative_features,
                 context.rule_check.inflectors[LangType.FR],
+                gender_format(config or Config(), LangType.FR),
             )
         )
     changes = {
@@ -198,9 +207,6 @@ def test_french_edits(set_redis, text, flagged, alternative, changes):  # noqa: 
 @pytest.mark.parametrize(
     "text, flagged, alternative",
     [
-        # A plural that names no gender: "contents" would bring back the
-        # masculine, "content·es" needs the user's gender format.
-        ("Le directeur est content.", "Le directeur", "les responsables"),
         # A pair written out has no separator to use.
         (
             "Le directeur est content.",
@@ -360,5 +366,229 @@ def test_a_coordinated_subject_keeps_its_agreement(
     set_redis, text, flagged, alternative  # noqa: F811
 ):
     fit, made = judge(text, flagged, alternative)
+    assert fit == Fit.FITS
+    assert made == {}
+
+
+def config(separator=None, roles=None) -> Config:
+    settings = {}
+    if separator is not None:
+        settings["french_gender_separator"] = FrenchGenderSeparatorType(separator)
+    if roles is not None:
+        settings["gendered_roles_format"] = GenderedRolesFormatType(roles)
+    return Config(**settings)
+
+
+@pytest.mark.parametrize(
+    "text, flagged, alternative, settings, changes",
+    [
+        # An alternative that names no gender: the words that agree with it
+        # take both, in the user's format.
+        (
+            "Le directeur est content.",
+            "Le directeur",
+            "les responsables",
+            config(),
+            {"est": "sont", "content": "content·es"},
+        ),
+        (
+            "Le directeur est content.",
+            "Le directeur",
+            "les responsables",
+            config("·s"),
+            {"est": "sont", "content": "content·e·s"},
+        ),
+        (
+            "Le directeur est content.",
+            "Le directeur",
+            "les responsables",
+            config("/"),
+            {"est": "sont", "content": "content/es"},
+        ),
+        (
+            "Le directeur est heureux.",
+            "Le directeur",
+            "les responsables",
+            config(),
+            {"est": "sont", "heureux": "heureux·ses"},
+        ),
+        (
+            "Chaque expert est arrivé.",
+            "expert",
+            "spécialiste",
+            config(),
+            {"arrivé": "arrivé·e"},
+        ),
+        # An article that names the gender settles it ("la responsable").
+        (
+            "Le directeur est content.",
+            "Le directeur",
+            "la responsable",
+            config(),
+            {"content": "contente"},
+        ),
+        (
+            "Le directeur est content.",
+            "Le directeur",
+            "une collègue",
+            config(),
+            {"content": "contente"},
+        ),
+        # Determiners that name the gender.
+        (
+            "Le directeur est content.",
+            "Le directeur",
+            "aucune responsable",
+            config(),
+            {"content": "contente"},
+        ),
+        (
+            "Le directeur est content.",
+            "Le directeur",
+            "toutes les responsables",
+            config(),
+            {"est": "sont", "content": "contentes"},
+        ),
+        (
+            "Le directeur est surpris.",
+            "Le directeur",
+            "la·le responsable",
+            config(),
+            {"surpris": "surpris·e"},
+        ),
+        # Short stems keep the masculine whole ("fier·ère", "né·es").
+        (
+            "Le directeur est fier.",
+            "Le directeur",
+            "les responsables",
+            config(),
+            {"est": "sont", "fier": "fier·ères"},
+        ),
+        (
+            "Le directeur est né à Paris.",
+            "Le directeur",
+            "les responsables",
+            config("·s"),
+            {"est": "sont", "né": "né·e·s"},
+        ),
+        (
+            "Le directeur est vif.",
+            "Le directeur",
+            "la·le responsable",
+            config(),
+            {"vif": "vif·ve"},
+        ),
+        # Only the binary format: both words, in the plural.
+        (
+            "Le directeur est content.",
+            "Le directeur",
+            "les responsables",
+            config(roles="binary_gender"),
+            {"est": "sont", "content": "contents et contentes"},
+        ),
+        (
+            "Le directeur est nu.",
+            "Le directeur",
+            "les responsables",
+            config(roles="binary_gender"),
+            {"est": "sont", "nu": "nus et nues"},
+        ),
+        # A pair follows the user's format too.
+        (
+            "Les experts sont intelligents.",
+            "Les experts",
+            "les expert·e·s",
+            config("·s"),
+            {"intelligents": "intelligent·e·s"},
+        ),
+    ],
+)
+def test_the_users_gender_format(
+    set_redis, text, flagged, alternative, settings, changes  # noqa: F811
+):
+    fit, made = judge(text, flagged, alternative, settings)
+    assert fit == Fit.EDIT
+    assert made == changes
+
+
+@pytest.mark.parametrize(
+    "text, flagged, alternative, settings",
+    [
+        # No gendered forms wanted: the choice is left to a rewrite.
+        (
+            "Le directeur est content.",
+            "Le directeur",
+            "les responsables",
+            config(roles="none"),
+        ),
+        # Both words in the singular ("content et contente") would read as two
+        # people.
+        (
+            "Chaque expert est arrivé.",
+            "expert",
+            "spécialiste",
+            config(roles="binary_gender"),
+        ),
+        # A gender the rules do not know is not "no gender": "l'équipe" is
+        # feminine ("contente"), though the noun table has no row for it.
+        ("Le directeur est content.", "Le directeur", "l'équipe", config()),
+        # A feminine that differs by more than an ending ("vieux", "vieille").
+        ("Le directeur est vieux.", "Le directeur", "les responsables", config()),
+        # The gender comes from a word before the noun only where it is the
+        # noun's own article ("la plupart des responsables" is not feminine).
+        (
+            "Le directeur est content.",
+            "Le directeur",
+            "la plupart des responsables",
+            config(),
+        ),
+        (
+            "Le directeur est content.",
+            "Le directeur",
+            "le reste des responsables",
+            config(),
+        ),
+        # Words before the noun that name a gender ("nouvelles").
+        (
+            "Le directeur est content.",
+            "Le directeur",
+            "les nouvelles responsables",
+            config(),
+        ),
+        # An elided article before the finding ("L'auteur" -> "L'dramaturge").
+        ("L'auteur est arrivé.", "auteur", "dramaturge", config()),
+        # A pair written with a separator, for a user who writes both words
+        # out instead.
+        (
+            "Les experts sont contents.",
+            "Les experts",
+            "les expert·es",
+            config(roles="binary_gender"),
+        ),
+        # A pair written with another separator than the user's.
+        ("Le directeur est content.", "Le directeur", "la/le responsable", config()),
+        # A coordinated alternative names both genders in full.
+        ("Ce directeur est content.", "Ce directeur", "les chefs et cheffes", config()),
+        # A masculine plural in "-aux" or "-als" is not certain.
+        (
+            "Le directeur est loyal.",
+            "Le directeur",
+            "les responsables",
+            config(),
+        ),
+    ],
+)
+def test_where_the_format_gives_no_form(
+    set_redis, text, flagged, alternative, settings  # noqa: F811
+):
+    fit, made = judge(text, flagged, alternative, settings)
+    assert fit == Fit.REWRITE
+    assert made == {}
+
+
+def test_an_article_that_names_the_gender_needs_no_change(set_redis):  # noqa: F811
+    fit, made = judge(
+        "Le directeur est content.", "Le directeur", "le responsable", config()
+    )
     assert fit == Fit.FITS
     assert made == {}

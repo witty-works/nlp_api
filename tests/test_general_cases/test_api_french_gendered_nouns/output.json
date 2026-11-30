@@ -9,7 +9,12 @@
         {
             "alternatives": [
                 {
-                    "sentence_fit": "rewrite",
+                    "edit": {
+                        "end": 25,
+                        "start": 0,
+                        "text": "Les profs sont bon·nes"
+                    },
+                    "sentence_fit": "edit",
                     "text": "Les profs"
                 },
                 {
@@ -94,7 +99,12 @@
                     "text": "La·le prof"
                 },
                 {
-                    "sentence_fit": "rewrite",
+                    "edit": {
+                        "end": 48,
+                        "start": 27,
+                        "text": "Les profs sont bon·nes"
+                    },
+                    "sentence_fit": "edit",
                     "text": "Les profs"
                 },
                 {

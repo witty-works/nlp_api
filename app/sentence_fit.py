@@ -187,8 +187,12 @@ def noun_sites(lang: LangType, head: Token) -> list[Site]:
         ):
             continue
 
-        if lang == LangType.FR and repeats_the_subject(child):
-            # "eux-mêmes", "tout": forms the rules do not make.
+        if lang == LangType.FR and (
+            repeats_the_subject(child) or child.text.endswith(("'", "’"))
+        ):
+            # "eux-mêmes", "tout": forms the rules do not make; "l'": an
+            # elided article, which a noun starting with a consonant would
+            # need whole ("L'auteur" -> "Le dramaturge").
             sites.append(Site(child, Role.UNKNOWN))
         elif child.pos_ == "DET" or "Poss=Yes" in str(child.morph):
             sites.append(Site(child, Role.DETERMINER))
@@ -826,6 +830,80 @@ GERMAN_PLURAL_COLUMNS = ("pl_nom", "pl_acc", "pl_dat", "pl_gen")
 GENDERS = {"masculine": "Masc", "feminine": "Fem", "neuter": "Neut"}
 
 
+# French determiners before a noun, by the gender they name; the rest name
+# none ("les", "chaque", "leur").
+FRENCH_MASCULINE_DETERMINERS = {
+    "le",
+    "un",
+    "ce",
+    "cet",
+    "aucun",
+    "nul",
+    "tout",
+    "tous",
+    "certain",
+    "certains",
+    "quel",
+    "quels",
+}
+FRENCH_FEMININE_DETERMINERS = {
+    "la",
+    "une",
+    "cette",
+    "ma",
+    "ta",
+    "sa",
+    "aucune",
+    "nulle",
+    "toute",
+    "toutes",
+    "certaine",
+    "certaines",
+    "quelle",
+    "quelles",
+}
+FRENCH_UNGENDERED_DETERMINERS = {
+    "les",
+    "des",
+    "ces",
+    "mes",
+    "tes",
+    "ses",
+    "nos",
+    "vos",
+    "notre",
+    "votre",
+    "leur",
+    "leurs",
+    "chaque",
+    "quelques",
+    "plusieurs",
+}
+# Masculine forms, but also used before a feminine noun starting with a
+# vowel ("son amie").
+FRENCH_POSSESSIVES_BEFORE_VOWELS = {"mon", "ton", "son"}
+FRENCH_VOWELS = "aeiouyéèêëàâîïôûùh"
+
+
+def french_determiners(before: list[str], noun: str) -> tuple[bool, str | None]:
+    """Whether the words ``before`` a French ``noun`` are only determiners
+    ("toutes les", "chaque", "3"), and the gender they name, if any. Any
+    other word ("la plupart des", "nouvelles") means the noun's gender is not
+    read from them."""
+    genders = set()
+    for word in (word.lower() for word in before):
+        if word in FRENCH_FEMININE_DETERMINERS:
+            genders.add("Fem")
+        elif word in FRENCH_MASCULINE_DETERMINERS:
+            genders.add("Masc")
+        elif word in FRENCH_POSSESSIVES_BEFORE_VOWELS:
+            if noun[:1].lower() not in FRENCH_VOWELS:
+                genders.add("Masc")
+        elif word not in FRENCH_UNGENDERED_DETERMINERS and not word.isdigit():
+            return False, None
+    return True, genders.pop() if len(genders) == 1 else None
+
+
 def alternative_words(alternative: Alternative) -> list[str]:
     lemma = alternative.lemma if isinstance(alternative.lemma, str) else ""
     return [word for word in re.findall(r"[\w*·:/'’-]+", lemma) if word.strip("-")]
@@ -1042,6 +1120,15 @@ class AlternativeFeatures:
             )
         )
 
+        # A noun the table lists with both genders ("responsable") takes the
+        # one its determiners name ("la responsable", "toutes les").
+        if lang == LangType.FR and gender is None and not pair and head in words:
+            only_determiners, named = french_determiners(
+                words[: words.index(head)], head
+            )
+            if only_determiners:
+                gender = named
+
         if alternative.pluralization == PluralizationType.PLURAL_ONLY:
             number = "Plur"
         elif alternative.pluralization == PluralizationType.SINGULAR_ONLY:
@@ -1132,6 +1219,7 @@ async def judge_alternatives(
     alternatives: list[Alternative],
     features: AlternativeFeatures,
     inflector=None,
+    gender_format=None,
 ) -> list[Verdict | None]:
     """A verdict per alternative, parallel to ``alternatives``: ``None`` for
     removals and inspirations. ``start`` and ``end`` are character offsets
@@ -1213,7 +1301,14 @@ async def judge_alternatives(
         if verdict.fit == Fit.REWRITE and inflector is not None:
             words, forms = await features.head_noun(lang, alternatives[index], scratch)
             verdict = await repair(
-                verdict, replaced, alternative, inflector, head, words, forms
+                verdict,
+                replaced,
+                alternative,
+                inflector,
+                head,
+                words,
+                forms,
+                gender_format,
             )
         verdicts[index] = verdict
 
@@ -1243,6 +1338,7 @@ async def repair(
     head: Token,
     words: list[str],
     forms: dict | None,
+    gender_format=None,
 ) -> Verdict:
     """The edit for ``verdict`` when ``inflector`` inflects all of its
     sites, else ``verdict`` unchanged."""
@@ -1252,7 +1348,7 @@ async def repair(
     repaired: dict[int, str] = {}
     for site in sorted(verdict.sites, key=lambda site: site.token.i):
         form = await inflector.inflect(
-            site, replaced, alternative, repaired, head, words, forms
+            site, replaced, alternative, repaired, head, words, forms, gender_format
         )
         if form is None:
             return verdict

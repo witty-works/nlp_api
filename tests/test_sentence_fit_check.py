@@ -229,8 +229,13 @@ def test_a_french_predicate_follows_the_gender(set_redis):  # noqa: F811
     alternatives = alternatives_for("Le directeur est content.", "Le directeur")
     assert alternatives["La direction"]["sentence_fit"] == "edit"
     assert alternatives["La direction"]["edit"]["text"] == "La direction est contente"
-    # A plural that names no gender: no gender to give the predicate.
-    assert alternatives["Les responsables"]["sentence_fit"] == "rewrite"
+    # A plural that names no gender: the predicate takes both, in the
+    # user's format (the default here).
+    assert alternatives["Les responsables"]["sentence_fit"] == "edit"
+    assert (
+        alternatives["Les responsables"]["edit"]["text"]
+        == "Les responsables sont content·es"
+    )
 
 
 def test_english_they_takes_a_plural_verb(set_redis):  # noqa: F811

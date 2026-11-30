@@ -141,7 +141,17 @@ class GermanInflector:
                             )
         return rows
 
-    async def inflect(self, site, replaced, alternative, repaired, head, words, forms):
+    async def inflect(
+        self,
+        site,
+        replaced,
+        alternative,
+        repaired,
+        head,
+        words,
+        forms,
+        gender_format=None,
+    ):
         from app.sentence_fit import Role
 
         if alternative.pair or alternative.adjectival:
