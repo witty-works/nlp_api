@@ -81,6 +81,7 @@ DEBUG_SETTINGS = (
     "llm_max_concurrency",
     "llm_max_requests_per_minute",
     "llm_access",
+    "llm_rephrase_mode",
 )
 
 
@@ -427,6 +428,13 @@ class Settings(BaseSettings):
     # Leave it empty to allow every user.
     llm_access: LlmAccessType = LlmAccessType.USERS
     llm_allowed_users: list[str] = []
+    # When clients ask /v1.0/rephrase, published as `llm.mode` in
+    # /v2.0/features. An alternative that fits or carries an edit
+    # (`sentence_fit`) never needs it. `on_demand`: when the popover opens
+    # only if none of its alternatives fits, else when the user hovers or
+    # picks one that needs a rewrite. `on_open`: when the popover opens, for
+    # every alternative that does not fit. `never`: not at all.
+    llm_rephrase_mode: Literal["on_demand", "on_open", "never"] = "on_demand"
 
     def debug_view(self) -> dict[str, Any]:
         """The settings that are safe to show, see DEBUG_SETTINGS."""

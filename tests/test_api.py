@@ -3314,8 +3314,26 @@ def test_features_without_a_key_say_what_the_deployment_offers(monkeypatch):
         monkeypatch.setattr(context.settings, "llm_model", "openai/gemma-4-26b")
         monkeypatch.setattr(context.settings, "languagetool_api", "http://lt:8010/v2")
         features = client.get("/v2.0/features").json()["features"]
-        assert features["llm"] == {"available": True}
+        assert features["llm"] == {"available": True, "mode": "on_demand"}
         assert features["spelling_grammar"] == {"available": True}
+
+
+def test_features_say_when_to_ask_for_a_rewrite(monkeypatch):
+    """`llm.mode` (LLM_REPHRASE_MODE) tells clients when to call
+    /v1.0/rephrase: the alternatives that fit or carry an edit need no call,
+    so a deployment decides how eagerly the others are rewritten."""
+    monkeypatch.setattr(context.settings, "llm_model", "openai/gemma-4-26b")
+    with TestClient(app) as client:
+        assert client.get("/v2.0/features").json()["features"]["llm"]["mode"] == (
+            "on_demand"
+        )
+        monkeypatch.setattr(context.settings, "llm_rephrase_mode", "on_open")
+        assert client.get("/v2.0/features").json()["features"]["llm"]["mode"] == (
+            "on_open"
+        )
+        # Without a language model there is nothing to ask.
+        monkeypatch.setattr(context.settings, "llm_model", "")
+        assert "mode" not in client.get("/v2.0/features").json()["features"]["llm"]
 
 
 def test_features_vary_on_the_credential():
@@ -3345,17 +3363,17 @@ def test_features_with_a_key_say_what_it_may_use(monkeypatch, set_redis):
         return response.json()["features"]["llm"]
 
     with TestClient(app) as client:
-        assert llm() == {"available": True, "allowed": True}
+        assert llm() == {"available": True, "allowed": True, "mode": "on_demand"}
 
         monkeypatch.setattr(
             context.settings, "llm_allowed_users", ["other@example.com"]
         )
-        assert llm() == {"available": True, "allowed": False}
+        assert llm() == {"available": True, "allowed": False, "mode": "on_demand"}
 
         monkeypatch.setattr(
             context.settings, "llm_allowed_users", ["Test@Gmail.com"]
         )
-        assert llm() == {"available": True, "allowed": True}
+        assert llm() == {"available": True, "allowed": True, "mode": "on_demand"}
 
         monkeypatch.setattr(context.settings, "llm_model", "")
         assert llm() == {"available": False, "allowed": False}

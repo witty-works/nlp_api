@@ -1643,6 +1643,8 @@ class FeatureOut(BaseModel):
     available: bool
     allowed: Optional[bool] = None
     values: Optional[list[str]] = None
+    # How clients should use it, where the deployment decides.
+    mode: Optional[str] = None
 
 
 class FeaturesOut(BaseModel):
