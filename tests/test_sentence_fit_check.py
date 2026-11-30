@@ -136,9 +136,15 @@ def test_a_pair_disagrees_with_the_relative_pronoun_only(set_redis):  # noqa: F8
     )
 
 
-def test_a_collective_noun_for_a_plural_needs_a_rewrite(set_redis):  # noqa: F811
+def test_a_collective_noun_for_a_plural_takes_a_singular_verb(
+    set_redis,
+):  # noqa: F811
     alternatives = alternatives_for("Die Mitarbeiter entscheiden heute.", "Mitarbeiter")
-    assert needing_rephrase(alternatives) >= {"Mitarbeiterschaft", "Personal"}
+    # "Die Mitarbeiterschaft entscheidet" (app/agreement/german.py).
+    assert alternatives["Mitarbeiterschaft"]["sentence_fit"] == "edit"
+    assert alternatives["Mitarbeiterschaft"]["edit"]["text"] == (
+        "Mitarbeiterschaft entscheidet"
+    )
     assert alternatives["Mitarbeiter*innen"]["sentence_fit"] == "fits"
 
 

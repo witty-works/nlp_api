@@ -23,7 +23,12 @@
                     "text": "Die/der Lehrerin/Lehrer"
                 },
                 {
-                    "sentence_fit": "rewrite",
+                    "edit": {
+                        "end": 18,
+                        "start": 0,
+                        "text": "Die Lehrkraft, deren"
+                    },
+                    "sentence_fit": "edit",
                     "text": "Die Lehrkraft"
                 }
             ],

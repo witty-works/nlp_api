@@ -180,13 +180,15 @@ def test_a_coordinated_subject_collects_no_verb(model):
     )
 
 
-def test_a_pronoun_in_a_nested_clause_is_not_collected(model):
+def test_a_pronoun_in_a_nested_clause_is_a_reference(model):
+    # Whether "er" is the man is not known: an alternative of another gender
+    # keeps a rewrite.
     assert sites(
         model,
         "de",
         "Der Herr entscheidet, weil die Frau sagt, dass er kommt.",
         "Der Herr",
-    ) == [("entscheidet", "verb")]
+    ) == [("entscheidet", "verb"), ("er", "reference")]
 
 
 def test_span_head_is_none_for_a_verb(model):

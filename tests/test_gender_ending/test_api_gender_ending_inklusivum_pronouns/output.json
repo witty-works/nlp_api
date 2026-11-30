@@ -189,7 +189,12 @@
                     "text": "die/der Lehrerin/Lehrer"
                 },
                 {
-                    "sentence_fit": "rewrite",
+                    "edit": {
+                        "end": 167,
+                        "start": 149,
+                        "text": "die Lehrkraft, deren"
+                    },
+                    "sentence_fit": "edit",
                     "text": "die Lehrkraft"
                 }
             ],
