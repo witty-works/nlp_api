@@ -187,8 +187,12 @@ def noun_sites(lang: LangType, head: Token) -> list[Site]:
         ):
             continue
 
-        if lang == LangType.FR and repeats_the_subject(child):
-            # "eux-mêmes", "tout": forms the rules do not make.
+        if lang == LangType.FR and (
+            repeats_the_subject(child) or child.text.endswith(("'", "’"))
+        ):
+            # "eux-mêmes", "tout": forms the rules do not make; "l'": an
+            # elided article, which a noun starting with a consonant would
+            # need whole ("L'auteur" -> "Le dramaturge").
             sites.append(Site(child, Role.UNKNOWN))
         elif child.pos_ == "DET" or "Poss=Yes" in str(child.morph):
             sites.append(Site(child, Role.DETERMINER))

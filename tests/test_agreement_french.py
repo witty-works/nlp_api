@@ -555,6 +555,8 @@ def test_the_users_gender_format(
             "les nouvelles responsables",
             config(),
         ),
+        # An elided article before the finding ("L'auteur" -> "L'dramaturge").
+        ("L'auteur est arrivé.", "auteur", "dramaturge", config()),
         # A pair written with a separator, for a user who writes both words
         # out instead.
         (
