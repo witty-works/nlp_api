@@ -202,7 +202,7 @@
                     "female_form": "eine Mitarbeiterin",
                     "gender_role": "inclusive_gender",
                     "male_form": "einen Mitarbeiter",
-                    "sentence_fit": "fits",
+                    "sentence_fit": "rewrite",
                     "text": "ein Mitarbeitere"
                 },
                 {
@@ -220,7 +220,7 @@
                     "text": "ein Personal"
                 },
                 {
-                    "sentence_fit": "fits",
+                    "sentence_fit": "rewrite",
                     "text": "eine Belegschaft"
                 }
             ],

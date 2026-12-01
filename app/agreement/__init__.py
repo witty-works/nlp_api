@@ -82,13 +82,13 @@ class NoInflector:
         return None
 
 
-def inflectors(static_rules: dict) -> dict[LangType, Inflector]:
+def inflectors(static_rules: dict, db=None) -> dict[LangType, Inflector]:
     from app.agreement.english import EnglishInflector
     from app.agreement.french import FrenchInflector
     from app.agreement.german import GermanInflector
 
     return {
-        LangType.DE: GermanInflector(static_rules),
+        LangType.DE: GermanInflector(static_rules, db),
         LangType.EN: EnglishInflector(),
         LangType.FR: FrenchInflector(),
     }

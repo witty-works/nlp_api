@@ -71,7 +71,20 @@ result; where it would, the alternative gets `"rewrite"` instead. The rules
 repair:
 
 - German: articles and adjectives in front of the noun, for an alternative
-  that is a single noun already in the case the sentence needs.
+  that is a single noun already in the case the sentence needs; and verbs,
+  relative pronouns and "er"/"sie"/"es" in a coordinated clause for any
+  alternative ("Die Belegschaft entscheidet", "eine Fachkraft, die",
+  "die Leitung … sie"). A verb's singular is made only where it is certain:
+  from the verb table, a closed list of auxiliaries and modals, or the
+  regular form where the stem vowel cannot change ("entscheidet", but not
+  "gibt" or "fährt"). It stays a rewrite where a word would be left behind:
+  a noun predicate or "als" complement ("ist Ingenieur", "arbeitet als
+  Projektleiter"), a pronoun or possessive whose form does not suit the
+  alternative ("sein" after "die Leitung"), a subject "sie" in another
+  clause whose number changes, "alle", "zusammen" or "einander" for a
+  singular, and a relative clause the parse may attach to the wrong noun.
+- Any language: an alternative with a comma of its own ("Alle, die …")
+  gets no edit, since the word after it would need one too.
 - English: verbs in the alternative's number ("they decide", "they are",
   "they have"; past tenses and modals do not change) and the determiner
   ("The chairman" -> "They", "a chairman" -> "an officer", "this" ->

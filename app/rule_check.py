@@ -227,7 +227,7 @@ class RuleCheck:
         self.adjectives = adjectives
         self.alternatives = alternatives
         self.alternative_features = AlternativeFeatures(nouns, static_rules)
-        self.inflectors = inflectors(static_rules)
+        self.inflectors = inflectors(static_rules, db)
 
     def substring_standard_words(self, rule: Rule) -> list:
         standard_words = self.static_rules[LangType.DE]["standard_words"]

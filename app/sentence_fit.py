@@ -256,7 +256,12 @@ def relative_sites(lang: LangType, head: Token) -> list[Site]:
             continue
 
         sites.append(Site(pronoun, Role.RELATIVE_PRONOUN))
-        if pronoun.head == clause and pronoun.dep_ in SUBJECT_DEPS[lang]:
+        # The German parse sometimes hangs a subject "der" off the next noun
+        # ("der Erfahrung mitbringt"); its case still makes it the subject.
+        is_subject = (
+            pronoun.head == clause and pronoun.dep_ in SUBJECT_DEPS[lang]
+        ) or (lang == LangType.DE and pronoun.morph.get("Case") == ["Nom"])
+        if is_subject:
             verb = finite_verb(lang, clause)
             sites.append(
                 Site(verb, Role.RELATIVE_VERB)
@@ -624,15 +629,103 @@ def french_clause_sites(head: Token, known: set[int]) -> list[Site]:
     return sites
 
 
-def may_refer_to(pronoun: Token, noun: Token) -> bool:
-    """Whether the English ``pronoun`` can be the person ``noun`` names.
+# German third person pronouns and possessives, which may stand for a noun.
+GERMAN_PERSONAL_PRONOUNS = {"er", "sie", "es", "ihn", "ihm", "ihr", "ihnen"}
+GERMAN_POSSESSIVE_STEMS = ("sein", "ihr")
+
+
+# What a German third person pronoun or possessive can stand for, by form:
+# gender (None for the plural) and number.
+GERMAN_REFERENCE_FORMS = {
+    "er": {("Masc", "Sing")},
+    "ihn": {("Masc", "Sing")},
+    "ihm": {("Masc", "Sing"), ("Neut", "Sing")},
+    "es": {("Neut", "Sing")},
+    "sie": {("Fem", "Sing"), (None, "Plur")},
+    "ihr": {("Fem", "Sing")},
+    "ihnen": {(None, "Plur")},
+}
+GERMAN_POSSESSIVE_FORMS = {
+    "sein": {("Masc", "Sing"), ("Neut", "Sing")},
+    "ihr": {("Fem", "Sing"), (None, "Plur")},
+}
+
+
+def german_reference_suits(token: Token, alternative: Features) -> bool:
+    """Whether the German pronoun or possessive ``token`` can stand for
+    ``alternative`` as it is."""
+    if alternative.pair or alternative.number is None:
+        return False
+    wanted = (None if alternative.number == "Plur" else alternative.gender,) + (
+        alternative.number,
+    )
+    if wanted[0] is None and wanted[1] == "Sing":
+        return False
+    if token.tag_ == "PPOSAT":
+        forms = next(
+            (
+                forms
+                for stem, forms in GERMAN_POSSESSIVE_FORMS.items()
+                if token.lower_.startswith(stem)
+            ),
+            set(),
+        )
+    else:
+        forms = GERMAN_REFERENCE_FORMS.get(token.lower_, set())
+    return wanted in forms
+
+
+def is_formal_address(token: Token) -> bool:
+    """Formal "Sie", "Ihnen", "Ihr…" inside a sentence: the reader."""
+    return token.text[:1].isupper() and token.i != token.sent.start
+
+
+def is_object_of_its_clause(token: Token, noun: Token) -> bool:
+    """A non-reflexive object pronoun of the verb the noun is the subject of
+    ("Der Chef hilft ihm", "hat ihn getroffen", "will ihm helfen"): it
+    names someone else."""
+    if token.tag_ != "PPER" or token.dep_ not in ("oa", "da", "og"):
+        return False
+    if noun.dep_ != "sb":
+        return False
+    verb = token.head
+    # Up from a participle or infinitive to the finite verb, but not out of
+    # a clause of its own ("dass wir ihnen antworten", "ihn zurückzurufen"),
+    # whose object can be the noun.
+    while verb.dep_ == "oc" and verb.head != verb:
+        if any(child.dep_ in ("cp", "sb", "pm") for child in verb.children):
+            return False
+        if "zu" in verb.lower_[:-2]:
+            return False
+        verb = verb.head
+    return verb == noun.head
+
+
+def is_german_reference(token: Token) -> bool:
+    if token.tag_ == "PPER":
+        return (
+            token.lower_ in GERMAN_PERSONAL_PRONOUNS
+            and "1" not in (token.morph.get("Person"))
+            and "2" not in token.morph.get("Person")
+        )
+    # By its form: the lemmatizer gives "mein" for "seinem".
+    return token.tag_ == "PPOSAT" and token.lower_.startswith(GERMAN_POSSESSIVE_STEMS)
+
+
+def may_refer_to(
+    pronoun: Token,
+    noun: Token,
+    subject_deps=("nsubj", "nsubjpass"),
+    possessive: str = "poss",
+) -> bool:
+    """Whether the ``pronoun`` can be the person ``noun`` names.
     Not the subject of a clause the noun is part of ("He hired a new
     salesman"), nor a possessive of that subject ("His brother became a
     salesman", "Her husband is a policeman"): a pronoun there names someone
     else."""
-    subject_deps = ("nsubj", "nsubjpass")
     owner = pronoun
-    if pronoun.dep_ == "poss" and pronoun.head.dep_ in subject_deps:
+    is_possessive = pronoun.dep_ == possessive or pronoun.tag_ == possessive
+    if is_possessive and pronoun.head.dep_ in subject_deps:
         owner = pronoun.head
     if owner.dep_ in subject_deps and noun in owner.head.subtree:
         return owner.i > noun.i
@@ -660,6 +753,20 @@ def collect_sites(lang: LangType, head: Token, span: range) -> list[Site]:
             if token.i not in known
             and token.lower_ in ENGLISH_GENDERED_REFERENCES
             and may_refer_to(token, head)
+        )
+    if lang == LangType.DE:
+        known = {site.token.i for site in sites} | set(span)
+        noun = token_features(head)
+        sites.extend(
+            Site(token, Role.REFERENCE)
+            for token in head.sent
+            if token.i not in known and is_german_reference(token)
+            # Only a form that can stand for the noun ("es" cannot stand for
+            # "der Chef"), and not where it cannot be the noun.
+            and german_reference_suits(token, noun)
+            and may_refer_to(token, head, ("sb",), "PPOSAT")
+            and not is_formal_address(token)
+            and not is_object_of_its_clause(token, head)
         )
 
     unique = {}
@@ -715,7 +822,21 @@ def disagrees(
     """Whether ``site`` has to change when the noun with the features
     ``replaced`` is replaced by ``alternative``; ``None`` when that is not
     known."""
-    if site.role in (Role.UNKNOWN, Role.REFERENCE):
+    if site.role == Role.UNKNOWN:
+        return None
+    if site.role == Role.REFERENCE:
+        # A German pronoun or possessive whose form already suits the
+        # alternative needs no change ("seinem" after "das Personal", "ihre"
+        # after any plural); English nouns carry no gender to compare.
+        # A subject pronoun has a verb of its own, which a change of number
+        # would leave behind ("dass sie kommen" after "die Leitung").
+        is_subject = site.token.dep_ == "sb" or "Nom" in site.token.morph.get("Case")
+        if (
+            lang == LangType.DE
+            and german_reference_suits(site.token, alternative)
+            and not (is_subject and alternative.number != replaced.number)
+        ):
+            return False
         return None
     if site.role == Role.INDEFINITE_ARTICLE:
         return True
@@ -1222,7 +1343,8 @@ async def assess(
         alternative == replaced
         and alternative.number is not None
         and not any(
-            site.role in (Role.PRONOUN, Role.REFERENCE, Role.INDEFINITE_ARTICLE)
+            site.role in (Role.PRONOUN, Role.INDEFINITE_ARTICLE)
+            or (site.role == Role.REFERENCE and lang == LangType.EN)
             for site in sites
         )
     ):
@@ -1372,7 +1494,13 @@ async def judge_alternatives(
             ]
         own_sites.sort(key=lambda site: site.token.i)
         verdict = await assess(lang, own_sites, replaced, alternative)
-        if verdict.fit == Fit.REWRITE and inflector is not None:
+        # An alternative with a clause of its own ("Alle, die …") would need
+        # a comma before the next word the rules change.
+        if (
+            verdict.fit == Fit.REWRITE
+            and inflector is not None
+            and "," not in str(alternatives[index].lemma)
+        ):
             words, forms = await features.head_noun(lang, alternatives[index], scratch)
             verdict = await repair(
                 verdict,
