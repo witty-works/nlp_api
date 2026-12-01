@@ -349,7 +349,8 @@ def test_without_llm_an_unfixable_alternative_is_an_inspiration(
     alternative = lehrer_alternatives()["Lehrer*in"]
     assert alternative["inspiration"] is True
     assert alternative["context"].startswith("💡")
-    assert "sentence_fit" not in alternative
+    # Kept, so a client can tell it from an inspiration in the rule data.
+    assert alternative["sentence_fit"] == "rewrite"
 
 
 def test_with_llm_alternatives_it_stays_a_suggestion(
@@ -402,7 +403,7 @@ def test_as_inspirations_leaves_the_rules_alternatives_alone():
     assert converted[0] is fits
     assert converted[1].is_inspiration and converted[1] is not rewrite
     assert not rewrite.is_inspiration
-    assert verdicts[0].fit == Fit.FITS and verdicts[1] is None
+    assert [verdict.fit for verdict in verdicts] == [Fit.FITS, Fit.REWRITE]
 
 
 def test_a_duplicate_does_not_give_an_inspiration_a_verdict():

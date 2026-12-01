@@ -200,18 +200,17 @@ def as_inspirations(
     """The alternatives with those only a rewrite makes fit turned into
     inspirations, for a user without LLM alternatives, where nothing would
     rewrite the sentence. Copies, as a rule's alternatives are shared between
-    requests; an inspiration is not judged, so it loses its verdict."""
+    requests. Each keeps its "rewrite" verdict, so a client can tell it from
+    an inspiration in the rule data."""
     from app.sentence_fit import Fit
 
-    converted, kept = [], []
+    converted = []
     for alternative, verdict in zip(alternatives, verdicts):
         if verdict is not None and verdict.fit == Fit.REWRITE:
             alternative = copy(alternative)
             alternative.is_inspiration = True
-            verdict = None
         converted.append(alternative)
-        kept.append(verdict)
-    return converted, kept
+    return converted, verdicts
 
 
 class RuleCheck:
