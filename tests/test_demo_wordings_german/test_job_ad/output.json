@@ -9,18 +9,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "verantwortungsfreudiger"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "eigenständiger"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "selbstverantwortlicher"
                 },
                 {
-                    "text": "verantwortungsbewusst"
+                    "sentence_fit": "fits",
+                    "text": "verantwortungsbewusster"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "eigenhändiger"
                 }
             ],
@@ -173,12 +178,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "sorgfältige"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "präzise"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "komplexe"
                 }
             ],
@@ -265,9 +273,11 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "engagierten"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "entwicklungsmotivierten"
                 }
             ],
@@ -350,12 +360,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "umsetzungsfreudig"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "strebsam"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "fleißig"
                 }
             ],

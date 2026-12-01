@@ -9,18 +9,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "angesehen"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "fortschrittlich"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "kompetent"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "einflussreich"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "tonangebend"
                 }
             ],

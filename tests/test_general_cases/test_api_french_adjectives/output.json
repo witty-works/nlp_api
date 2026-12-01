@@ -12,12 +12,14 @@
                     "female_form": "absente",
                     "gender_role": "inclusive_gender",
                     "male_form": "absent",
+                    "sentence_fit": "fits",
                     "text": "absent·e"
                 },
                 {
                     "female_form": "absente",
                     "gender_role": "binary_gender",
                     "male_form": "absent",
+                    "sentence_fit": "fits",
                     "text": "absent et absente"
                 }
             ],
@@ -116,9 +118,11 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "ayant envie d'apprendre"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ayant l'esprit curieux"
                 }
             ],
@@ -141,9 +145,11 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "ayant envie d'apprendre"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ayant l'esprit curieux"
                 }
             ],
@@ -169,12 +175,14 @@
                     "female_form": "curieuses",
                     "gender_role": "inclusive_gender",
                     "male_form": "curieux",
+                    "sentence_fit": "fits",
                     "text": "curieux·ses"
                 },
                 {
                     "female_form": "curieuses",
                     "gender_role": "binary_gender",
                     "male_form": "curieux",
+                    "sentence_fit": "fits",
                     "text": "curieux et curieuses"
                 }
             ],
@@ -198,6 +206,7 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "rewrite",
                     "text": "curieuses"
                 }
             ],
@@ -221,9 +230,11 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "ayant envie d'apprendre"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ayant l'esprit curieux"
                 }
             ],
@@ -246,9 +257,11 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "ayant envie d'apprendre"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ayant l'esprit curieux"
                 }
             ],

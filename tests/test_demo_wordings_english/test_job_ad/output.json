@@ -6,9 +6,11 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "an impartial"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "a freelance"
                 }
             ],
@@ -101,15 +103,19 @@
                     "remove": true
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "remarkable"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "inspiring"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "surprising"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "unusual"
                 }
             ],
@@ -206,12 +212,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "growth-minded"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "inspired"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "resourceful"
                 }
             ],

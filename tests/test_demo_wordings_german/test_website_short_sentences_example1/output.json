@@ -35,12 +35,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "engagierte"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "tatkräftige"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "kompetente"
                 }
             ],

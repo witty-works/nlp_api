@@ -6,18 +6,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "preferred"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "fitting"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "satisfying"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "quality"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "reliable"
                 }
             ],
@@ -48,18 +53,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "current"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "best available"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "advanced"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "sophisticated"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "technologically advanced"
                 }
             ],
