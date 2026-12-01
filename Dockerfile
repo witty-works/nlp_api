@@ -144,6 +144,8 @@ COPY --from=deps /tmp/models.txt /code/models.txt
 
 COPY ./app /code/app
 COPY ./training_data /code/training_data
+# The licence and the credits of the third-party data the image ships.
+COPY ./LICENSE ./NOTICE.md /code/
 COPY ./docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 # gitignored, so a build from a fresh checkout would otherwise ship an image
