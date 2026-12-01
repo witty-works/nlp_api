@@ -6,15 +6,19 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Prevailing"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Guiding"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Main"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Primary"
                 }
             ],

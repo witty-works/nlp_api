@@ -29,12 +29,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "eindrucksvolle"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "auffällige"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "bemerkenswerte"
                 }
             ],

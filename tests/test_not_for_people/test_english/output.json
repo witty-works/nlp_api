@@ -6,15 +6,19 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "adaptable"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "pragmatic"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "agile"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "mobile"
                 }
             ],
@@ -100,15 +104,19 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "adaptable"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "pragmatic"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "agile"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "mobile"
                 }
             ],
@@ -163,15 +171,19 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "adaptable"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "pragmatic"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "agile"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "mobile"
                 }
             ],

@@ -6,9 +6,11 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "an impartial"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "a freelance"
                 }
             ],
