@@ -113,8 +113,10 @@ def test_french_doublet_shape(texts, expected):
     assert found == expected
 
 
-def alternative(text, gender_role=None):
-    return SimpleNamespace(text=text, gender_role=gender_role)
+def alternative(text, gender_role=None, sentence_fit=None):
+    return SimpleNamespace(
+        text=text, gender_role=gender_role, sentence_fit=sentence_fit
+    )
 
 
 def result(text, start, subcategory, *alternatives, category="gender-orientation"):
@@ -139,6 +141,18 @@ def test_mark_bulk_only_points_at_an_alternative_that_exists():
     dropped = result("Lehrer", 0, "titles", alternative("Lehrer:in"))
     assert not mark_bulk(dropped, 3)
     assert dropped.bulk is None
+
+
+@pytest.mark.parametrize("fit", ["edit", "rewrite"])
+def test_mark_bulk_leaves_out_an_alternative_whose_text_alone_does_not_fit(fit):
+    # The switch applies only the alternative's text: words outside the
+    # finding that must change with it ("ein guter Lehrer") would stay (#1342).
+    left = result("Lehrer", 0, "titles", alternative("Lehrer:in", sentence_fit=fit))
+    assert not mark_bulk(left, 0)
+    assert left.bulk is None
+
+    fits = result("Lehrer", 0, "titles", alternative("Lehrer:in", sentence_fit="fits"))
+    assert mark_bulk(fits, 0)
 
 
 def test_masculines_join_the_switch_but_not_feminines_or_unrecognised_pairs():

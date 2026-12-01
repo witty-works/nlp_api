@@ -202,8 +202,6 @@
                     "text": "Personal"
                 }
             ],
-            "bulk": "gender_format",
-            "bulk_alternative": 0,
             "category": "gender-orientation",
             "context": "tellte und der Vorgesetzte sprachen mit dem Flüchtling. Unser Lehrling wurde Facharbeiter. Der neue Mitarbeiter traf die Ärztin.",
             "end": 120,

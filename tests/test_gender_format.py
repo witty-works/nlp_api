@@ -724,3 +724,24 @@ def test_an_article_pair_opening_a_sentence_has_one_capital(
         )[2]
 
     assert (variants["inclusive_gender"], variants["binary_gender"]) == expected
+
+
+def bulk_of(text: str, flagged: str) -> tuple:
+    with TestClient(app) as client:
+        response = client.post(
+            "/v2.4/check",
+            json={"text": text},
+            headers={"X-TESTING-AUTH": "default@gmail.com"},
+        )
+    for alert in response.json()["results"]:
+        if alert["text"] == flagged:
+            return alert.get("bulk"), alert.get("bulk_alternative")
+    raise AssertionError(f"{flagged!r} not flagged in {text!r}")
+
+
+def test_a_role_whose_inclusive_form_needs_a_rewrite_stays_out_of_the_switch(
+    set_redis,  # noqa: F811
+):
+    # "ein guter Lehrer*in" would keep the masculine adjective (#1342).
+    assert bulk_of("Er ist ein guter Lehrer.", "Lehrer") == (None, None)
+    assert bulk_of("Der Lehrer kam.", "Der Lehrer") == ("gender_format", 0)

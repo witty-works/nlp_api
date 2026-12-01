@@ -621,8 +621,6 @@
                     "text": "Teammitglied"
                 }
             ],
-            "bulk": "gender_format",
-            "bulk_alternative": 0,
             "category": "gender-orientation",
             "context": "Der Professor kennt alle Studenten. Ich habe viele nette Kollegen getroffen. Ich habe einen netten Kollegen getroffen.",
             "end": 270,

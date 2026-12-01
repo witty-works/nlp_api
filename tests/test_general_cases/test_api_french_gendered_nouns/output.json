@@ -59,8 +59,6 @@
                     "text": "Les enseignant·es"
                 }
             ],
-            "bulk": "gender_format",
-            "bulk_alternative": 1,
             "category": "gender-orientation",
             "context": "Les professeurs sont bons. Le professeur est bon. Les professeurs et professeuses sont bons. Il est un peintre. Ile",
             "end": 15,
@@ -134,8 +132,6 @@
                     "text": "Le professeur ou la professeuse"
                 }
             ],
-            "bulk": "gender_format",
-            "bulk_alternative": 0,
             "category": "gender-orientation",
             "context": "Les professeurs sont bons. Le professeur est bon. Les professeurs et professeuses sont bons. Il est un peintre. Ile est demandée à la stagia",
             "end": 40,
