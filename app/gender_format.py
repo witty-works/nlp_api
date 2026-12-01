@@ -345,7 +345,10 @@ def mark_masculines_for_bulk(
             (
                 i
                 for i, alternative in enumerate(result.alternatives or [])
-                if alternative.gender_role == "inclusive_gender" and alternative.text
+                # Not an inspiration: the switch applies only suggestions.
+                if alternative.gender_role == "inclusive_gender"
+                and alternative.text
+                and not alternative.inspiration
             ),
             None,
         )

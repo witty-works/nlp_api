@@ -29,7 +29,7 @@ from app.settings import Settings
 from pluralizefr import pluralize
 
 import re
-from copy import deepcopy
+from copy import copy, deepcopy
 from spacy.tokens import Token, Doc, Span
 from logging import Logger
 from app.rule_engine.utils import append_result
@@ -192,6 +192,26 @@ SHORT_PAIR_HALVES = {
     "frauen": "männer",
     "männer": "frauen",
 }
+
+
+def as_inspirations(
+    alternatives: list[Alternative], verdicts: list
+) -> tuple[list[Alternative], list]:
+    """The alternatives with those only a rewrite makes fit turned into
+    inspirations, for a user without LLM alternatives, where nothing would
+    rewrite the sentence. Copies, as a rule's alternatives are shared between
+    requests; an inspiration is not judged, so it loses its verdict."""
+    from app.sentence_fit import Fit
+
+    converted, kept = [], []
+    for alternative, verdict in zip(alternatives, verdicts):
+        if verdict is not None and verdict.fit == Fit.REWRITE:
+            alternative = copy(alternative)
+            alternative.is_inspiration = True
+            verdict = None
+        converted.append(alternative)
+        kept.append(verdict)
+    return converted, kept
 
 
 class RuleCheck:
@@ -1676,6 +1696,9 @@ class RuleCheck:
             label = token._.label if token._.label is not None else rule.label
 
             verdicts = None
+            # Not assigned back to the rule: a rule's alternatives may be
+            # shared between requests (Db.fetch_rule_alternatives).
+            alternatives = rule.alternatives
             if self.settings.sentence_fit_check and rule.alternatives:
                 verdicts = await judge_alternatives(
                     language.lang,
@@ -1687,6 +1710,12 @@ class RuleCheck:
                     self.inflectors.get(language.lang),
                     gender_format(config, language.lang),
                 )
+                if (
+                    self.settings.unfixed_alternatives_as_inspiration
+                    and not config.llm_alternatives
+                    and not config._rewritten_by_a_model
+                ):
+                    alternatives, verdicts = as_inspirations(alternatives, verdicts)
 
             append_result(
                 list_full,
@@ -1699,7 +1728,7 @@ class RuleCheck:
                 offsets=offsets,
                 subcategory=rule.dynamic.subcategory,
                 start=start,
-                alternatives=rule.alternatives,
+                alternatives=alternatives,
                 label=None,
                 explanation=rule.explanation,
                 url=rule.url,
@@ -1721,7 +1750,7 @@ class RuleCheck:
                     offsets=offsets,
                     subcategory=rule.dynamic.subcategory,
                     start=token._.child_token.idx,
-                    alternatives=rule.alternatives,
+                    alternatives=alternatives,
                     label=None,
                     explanation=rule.explanation,
                     url=rule.url,

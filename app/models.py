@@ -1,4 +1,11 @@
-from pydantic import field_validator, model_validator, BaseModel, ConfigDict, Field
+from pydantic import (
+    field_validator,
+    model_validator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    PrivateAttr,
+)
 from app.utf16 import utf16_units
 from typing import Union, Optional, Annotated, Any, Literal
 from annotated_types import Len
@@ -633,6 +640,10 @@ CONFIG_LIST_MAX_LENGTH = 500
 class Config(BaseModel):
     store_context: bool = True
     llm_alternatives: bool = False
+    # Set by the API, never by a request: a model rewrites the text with the
+    # alternatives (the guardrail's reask), so an alternative that needs a
+    # rewrite stays a suggestion (UNFIXED_ALTERNATIVES_AS_INSPIRATION).
+    _rewritten_by_a_model: bool = PrivateAttr(default=False)
     # A privacy option for clients: send a field's text only once the user
     # has confirmed that field. The API cannot know about fields and does not
     # enforce it; it carries the setting, forced where a synced config forces
@@ -1528,6 +1539,14 @@ class ResultOut(BaseModel):
                 # A duplicate replaces the earlier one, but the more cautious
                 # of their verdicts holds, with its edit.
                 earlier = cleaned_alternatives.get(alternative.lemma)
+                # A suggestion is not replaced by the same text as an
+                # inspiration, which would take over its verdict.
+                if (
+                    earlier is not None
+                    and variation.inspiration
+                    and not earlier.inspiration
+                ):
+                    continue
                 caution = {Fit.FITS: 0, Fit.EDIT: 1, Fit.REWRITE: 2}
                 if (
                     earlier is not None

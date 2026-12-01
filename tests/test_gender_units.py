@@ -113,9 +113,12 @@ def test_french_doublet_shape(texts, expected):
     assert found == expected
 
 
-def alternative(text, gender_role=None, sentence_fit=None):
+def alternative(text, gender_role=None, sentence_fit=None, inspiration=None):
     return SimpleNamespace(
-        text=text, gender_role=gender_role, sentence_fit=sentence_fit
+        text=text,
+        gender_role=gender_role,
+        sentence_fit=sentence_fit,
+        inspiration=inspiration,
     )
 
 
