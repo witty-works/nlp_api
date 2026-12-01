@@ -57,8 +57,6 @@
                     "text": "Les corps enseignants"
                 }
             ],
-            "bulk": "gender_format",
-            "bulk_alternative": 1,
             "category": "gender-orientation",
             "context": "Les professeurs sont bons. Le professeur est bon. Les professeurs et professeuses sont bons. Il est un peintre.",
             "end": 15,
@@ -139,8 +137,6 @@
                     "text": "La·le professeur"
                 }
             ],
-            "bulk": "gender_format",
-            "bulk_alternative": 1,
             "category": "gender-orientation",
             "context": "Les professeurs sont bons. Le professeur est bon. Les professeurs et professeuses sont bons. Il est un peintre.",
             "end": 40,

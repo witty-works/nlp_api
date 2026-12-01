@@ -198,8 +198,6 @@
                     "text": "die Lehrkraft"
                 }
             ],
-            "bulk": "gender_format",
-            "bulk_alternative": 0,
             "category": "gender-orientation",
             "context": "willkommen. Sein Buch ist gut. Ihre Vorlesungen sind gut. Ihr Auto ist neu. An ihrem Geburtstag kam der Lehrer, dessen Buch fehlt.",
             "end": 159,

@@ -224,8 +224,6 @@
                     "text": "eine Belegschaft"
                 }
             ],
-            "bulk": "gender_format",
-            "bulk_alternative": 0,
             "category": "gender-orientation",
             "context": "Jeder Experte weiß das. Die Lehrerin gibt dem Schüler den Stift. Wir suchen einen Mitarbeiter und seinen Kollegen.",
             "end": 93,

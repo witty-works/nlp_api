@@ -269,9 +269,14 @@ def mark_bulk(result, index: int) -> bool:
     """Put `result` into the gender format switch, applying its alternative
     at `index`. Only where that alternative exists: cleaning up alternatives
     (duplicates of the text, the maximum count) may have dropped it, and an
-    index pointing at nothing would break a client applying the switch."""
+    index pointing at nothing would break a client applying the switch. And
+    only where its text fits the sentence by itself: the switch applies no
+    `edit`, so an alternative that needs one, or a rewrite, would leave words
+    outside the finding disagreeing ("ein guter Lehrer*in")."""
     alternatives = result.alternatives or []
     if not 0 <= index < len(alternatives) or not alternatives[index].text:
+        return False
+    if alternatives[index].sentence_fit in ("edit", "rewrite"):
         return False
 
     result.bulk = BULK_GENDER_FORMAT
