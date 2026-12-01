@@ -1465,6 +1465,26 @@ class RuleCheck:
                                 + gender_neutral_noun
                             )
                         )
+                elif is_plural and not alternative.is_collective_noun:
+                    # The article is not part of the finding ("Des
+                    # participants"): the alternative brings the plural itself.
+                    result = await self.nouns.french_noun_lookup(
+                        config.disabled_categories,
+                        rule.dynamic.subcategory,
+                        alternative.words[0],
+                        token,
+                        alternative,
+                        alternative.words[1:],
+                    )
+                    # Only when every word agrees: with a complement
+                    # ("personnes en situation de handicap") the sentence-fit
+                    # check reads the alternative as singular.
+                    if (
+                        result is not None
+                        and result["plural"] is not None
+                        and result.get("plural_agrees", True)
+                    ):
+                        alternative.lemma = result["plural"]
 
                 new_alternatives.append(alternative)
 

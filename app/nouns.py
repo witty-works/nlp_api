@@ -19,6 +19,88 @@ from app.categories import is_sub_category_enabled, make_category_advanced
 from spacy.tokens import Token, Doc
 from logging import Logger
 from german_nouns.lookup import Nouns as GermanNouns
+from pluralizefr import pluralize
+
+# Adjectives that never take a plural ending ("des personnes lambda").
+FRENCH_INVARIABLE_ADJECTIVES = {
+    "chic",
+    "kaki",
+    "lambda",
+    "marron",
+    "orange",
+    "standard",
+    "super",
+}
+
+# Adverbs before an adjective, which do not change ("très pratiquantes").
+FRENCH_ADVERBS = {"assez", "bien", "fort", "moins", "peu", "plus", "si", "très", "trop"}
+
+
+def agrees_with_the_noun(token: Token, agreeing: set[int]) -> bool:
+    """Whether a word after the noun of a French alternative agrees with it:
+    an adjective or past participle of the noun or of a word that does,
+    spelled with letters only (not a placeholder such as "((votre))"), and
+    not of another gender (a noun the parse calls an adjective, "service
+    clientèle", "personne lambda")."""
+    if token.head.i not in agreeing or not all(
+        char.isalpha() or char in "-·" for char in token.text
+    ):
+        return False
+    gender, head_gender = token.morph.get("Gender"), token.head.morph.get("Gender")
+    if gender and head_gender and gender != head_gender:
+        return False
+    if token.pos_ == "ADJ":
+        return token.dep_ in ("amod", "acl")
+    return (
+        token.pos_ == "VERB"
+        and token.dep_ in ("amod", "acl")
+        and token.morph.get("VerbForm") == ["Part"]
+        and token.morph.get("Tense") == ["Past"]
+    )
+
+
+def french_plural_tail(tokens: Doc, noun_length: int) -> tuple[str, bool]:
+    """The words after the noun (its first ``noun_length`` characters) of a
+    French alternative, for the plural, and whether all of them agree with
+    it. The adjectives and past participles that agree take the plural
+    ("personnes participantes", "personnes très pratiquantes"); a complement
+    from its preposition on keeps its number ("personnes en situation de
+    handicap"). Any other word the rules cannot place, such as "et", a
+    present participle, "non" or a noun ("valeurs vie client"), leaves the
+    whole tail as it is rather than half in the plural."""
+    agreeing = {token.i for token in tokens if token.idx < noun_length}
+    tail = ""
+    for token in tokens:
+        if token.i in agreeing:
+            continue
+        if agrees_with_the_noun(token, agreeing):
+            agreeing.add(token.i)
+            tail += (
+                token.text
+                if token.lower_ in FRENCH_INVARIABLE_ADJECTIVES
+                else pluralize(token.text)
+            ) + token.whitespace_
+        elif (
+            token.lower_ in FRENCH_ADVERBS
+            and token.head.i > token.i
+            and agrees_with_the_noun(token.head, agreeing)
+        ):
+            tail += token.text_with_ws
+        elif token.pos_ == "ADP":
+            return tail + tokens.text[token.idx :], False
+        else:
+            return tokens.text[noun_length:].lstrip(), False
+    return tail, True
+
+
+def join_french_words(words: list[str]) -> str:
+    """French words as text, with no space after an elided word ("l'équipe")."""
+    text = ""
+    for word in words:
+        if text and not text.endswith(("'", "’")):
+            text += " "
+        text += word
+    return text
 
 
 def _synthesized_noun_forms(
@@ -402,12 +484,17 @@ class Nouns:
             result["female_form"] = None
 
         if postfix:
-            postfix = " " + (" ".join(postfix))
+            singular = " " + join_french_words(postfix)
+            plural, result["plural_agrees"] = french_plural_tail(
+                self.model.fetch_tokens(LangType.FR, text + singular), len(text)
+            )
             for key in ["base_form", "plural", "male_form", "female_form"]:
                 if result[key] is None:
                     continue
 
-                result[key] = result[key] + postfix
+                result[key] = result[key] + (
+                    " " + plural if key == "plural" else singular
+                )
 
         return result
 
