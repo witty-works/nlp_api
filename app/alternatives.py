@@ -53,6 +53,14 @@ GERMAN_PRONOUN_AND_DETERMINER_TAGS = {
 }
 
 
+def singular_form(target_form: str | None) -> str | None:
+    """The singular of a German noun table column ("pl_gen" -> "sg_gen");
+    anything else, such as "no_change", as it is."""
+    if target_form is not None and target_form.startswith("pl_"):
+        return "sg_" + target_form.removeprefix("pl_")
+    return target_form
+
+
 class Alternatives:
     settings: Settings
     logger: Logger
@@ -305,17 +313,37 @@ class Alternatives:
                                 is_plural_alternative = True
 
                             previous = True
-                            alternative_text = (
-                                alternative_token.text
-                                if alternative.is_collective_noun
-                                or alternative.is_gendered_noun
-                                else await self.nouns.align_form_noun(
+                            if (
+                                lang == LangType.DE
+                                and alternative.is_collective_noun
+                                and not is_plural_alternative
+                                # An adjective would need declining too
+                                # ("medizinischen Teams"), and a compound keeps
+                                # its prefix as it is.
+                                and len(alternative_tokens) == 1
+                                and not prefix
+                            ):
+                                # A collective noun is singular whatever the
+                                # number of the noun it replaces, but it takes
+                                # that noun's case ("eines Personals").
+                                alternative_text = await self.nouns.align_form_noun(
                                     lang,
-                                    target_form,
+                                    singular_form(target_form),
                                     alternative_token,
                                     prefix,
                                 )
-                            )
+                            else:
+                                alternative_text = (
+                                    alternative_token.text
+                                    if alternative.is_collective_noun
+                                    or alternative.is_gendered_noun
+                                    else await self.nouns.align_form_noun(
+                                        lang,
+                                        target_form,
+                                        alternative_token,
+                                        prefix,
+                                    )
+                                )
                         elif (
                             WordType.ADJECTIVE == word_type
                             and WordType.ADJECTIVE == alternative_word_type
