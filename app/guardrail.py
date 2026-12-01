@@ -191,6 +191,7 @@ async def review(
     language cannot be told passes. LanguageTool is not asked.
     """
     with_inclusive_categories_disabled(check_request_in.config)
+    check_request_in.config._rewritten_by_a_model = True
 
     answer = check_request_in.text
     limit_reached = len(answer) > GUARDRAIL_MAX_LENGTH

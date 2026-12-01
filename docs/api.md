@@ -60,7 +60,9 @@ sentence:
 | `"fits"` | It fits as it is: no LLM call is needed |
 | `"edit"` | It fits once `edit` is applied instead of `text`: no LLM call is needed |
 | `"rewrite"` | Only a rewrite of the sentence by the LLM, through `/v1.0/rephrase`, makes it fit: a word outside the finding would no longer agree with it ("Les responsables" for "Le directeur" in "Le directeur est content"), it is a pronoun that would need another case ("they" in "We hired a businessman"), or it is a singular that would need an article ("Fachkraft" in "Wir suchen Mitarbeiter") |
-| absent | Not checked: the result is not about a noun, comes from a check that does not compare (French doublets, emoji, patterns), the alternative is a removal or an inspiration, or `SENTENCE_FIT_CHECK` is off |
+| absent | Not checked: the result is not about a noun, comes from a check that does not compare (French doublets, emoji, patterns), the alternative is a removal or an inspiration from the rule data, or `SENTENCE_FIT_CHECK` is off |
+
+With `UNFIXED_ALTERNATIVES_AS_INSPIRATION` on, a request whose `llm_alternatives` is false gets a `"rewrite"` alternative as an inspiration (`inspiration: true`, 💡), since nothing will rewrite the sentence for it. It keeps `sentence_fit: "rewrite"`, so a client can tell it from an inspiration in the rule data and say that it fits only once the user rephrases the sentence.
 
 `edit` is `{"start", "end", "text"}`: the change to the checked text for that
 alternative, offsets in UTF-16 code units like the result's. It runs from the

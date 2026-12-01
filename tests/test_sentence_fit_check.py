@@ -7,9 +7,13 @@ import asyncio
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app
-from app.models import Alternative, LangType
-from tests.test_api import set_redis  # noqa: F401  (fixture)
+from app.main import app, context
+from app.models import Alternative, LangType, LlmAccessType
+from tests.test_api import (  # noqa: F401  (fixtures)
+    llm_access,
+    set_redis,
+    standalone_settings,
+)
 
 
 def check(text: str, client: TestClient | None = None) -> list[dict]:
@@ -310,3 +314,118 @@ def test_the_number_of_an_alternative(set_redis, lang, lemma, expected):  # noqa
             )
         )
     assert result.number == expected
+
+
+def lehrer_alternatives(config: dict | None = None) -> dict[str, dict]:
+    body: dict = {"text": "Er ist ein guter Lehrer."}
+    if config is not None:
+        body["config"] = config
+    with TestClient(app) as client:
+        response = client.post(
+            "/v2.4/check",
+            json=body,
+            headers={"X-TESTING-AUTH": "default@gmail.com"},
+        )
+    assert response.status_code == 200
+    for result in response.json()["results"]:
+        if result["text"] == "Lehrer":
+            return {
+                alternative["text"]: alternative
+                for alternative in result["alternatives"]
+            }
+    raise AssertionError("Lehrer not flagged")
+
+
+@pytest.fixture
+def unfixed_as_inspiration(monkeypatch):
+    monkeypatch.setattr(context.settings, "unfixed_alternatives_as_inspiration", True)
+
+
+def test_without_llm_an_unfixable_alternative_is_an_inspiration(
+    set_redis, unfixed_as_inspiration  # noqa: F811
+):
+    # "ein guter Lehrer*in": only a rewrite makes it fit, and without LLM
+    # alternatives nothing will rewrite it.
+    alternative = lehrer_alternatives()["Lehrer*in"]
+    assert alternative["inspiration"] is True
+    assert alternative["context"].startswith("💡")
+    # Kept, so a client can tell it from an inspiration in the rule data.
+    assert alternative["sentence_fit"] == "rewrite"
+
+
+def test_with_llm_alternatives_it_stays_a_suggestion(
+    set_redis, unfixed_as_inspiration, llm_access, standalone_settings  # noqa: F811
+):
+    llm_access(LlmAccessType.EVERYONE)
+    alternative = lehrer_alternatives({"llm_alternatives": True})["Lehrer*in"]
+    assert alternative["sentence_fit"] == "rewrite"
+    assert "inspiration" not in alternative
+
+
+def test_an_alternative_that_fits_or_is_edited_stays_a_suggestion(
+    set_redis, unfixed_as_inspiration  # noqa: F811
+):
+    alternative = lehrer_alternatives()["Lehrkraft"]
+    assert alternative["sentence_fit"] == "edit"
+    assert "inspiration" not in alternative
+
+
+def test_unfixed_alternatives_stay_suggestions_by_default(set_redis):  # noqa: F811
+    alternative = lehrer_alternatives()["Lehrer*in"]
+    assert alternative["sentence_fit"] == "rewrite"
+    assert "inspiration" not in alternative
+
+
+def test_an_inspiration_is_not_applied_by_the_gender_format_switch(
+    set_redis, unfixed_as_inspiration  # noqa: F811
+):
+    with TestClient(app) as client:
+        response = client.post(
+            "/v2.4/check",
+            json={"text": "Er ist ein guter Lehrer."},
+            headers={"X-TESTING-AUTH": "default@gmail.com"},
+        )
+    [lehrer] = [r for r in response.json()["results"] if r["text"] == "Lehrer"]
+    # Its only inclusive alternative is now an inspiration.
+    assert lehrer["alternatives"][0]["inspiration"] is True
+    assert lehrer.get("bulk") is None
+
+
+def test_as_inspirations_leaves_the_rules_alternatives_alone():
+    # A rule's alternatives may be shared between requests.
+    from app.rule_check import as_inspirations
+    from app.sentence_fit import Fit, Verdict
+
+    fits, rewrite = Alternative("Lehrkraft"), Alternative("Lehrer*in")
+    converted, verdicts = as_inspirations(
+        [fits, rewrite], [Verdict(Fit.FITS), Verdict(Fit.REWRITE)]
+    )
+    assert converted[0] is fits
+    assert converted[1].is_inspiration and converted[1] is not rewrite
+    assert not rewrite.is_inspiration
+    assert [verdict.fit for verdict in verdicts] == [Fit.FITS, Fit.REWRITE]
+
+
+def test_a_duplicate_does_not_give_an_inspiration_a_verdict():
+    from types import SimpleNamespace
+
+    from app.models import ResultOut
+    from app.sentence_fit import Fit, Verdict
+
+    suggestion = Alternative("Lehrkraft")
+    inspiration = Alternative("Lehrkraft")
+    inspiration.is_inspiration = True
+    _, _, cleaned, _ = ResultOut.clean_alternatives(
+        SimpleNamespace(lang=LangType.DE),
+        "Lehrer",
+        "gender-orientation",
+        0,
+        False,
+        [suggestion, inspiration],
+        None,
+        [Verdict(Fit.FITS), None],
+        full_text="Der Lehrer kam.",
+    )
+    [lehrkraft] = cleaned
+    assert lehrkraft.inspiration is None
+    assert lehrkraft.sentence_fit == "fits"
