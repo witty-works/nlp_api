@@ -237,23 +237,11 @@ def _number_of_head(head: str) -> str | None:
         return "Plur" if head.endswith("s") and head[:-1].isupper() else "Sing"
     if head.lower().endswith("people"):
         return "Plur"
-    singular = plural = False
-    for entry in _data().entries(head, "noun"):
-        plurals = [form.lower() for form, tags in entry.forms if "plural" in tags]
-        if head.lower() in plurals:
-            return None
-        # A noun with a plural of its own, or an uncountable one, takes a
-        # singular verb.
-        entry_singular = bool(plurals) or bool(
-            {"uncountable", "usually-uncountable"} & entry.markers
-        )
-        if "plural-only" in entry.markers:
-            # Senses of both numbers in one entry ("stamina", also the
-            # plural of "stamen"): unknown.
-            if entry_singular:
-                return None
-            plural = True
-        singular = singular or entry_singular
+    own = _number_in_entries(head, _data().entries(head, "noun"))
+    if own is None:
+        return None
+    singular, plural = own
+    # The plural of another noun ("children").
     plural = plural or any(
         "plural" in tags for _, tags in _data().lemmas_of(head, "noun")
     )
@@ -264,6 +252,29 @@ def _number_of_head(head: str) -> str | None:
     if plural:
         return "Plur"
     return None
+
+
+def _number_in_entries(head: str, entries) -> tuple[bool, bool] | None:
+    """Whether the noun ``head``'s own ``entries`` make it singular and
+    plural; ``None`` where they leave its number open."""
+    singular = plural = False
+    for entry in entries:
+        plurals = [form.lower() for form, tags in entry.forms if "plural" in tags]
+        if head.lower() in plurals:
+            return None
+        # A noun with a plural of its own, or an uncountable one, takes a
+        # singular verb.
+        entry_singular = bool(plurals) or bool(
+            {"uncountable", "usually-uncountable"} & entry.markers
+        )
+        if "plural-only" in entry.markers:
+            # Senses of both numbers in one entry ("stamina", also the
+            # plural of "stamen"; "the elderly", also "an elderly"): unknown.
+            if entry_singular:
+                return None
+            plural = True
+        singular = singular or entry_singular
+    return singular, plural
 
 
 def _verb_entries(word: str):
