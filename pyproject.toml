@@ -30,7 +30,6 @@ dependencies = [
     "fasttext-predict",
     "slack-bolt",
     "german-nouns",
-    "inflex",
     "spacy-lookups-data",
     # The spaCy models are not listed here: they are wheels on GitHub release
     # pages, which Dependabot cannot resolve. They are pinned by hash in

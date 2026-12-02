@@ -1,5 +1,5 @@
 from spacy.tokens import Token, Doc
-from inflex import Adjective
+from app.english_forms import adjective_form, adjective_form_of
 
 from app.settings import Settings
 from app.models import LangType, WordType
@@ -159,6 +159,13 @@ def french_feminine(word: str) -> str:
     return word + "e"
 
 
+def comparison_of(text: str, lemma: str) -> str | None:
+    """Which comparison ``text`` is of the English adjective ``lemma``:
+    "comparative", "superlative" or ``None``."""
+    form = adjective_form_of(text, lemma)
+    return form if form in ("comparative", "superlative") else None
+
+
 class Adjectives:
     settings: Settings
     logger: Logger
@@ -187,15 +194,7 @@ class Adjectives:
 
         if target_form is None:
             # Fallback code
-            a_adjective_lemma = Adjective(source_lemma)
-            if a_adjective_lemma.is_singular() == source_text_lower:
-                target_form = "singular"
-            elif a_adjective_lemma.comparative() == source_text_lower:
-                target_form = "comparative"
-            elif a_adjective_lemma.superlative() == source_text_lower:
-                target_form = "superlative"
-            else:
-                target_form = None
+            target_form = comparison_of(source_text_lower, source_lemma)
 
         if target_form is None:
             if self.settings.log_missing_declension and len(source_text) > 2:
@@ -206,14 +205,11 @@ class Adjectives:
             return target_token.text
 
         if target_result is None:
-            b_adjective = Adjective(target_token.lemma_)
-
-            if target_form == "singular":
-                text = b_adjective.singular()
-            elif target_form == "comparative":
-                text = b_adjective.comparative()
-            elif target_form == "superlative":
-                text = b_adjective.superlative()
+            if target_form in ("singular", "comparative", "superlative"):
+                text = (
+                    adjective_form(target_token.lemma_, target_form)
+                    or target_token.text
+                )
             else:
                 text = target_token.text
 
@@ -371,16 +367,7 @@ class Adjectives:
         if text_lower == token.lemma_:
             target_form = "no_change"
         else:
-            adjective = Adjective(token.lemma_.lower())
-
-            if adjective.is_singular() == text_lower:
-                target_form = "singular"
-            elif adjective.comparative() == text_lower:
-                target_form = "comparative"
-            elif adjective.superlative() == text_lower:
-                target_form = "superlative"
-            else:
-                target_form = None
+            target_form = comparison_of(text_lower, token.lemma_.lower())
 
         if (
             target_form is None
