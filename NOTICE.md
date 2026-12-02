@@ -29,6 +29,10 @@ The [german-nouns](https://github.com/gambolputty/german-nouns) package supplies
 
 `training_data/lid.176.bin`, which detects a text's language, is the [fastText language identification model](https://fasttext.cc/docs/en/language-identification.html) by Facebook (Meta). It is "distributed under the Creative Commons Attribution-Share-Alike License 3.0" ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)). It is downloaded as it is (see [docs/setup.md](docs/setup.md)) and not changed.
 
+## English word forms from Wiktionary (CC BY-SA 4.0)
+
+[training_data/word_forms/en.tsv.gz](training_data/word_forms/en.tsv.gz) holds the forms of English nouns, verbs and adjectives (plurals, verb forms, comparatives) and whether a noun is countable. The API uses them for words missing from the rule data's tables. The data comes from [Wiktionary](https://en.wiktionary.org/), by its contributors, as extracted by [kaikki.org](https://kaikki.org/dictionary/) with wiktextract. It is under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and the GFDL, as Wiktionary. Witty Works selected it and changed its format with [bin/build_word_forms.py](bin/build_word_forms.py): it keeps single words, the entry with the most senses of each (all of them where several have as many), and their forms except those Wiktionary tags as rare, archaic, dialectal or otherwise not standard. The file's header names the extract and its hash; [training_data/word_forms/README.md](training_data/word_forms/README.md) says how to rebuild it.
+
 ## Distribution
 
 The Docker image includes this file and [LICENSE](LICENSE) under `/code`.
