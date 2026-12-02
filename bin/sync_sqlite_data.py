@@ -7,6 +7,23 @@ import shutil
 from app.query_definitions import declensions_config
 from app.models import LangType
 
+# Written at the top of dump.sql, which is shipped on its own (in the Docker
+# image, for instance), so the attribution travels with the data. See
+# database/README.md.
+ATTRIBUTION = """\
+-- Rules of the Witty Works NLP API, exported from the rule editor
+-- (https://github.com/witty-works/rule-editor).
+--
+-- The German word-form tables rules_germannoun, rules_germanverb and
+-- rules_germanadjective contain data taken from and extended beyond these
+-- sources, under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/):
+--   Netzverb (www.verbformen.de), https://www.verbformen.de/
+--   Wiktionary (de.wiktionary.org), https://de.wiktionary.org/
+--   german-nouns, https://github.com/gambolputty/german-nouns
+-- As adapted by Witty Works these tables are licensed under CC BY-SA 4.0.
+-- The rest of this file is under the MIT License of the repository.
+"""
+
 
 def parse_args():
     parser = argparse.ArgumentParser()
@@ -118,5 +135,6 @@ with open("./training_data/lemma_plural_lookup.json", "w") as fp:
     json.dump(lemma_plural_lookup, fp, indent=2)
 
 with open("./database/dump.sql", "w") as f:
+    f.write(ATTRIBUTION)
     for line in source.iterdump():
         f.write("%s\n" % line)

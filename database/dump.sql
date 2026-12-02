@@ -1,3 +1,14 @@
+-- Rules of the Witty Works NLP API, exported from the rule editor
+-- (https://github.com/witty-works/rule-editor).
+--
+-- The German word-form tables rules_germannoun, rules_germanverb and
+-- rules_germanadjective contain data taken from and extended beyond these
+-- sources, under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/):
+--   Netzverb (www.verbformen.de), https://www.verbformen.de/
+--   Wiktionary (de.wiktionary.org), https://de.wiktionary.org/
+--   german-nouns, https://github.com/gambolputty/german-nouns
+-- As adapted by Witty Works these tables are licensed under CC BY-SA 4.0.
+-- The rest of this file is under the MIT License of the repository.
 BEGIN TRANSACTION;
 CREATE TABLE "rules_alternative" ("id" integer NOT NULL PRIMARY KEY AUTOINCREMENT, "order" integer unsigned NOT NULL CHECK ("order" >= 0), "lemma" varchar(255) NOT NULL, "word_types" varchar(255) NULL, "is_inspiration" bool NOT NULL, "is_active" bool NOT NULL, "label" varchar(255) NULL, "createdby_id" integer NULL REFERENCES "auth_user" ("id") DEFERRABLE INITIALLY DEFERRED, "rule_id" integer NOT NULL REFERENCES "rules_rule" ("id") DEFERRABLE INITIALLY DEFERRED, "source_id" integer NULL REFERENCES "rules_source" ("id") DEFERRABLE INITIALLY DEFERRED, "lemma_json" text NOT NULL CHECK ((JSON_VALID("lemma_json") OR "lemma_json" IS NULL)), "word_types_json" text NOT NULL CHECK ((JSON_VALID("word_types_json") OR "word_types_json" IS NULL)), "type" varchar(14) NOT NULL, "is_advanced" bool NOT NULL, "pluralization" varchar(13) NOT NULL, "is_placeholder" bool NOT NULL, "is_remove" bool NOT NULL, "language" varchar(2) NOT NULL, "is_collective_noun" bool NOT NULL, "is_gendered_noun" bool NOT NULL, CONSTRAINT "rules_Alternative_type_AlternativeTypeEnum" CHECK ("type" IN ('default', 'person_first', 'identity_first')), CONSTRAINT "rules_Alternative_pluralization_PluralizationEnum" CHECK ("pluralization" IN ('default', 'singular_only', 'plural_only')), CONSTRAINT "rules_Alternative_language_LanguageEnum" CHECK ("language" IN ('en', 'de', 'fr')));
 INSERT INTO "rules_alternative" VALUES(1,0,'-','',0,1,NULL,NULL,1,NULL,'["-"]','[]','default',0,'default',0,1,'en',0,0);
