@@ -104,9 +104,8 @@ def build(lang: str, source: Path | None = None, target: Path | None = None) -> 
         db.commit()
         db.close()
         db = None
-        # mkstemp creates the file for its owner only; the image's
-        # unprivileged user has to read it.
-        os.chmod(temporary, 0o644)
+        # mkstemp creates the file for its owner only. The Dockerfile builds
+        # it as appuser, the user the image runs the API as.
         os.replace(temporary, target)
     finally:
         if db is not None:

@@ -65,8 +65,9 @@ def test_the_cache_is_rebuilt_when_the_data_changes(tmp_path):
     source = write(tmp_path)
     WordForms("xx", tmp_path)
     cache = tmp_path / "xx.sqlite"
-    # Every user reads it: the image's app user did not build it.
-    assert stat.S_IMODE(cache.stat().st_mode) == 0o644
+    # Only its owner reads it: the image builds it as the user that runs
+    # the API (see the Dockerfile).
+    assert stat.S_IMODE(cache.stat().st_mode) == 0o600
     write(tmp_path, ROWS + "thief\tnoun\t\tthieves:plural\n")
     newer = cache.stat().st_mtime + 10
     os.utime(source, (newer, newer))
