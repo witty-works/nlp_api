@@ -141,6 +141,8 @@ def test_no_plural_where_wiktionary_does_not_decide_one(word):
         ("stamina", None),
         # Uncountable: a singular verb.
         ("courage", "Sing"),
+        # Plural only in one sense, and countable in another: unknown.
+        ("elderly", None),
         ("information", "Sing"),
         # A word with a plural of its own is singular.
         ("analysis", "Sing"),
