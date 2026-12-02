@@ -13,10 +13,10 @@ settle ("an hour", "a university").
 the noun's ending suggests ("chairman", "waitress"), an inference about a
 person this service does not make."""
 
-from inflex import Verb
+from app.english_forms import verb_form as inflected_verb
 from spacy.tokens import Token
 
-# The third person singular and plural of verbs outside inflex's rule.
+# The third person singular and plural of verbs outside the regular rules.
 IRREGULAR_PRESENT = {"is": "are", "has": "have", "does": "do"}
 IRREGULAR_PAST = {"was": "were"}
 # Determiners by number: singular, plural.
@@ -157,9 +157,6 @@ def verb_form(token: Token, plural: bool) -> str | None:
             return None
         return text
     lemma = token.lemma_.lower()
-    # inflex adds "-s" to "-o" verbs ("vetos").
-    if lemma.endswith("o") and not lemma.endswith(("go", "do")):
-        return None
     # "need" and "dare" also work as modals ("they need not come"), which
     # take no "-s".
     following = token.doc[token.i + 1] if token.i + 1 < len(token.doc) else None
@@ -176,7 +173,7 @@ def verb_form(token: Token, plural: bool) -> str | None:
             return text
         if lower in IRREGULAR_PRESENT:
             return with_case_of(IRREGULAR_PRESENT[lower], text)
-        if Verb(lemma).singular() == lower:
+        if inflected_verb(lemma, "third_person_singular") == lower:
             return with_case_of(lemma, text)
         return None
     if tag == "VBP":
@@ -188,7 +185,11 @@ def verb_form(token: Token, plural: bool) -> str | None:
         if lower == "are":
             return with_case_of("is", text)
         if lemma == lower and lemma != "be":
-            return with_case_of(Verb(lemma).singular(), text)
+            singular = inflected_verb(lemma, "third_person_singular")
+            # A verb missing from the data comes back as it is.
+            if singular.lower() == lemma:
+                return None
+            return with_case_of(singular, text)
         return None
     return None
 

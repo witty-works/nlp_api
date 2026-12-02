@@ -429,3 +429,76 @@ def test_a_duplicate_does_not_give_an_inspiration_a_verdict():
     [lehrkraft] = cleaned
     assert lehrkraft.inspiration is None
     assert lehrkraft.sentence_fit == "fits"
+
+
+def test_an_english_alternative_of_unknown_number_is_not_a_fit():
+    # "techies" is in neither the noun table nor the lexicon, so its number
+    # is unknown: "The techies is here" must not pass as fitting.
+    from app.sentence_fit import Fit, judge_alternatives
+
+    text = "The guy is here."
+    start = text.index("guy")
+    with TestClient(app):
+        context = app.state.context
+        doc = context.model.fetch_tokens(LangType.EN, text)
+        verdicts = asyncio.run(
+            judge_alternatives(
+                LangType.EN,
+                doc,
+                start,
+                start + len("guy"),
+                [Alternative("techies", ["techies"])],
+                context.rule_check.alternative_features,
+            )
+        )
+    assert verdicts[0].fit == Fit.REWRITE
+
+
+def test_an_english_acronym_alternative_has_its_number():
+    # "MVP" is singular: "You are our minimum viable product (MVP)" fits.
+    from app.sentence_fit import Fit, judge_alternatives
+
+    text = "You are our MVP."
+    start = text.index("MVP")
+    with TestClient(app):
+        context = app.state.context
+        doc = context.model.fetch_tokens(LangType.EN, text)
+        verdicts = asyncio.run(
+            judge_alternatives(
+                LangType.EN,
+                doc,
+                start,
+                start + len("MVP"),
+                [
+                    Alternative(
+                        "minimum viable product (MVP)",
+                        ["minimum", "viable", "product", "(MVP)"],
+                    )
+                ],
+                context.rule_check.alternative_features,
+            )
+        )
+    assert verdicts[0].fit == Fit.FITS
+
+
+def test_an_english_table_noun_of_either_number_keeps_its_verdict():
+    # "personnel" is in the noun table with the same form for both numbers;
+    # like before, it takes the number of the noun it replaces.
+    from app.sentence_fit import Fit, judge_alternatives
+
+    text = "The workmen are here."
+    start = text.index("workmen")
+    with TestClient(app):
+        context = app.state.context
+        doc = context.model.fetch_tokens(LangType.EN, text)
+        verdicts = asyncio.run(
+            judge_alternatives(
+                LangType.EN,
+                doc,
+                start,
+                start + len("workmen"),
+                [Alternative("personnel", ["personnel"])],
+                context.rule_check.alternative_features,
+            )
+        )
+    assert verdicts[0].fit == Fit.FITS

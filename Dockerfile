@@ -165,6 +165,10 @@ RUN sha256sum /code/database/dump.sql | cut -d' ' -f1 > /code/dump.sql.sha256
 COPY --from=editor /editor/ /code/app/static/
 
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh && chown -R appuser /code
+# The word forms are read from a SQLite file built from the committed data;
+# built here, it is not rebuilt in each container. After the chown, so the
+# file is not copied into a second layer; it is readable by every user.
+RUN cd /code && /opt/venv/bin/python -m app.word_forms en
 
 USER appuser
 
