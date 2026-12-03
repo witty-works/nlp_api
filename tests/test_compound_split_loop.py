@@ -1,7 +1,7 @@
 """A German noun the compound splitter cannot split ends its lookup.
 
-german_nouns' parse_compound returns such a word unsplit ("Vielfaches" ->
-["Vielfaches"]). The lookup used to retry the same word for as long as no
+The splitter returns a known noun that does not split as it is
+("Vielfaches" -> ["Vielfaches"]). The lookup used to retry the same word for as long as no
 declension was found, which never ended and held the event loop, so one
 word in one request stopped the API answering anyone.
 """

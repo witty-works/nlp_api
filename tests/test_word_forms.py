@@ -181,3 +181,17 @@ def test_an_invalid_hand_edited_file_leaves_no_cache(tmp_path, bad):
     with pytest.raises(ValueError):
         WordForms("xx", tmp_path)
     assert not (tmp_path / "xx.sqlite").exists()
+
+
+def test_nouns_and_their_forms_are_found_in_lower_case(tmp_path):
+    write(
+        tmp_path,
+        ROWS + "Kunde\tnoun\tmasculine\tKundin:feminine;Kunden:genitive.singular\n",
+    )
+    data = WordForms("xx", tmp_path)
+    assert data.noun_lemmas("kunden") == ["Kunde"]
+    assert data.noun_lemmas("children") == ["child"]
+    # A counterpart is a noun of its own.
+    assert data.noun_lemmas("kundin") == []
+    # Verbs are not nouns.
+    assert data.noun_lemmas("led") == []

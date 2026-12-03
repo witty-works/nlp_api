@@ -29,7 +29,6 @@ dependencies = [
     # Meta archived fastText upstream in 2024. See docs/spacy-review.md.
     "fasttext-predict",
     "slack-bolt",
-    "german-nouns",
     "spacy-lookups-data",
     # The spaCy models are not listed here: they are wheels on GitHub release
     # pages, which Dependabot cannot resolve. They are pinned by hash in
@@ -88,13 +87,6 @@ dev = [
     # The test client; Starlette deprecates httpx for it.
     "httpx2>=2.0.0",
 ]
-
-[tool.uv]
-# german-nouns requires wiktionary-de-parser, which pins lxml<5 (with known
-# vulnerabilities). The app only uses german_nouns.lookup, which reads the
-# bundled noun list; the parser is only needed to rebuild that list from a
-# Wiktionary dump (german_nouns.parse_dump).
-exclude-dependencies = ["wiktionary-de-parser"]
 
 [tool.uv.sources]
 torch = [{ index = "pytorch-cpu" }]
