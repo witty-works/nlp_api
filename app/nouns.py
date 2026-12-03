@@ -202,9 +202,11 @@ def synthesize_gendered_pair(
 # German suffixes that German Wiktionary also has as nouns of their own,
 # with another gender: "-schaft" (die Kundschaft, der Schaft), "-ei" (die
 # Bäckerei, das Ei), "-lein" (das Fräulein, der Lein), "-ion", "-ist", "-ur",
-# "-ade", "-ismus". A word the data lacks that ends in one is a derivation,
-# not a compound with that noun, so its forms are not taken from it.
-SUFFIX_NOUNS = {"Schaft", "Ei", "Lein", "Ion", "Ist", "Ur", "Ade", "Ismus"}
+# "-ade", "-ismus", "-loge" (der Psychologe, die Loge), and the feminine
+# plural "-innen" read as "Rinne". A word the data lacks that ends in one is
+# a derivation, not a compound with that noun, so its forms are not taken
+# from it.
+SUFFIX_NOUNS = {"Schaft", "Ei", "Lein", "Ion", "Ist", "Ur", "Ade", "Ismus", "Loge", "Rinne"}
 
 
 class Nouns:
