@@ -1,0 +1,158 @@
+"""German word forms from German Wiktionary, in the shape of a row of the
+rule data's German tables (``rules_germannoun``, ``rules_germanverb``,
+``rules_germanadjective``), for words those tables do not have.
+
+The data is training_data/word_forms/de.tsv.gz (app/word_forms.py). Where
+Wiktionary lists no form for a column, the column is ``None``, as an empty
+cell of a table row would be; nothing is guessed.
+"""
+
+from app.helper import upperfirst
+from app.models import BasicWordType, LangType
+from app.query_definitions import declensions_config
+from app.word_forms import Entry, word_forms
+
+POS = {
+    BasicWordType.NOUN: "noun",
+    BasicWordType.VERB: "verb",
+    BasicWordType.ADJECTIVE: "adj",
+}
+GENDERS = ("masculine", "feminine", "neuter")
+CASES = {
+    "nom": "nominative",
+    "gen": "genitive",
+    "dat": "dative",
+    "acc": "accusative",
+}
+NUMBERS = {"sg": "singular", "pl": "plural"}
+
+
+def _tags(*tags: str) -> frozenset[str]:
+    return frozenset(tags)
+
+
+VERB_COLUMNS = {
+    "present_ich": _tags("active", "first-person", "indicative", "present", "singular"),
+    "present_du": _tags("active", "second-person", "indicative", "present", "singular"),
+    "present_pronoun": _tags("active", "third-person", "indicative", "present", "singular"),
+    "past_tense_ich": _tags("active", "first-person", "indicative", "past", "singular"),
+    "conjunctive_ich": _tags("active", "first-person", "past", "singular", "subjunctive-ii"),
+    "past_participle": _tags("participle-2", "perfect"),
+    "imperativ_singular": _tags("imperative", "singular"),
+    "imperativ_plural": _tags("imperative", "plural"),
+    "helping_verb": _tags("auxiliary", "perfect"),
+    "infinitiv_zu": _tags("active", "extended", "infinitive"),
+}
+
+
+def _forms_of(entry: Entry, tags: frozenset[str]) -> list[str]:
+    return [form for form, own in entry.forms if own == tags]
+
+
+def _first(entry: Entry, tags: frozenset[str], index: int = 0) -> str | None:
+    forms = _forms_of(entry, tags)
+    return forms[index] if len(forms) > index else None
+
+
+def _is_person(entry: Entry) -> bool:
+    """Whether the entry lists a feminine or masculine counterpart: a
+    person noun ("Kunde", "Kundin")."""
+    return any(own in ({"feminine"}, {"masculine"}) for _, own in entry.forms)
+
+
+def _entries(text: str, pos: str) -> tuple[Entry, ...]:
+    data = word_forms("de")
+    entries = data.entries(text, pos)
+    if entries:
+        return entries
+    # A form given instead of the word ("Kunden", "arbeitete"). A noun's
+    # feminine or masculine counterpart ("Controllerin" of "Controller") is
+    # another word, not one of its forms.
+    for lemma, tags in data.lemmas_of(text, pos):
+        if tags in ({"feminine"}, {"masculine"}):
+            continue
+        entries = data.entries(lemma, pos)
+        if entries:
+            return entries
+    return ()
+
+
+def _noun(entry: Entry) -> dict:
+    genders = [gender for gender in GENDERS if gender in entry.markers]
+    gender = genders[0] if genders else None
+    forms = {
+        "gender_1": gender,
+        "base_form": entry.word,
+        "female_form": _first(entry, _tags("feminine")) if gender == "masculine" else None,
+        "male_form": _first(entry, _tags("masculine")) if gender == "feminine" else None,
+        # Witty's own data (witty/de.tsv) fills these in the person/group PR.
+        "collective_noun": None,
+        "collective_noun_2": None,
+    }
+    for number, number_tag in NUMBERS.items():
+        for case, case_tag in CASES.items():
+            forms[f"{number}_{case}"] = _first(entry, _tags(case_tag, number_tag))
+    forms["sg_dat_2"] = _first(entry, _tags("dative", "singular"), 1)
+    forms["sg_gen_2"] = _first(entry, _tags("genitive", "singular"), 1)
+    return forms
+
+
+def _present_ich(entry: Entry) -> str | None:
+    """The first person singular present. Wiktionary lists a short form of
+    verbs in "-ern" and "-eln" first ("steuer", "steuere", "steure"); the
+    form in "-e" on the whole stem is the standard one."""
+    forms = _forms_of(entry, VERB_COLUMNS["present_ich"])
+    standard = {entry.word[:-1] + "e", entry.word[:-2] + "e"}
+    return next((form for form in forms if form in standard), forms[0] if forms else None)
+
+
+def _verb(entry: Entry) -> dict:
+    forms = {column: _first(entry, tags) for column, tags in VERB_COLUMNS.items()}
+    forms["present_ich"] = _present_ich(entry)
+    forms["base_form"] = entry.word
+    return forms
+
+
+def _adjective(entry: Entry) -> dict:
+    comparative = _first(entry, _tags("comparative"))
+    superlative = _first(entry, _tags("superlative"))
+    if comparative is None and superlative is None:
+        # Not compared: the table writes such an adjective as its own
+        # comparative and superlative ("absolut").
+        return {
+            "comparative": entry.word,
+            "superlative": entry.word,
+            "is_absolute": True,
+            "base_form": entry.word,
+        }
+    return {
+        "comparative": comparative,
+        "superlative": superlative,
+        "is_absolute": False,
+        "base_form": entry.word,
+    }
+
+
+def declension(text: str, word_type: BasicWordType) -> dict | None:
+    """The forms of the German ``text`` (a word or one of its forms) as a
+    row of the rule data's table for ``word_type``, with exactly the
+    columns the API reads; ``None`` where Wiktionary does not have it.
+
+    Of several noun entries, a person noun is preferred, else the one with
+    the most senses ("der Kunde", the customer, over "die Kunde", news)."""
+    pos = POS.get(word_type)
+    if pos is None or not text.strip():
+        return None
+    text = upperfirst(text) if word_type == BasicWordType.NOUN else text.lower()
+    entries = _entries(text, pos)
+    if not entries:
+        return None
+    if word_type == BasicWordType.NOUN:
+        entry = next((entry for entry in entries if _is_person(entry)), entries[0])
+        forms = _noun(entry)
+    elif word_type == BasicWordType.VERB:
+        forms = _verb(entries[0])
+    else:
+        forms = _adjective(entries[0])
+    columns = declensions_config[LangType.DE][word_type]["columns"]
+    return {column: forms.get(column) for column in columns}
