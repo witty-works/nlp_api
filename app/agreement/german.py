@@ -273,11 +273,18 @@ def has_noun_complement(head: Token) -> bool:
     )
 
 
-def form_column(forms: dict | None, name: str) -> str | None:
-    """A column of the verb table, without a separated particle ("leitet
-    an" -> "leitet")."""
+def verb_column(forms: dict | None, name: str, written: str) -> str | None:
+    """A column of the verb table as ``written`` has it. The table writes a
+    separable verb in main-clause order ("bringt mit"): the verb alone where
+    the particle stands apart ("bringt ... mit"), and the particle and verb
+    as one word where the token holds both ("..., der mitbringt")."""
     value = (forms or {}).get(name)
-    return value.split()[0] if value else None
+    if not value:
+        return None
+    verb, _, particle = value.partition(" ")
+    if particle and written.startswith(particle):
+        return particle + verb
+    return verb
 
 
 class GermanInflector:
@@ -293,13 +300,14 @@ class GermanInflector:
         forms = await self.db.fetch_declensions(LangType.DE, BasicWordType.VERB, lemma)
         return forms if forms and forms.get("base_form") == lemma else None
 
-    async def singular_present(self, lemma: str) -> str | None:
+    async def singular_present(self, lemma: str, written: str = "") -> str | None:
+        """The third person singular present of ``lemma``, for a token
+        ``written`` as it is (see ``verb_column``)."""
         for singular, plural in IRREGULAR_PRESENT.items():
             if lemma == plural:
                 return singular
-        return form_column(await self.verb_forms(lemma), "present_pronoun") or (
-            regular_present(lemma)
-        )
+        form = verb_column(await self.verb_forms(lemma), "present_pronoun", written)
+        return form or regular_present(lemma)
 
     async def verb_form(self, token: Token, plural: bool) -> str | None:
         """The finite verb ``token`` for a third person subject in the given
@@ -324,7 +332,7 @@ class GermanInflector:
                 if lower in IRREGULAR_PRESENT:
                     return with_case_of(IRREGULAR_PRESENT[lower], token.text)
                 # The lemma is the plural, where it gives this singular.
-                if await self.singular_present(lemma) != lower:
+                if await self.singular_present(lemma, lower) != lower:
                     return None
                 return with_case_of(lemma, token.text)
             for singular, plural_form in IRREGULAR_PRESENT.items():
@@ -332,7 +340,7 @@ class GermanInflector:
                     return with_case_of(singular, token.text)
             if lower != lemma:
                 return None
-            form = await self.singular_present(lemma)
+            form = await self.singular_present(lemma, lower)
             return with_case_of(form, token.text) if form else None
         if tense == "Past":
             if plural:
@@ -343,7 +351,7 @@ class GermanInflector:
             for singular, plural_form in IRREGULAR_PAST.items():
                 if lower == plural_form:
                     return with_case_of(singular, token.text)
-            form = form_column(await self.verb_forms(lemma), "past_tense_ich")
+            form = verb_column(await self.verb_forms(lemma), "past_tense_ich", lower)
             # Only where the token is that past's plural ("leiteten").
             if form and lower in (form + "n", form + "en"):
                 return with_case_of(form, token.text)

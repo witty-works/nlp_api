@@ -124,3 +124,49 @@ def test_a_counterpart_is_not_a_form_of_its_pair(word):
 def test_the_first_person_present_ends_in_e(lemma, form):
     # Wiktionary lists the short colloquial "steuer" first.
     assert declension(lemma, VERB)["present_ich"] == form
+
+
+def fetch(word, word_type=NOUN):
+    import asyncio
+
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app):
+        db = app.state.context.db
+        return asyncio.run(db.fetch_declensions(LangType.DE, word_type, word))
+
+
+def test_a_word_the_table_has_keeps_the_table_row():
+    # Only the table holds collective nouns.
+    assert fetch("Kunde")["collective_noun"] == "Kundschaft"
+
+
+def test_a_noun_missing_from_the_table_gets_wiktionary_forms():
+    forms = fetch("Tischler")
+    assert forms["sg_gen"] == "Tischlers"
+    assert forms["female_form"] == "Tischlerin"
+
+
+def test_a_verb_missing_from_the_table_gets_wiktionary_forms():
+    assert fetch("tischlern", VERB)["past_participle"] == "getischlert"
+
+
+def test_a_word_neither_has_stays_without_forms():
+    assert fetch("Zzyzzx") is None
+
+
+@pytest.mark.parametrize("word", ["Studierendenschaft", "Kollegschaft", "Fantasiestation"])
+def test_a_suffix_is_not_taken_for_a_noun(word):
+    # "-schaft" and "-ion" form feminine nouns; "der Schaft" and "das Ion"
+    # are other words, and give such a compound the wrong gender.
+    import asyncio
+
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app):
+        forms = asyncio.run(app.state.context.nouns.german_noun_lookup(word))
+    assert forms is None or forms["gender_1"] == "feminine"

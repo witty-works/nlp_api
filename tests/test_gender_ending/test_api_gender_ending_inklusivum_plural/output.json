@@ -199,12 +199,12 @@
                     "text": "Schülerschaft"
                 },
                 {
-                    "sentence_fit": "rewrite",
-                    "text": "Lernende"
+                    "sentence_fit": "fits",
+                    "text": "Lernenden"
                 },
                 {
-                    "sentence_fit": "rewrite",
-                    "text": "Studierende"
+                    "sentence_fit": "fits",
+                    "text": "Studierenden"
                 }
             ],
             "bulk": "gender_format",
