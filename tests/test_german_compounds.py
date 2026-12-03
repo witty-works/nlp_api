@@ -66,3 +66,10 @@ def test_a_word_the_data_lacks_ends_in_its_longest_noun(nouns, word, last):
 
 def test_a_known_word_does_not_split_into_unknown_parts(nouns):
     assert nouns.parse_compound("Angriff") == ["Angriff"]
+
+
+def test_a_short_part_must_name_a_person(nouns):
+    # "Sin" is a noun, but "Podcastsin" is no compound with it; "Rat" names
+    # persons ("Stadtrat", "Rätin").
+    assert nouns.parse_compound("Podcastsin") == []
+    assert nouns.parse_compound("Zzyzzxrat")[-1] == "Rat"
