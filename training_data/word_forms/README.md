@@ -38,6 +38,12 @@ French Wiktionary lists a noun's plural and its feminine or masculine form, and 
 
 Neuter forms Wiktionary proposes ("ingéniaire") and forms of several words are left out. Words of the same spelling differ in gender and kind ("chef" with and without "cheffe") and adjectives in whether they change ("marron", the colour, does not; "marron" in "un médecin marron" does), so every entry is kept, the one with the most senses first.
 
+`app/french_forms.py` gives these forms to the API:
+
+- **nouns** the rule data's French table lacks, in its columns. A person noun is preferred to its homonym, and of several feminines the first listed wins ("autrice" before "auteure"), which matches the table for 486 of the 507 nouns both list a feminine for.
+- **an adjective's feminine and plural.** The entry with the most senses decides. An adjective marked `invariable` does not change; one marked for both genders has one form for both ("disponible", "kaki"), whatever feminine Wiktionary also proposes ("kakie"). The extract lacks the forms of many adjectives ("disponible"), so an entry without forms is not taken as invariable: the API's ending rules and `pluralizefr` answer for it, as for words Wiktionary lacks.
+- Superscript abbreviations ("1ʳᵉ") and forms with a capital the word does not have ("Cᵉ" for "ce") are left out by the build.
+
 ## Rebuilding
 
 1. Download the extract: https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl.gz (about 530 MB compressed). Put it outside the repository.

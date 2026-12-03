@@ -1,0 +1,135 @@
+"""French word forms from French Wiktionary: a noun's forms in the shape of
+a row of the rule data's French table (``rules_frenchnoun``) for nouns that
+table does not have, and an adjective's feminine and plural.
+
+The data is training_data/word_forms/fr.tsv.gz (app/word_forms.py). A noun
+column Wiktionary lists no form for is ``None``, as an empty cell of a table
+row would be.
+
+An adjective marked for both genders has one form for both ("orange",
+"disponible"), and one marked invariable does not change ("chic"). An
+adjective with forms but no plural of a gender ends in -s or -x already
+("frais"). The extract lacks the forms of many adjectives ("disponibles"):
+one with none is not known to be invariable, and its feminine or plural is
+``None``, left to the API's ending rules.
+"""
+
+from app.models import BasicWordType, LangType
+from app.query_definitions import declensions_config
+from app.word_forms import Entry, word_forms
+
+GENDERS = ("masculine", "feminine")
+COUNTERPARTS = (frozenset({"feminine"}), frozenset({"masculine"}))
+
+
+def _forms(entry: Entry, *tags: str) -> list[str]:
+    """The entry's forms tagged with all of ``tags``, in Wiktionary's order."""
+    return [form for form, own in entry.forms if own.issuperset(tags)]
+
+
+def _is_person(entry: Entry) -> bool:
+    """Whether the entry lists a feminine or masculine counterpart."""
+    return any(own in COUNTERPARTS for _, own in entry.forms)
+
+
+def _nouns(text: str) -> tuple[Entry, ...]:
+    data = word_forms("fr")
+    entries = data.entries(text, "noun")
+    if entries:
+        return entries
+    # A plural given instead of the noun ("chefs"). A counterpart ("cheffe"
+    # of "chef") is a noun of its own, not a form.
+    for lemma, tags in data.lemmas_of(text, "noun"):
+        if "plural" in tags and tags not in COUNTERPARTS:
+            entries = data.entries(lemma, "noun")
+            if entries:
+                return entries
+    return ()
+
+
+def declension(text: str) -> dict | None:
+    """The forms of the French noun ``text`` (or its plural) as a row of the
+    rule data's noun table, with exactly the columns the API reads; ``None``
+    where Wiktionary does not have it.
+
+    Of several entries, a person noun (one with a feminine or masculine
+    counterpart) is preferred, else the one with the most senses ("chef"
+    with "cheffe"). Where several feminines are listed, the first wins, as
+    in the rule data ("autrice" before "auteure")."""
+    if not text.strip():
+        return None
+    entries = _nouns(text)
+    if not entries:
+        return None
+    entry = next((entry for entry in entries if _is_person(entry)), entries[0])
+    genders = [gender for gender in GENDERS if gender in entry.markers]
+    plurals = _forms(entry, "plural")
+    if "invariable" in entry.markers and not plurals:
+        plurals = [entry.word]
+    females = [form for form, own in entry.forms if own == COUNTERPARTS[0]]
+    males = [form for form, own in entry.forms if own == COUNTERPARTS[1]]
+    forms = {
+        "gender_1": genders[0] if genders else None,
+        "gender_2": genders[1] if len(genders) > 1 else None,
+        "base_form": entry.word,
+        "plural": plurals[0] if plurals else None,
+        # Witty's own data (witty/fr.tsv) fills these in the person/group PR.
+        "collective_noun": None,
+        "collective_noun_2": None,
+        "female_form": females[0] if females and genders[:1] == ["masculine"] else None,
+        "male_form": males[0] if males and genders == ["feminine"] else None,
+    }
+    columns = declensions_config[LangType.FR][BasicWordType.NOUN]["columns"]
+    return {column: forms.get(column) for column in columns}
+
+
+def _adjective(text: str) -> tuple[Entry, str] | None:
+    """The adjective ``text`` is (its entry with the most senses) and the
+    gender of ``text``: "masculine" for the word itself, "feminine" for its
+    feminine singular ("active" of "actif")."""
+    data = word_forms("fr")
+    entries = data.entries(text, "adj")
+    if entries:
+        return entries[0], "masculine"
+    for lemma, tags in data.lemmas_of(text, "adj"):
+        if tags == {"feminine", "singular"}:
+            entries = data.entries(lemma, "adj")
+            if entries:
+                return entries[0], "feminine"
+    return None
+
+
+def feminine(adjective: str) -> str | None:
+    """The feminine singular of the French ``adjective``: the word itself
+    where it is invariable or marked for both genders; ``None`` where
+    Wiktionary lists no feminine or does not have the adjective."""
+    found = _adjective(adjective)
+    if found is None:
+        return None
+    entry, _ = found
+    if "invariable" in entry.markers or set(GENDERS) <= entry.markers:
+        return adjective
+    forms = [form for form, own in entry.forms if "feminine" in own and "plural" not in own]
+    return forms[0] if forms else None
+
+
+def adjective_plural(text: str) -> str | None:
+    """The plural of the French adjective ``text`` in its gender ("actifs",
+    "actives"): ``text`` itself where the adjective is invariable, or lists
+    forms but no such plural ("frais"); ``None`` where Wiktionary lists no
+    forms or does not have it."""
+    found = _adjective(text)
+    if found is None:
+        return None
+    entry, gender = found
+    if "invariable" in entry.markers:
+        return text
+    other = "feminine" if gender == "masculine" else "masculine"
+    plurals = [
+        form
+        for form, own in entry.forms
+        if "plural" in own and (gender in own or other not in own)
+    ]
+    if plurals:
+        return plurals[0]
+    return text if entry.forms else None
