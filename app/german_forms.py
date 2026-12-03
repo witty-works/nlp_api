@@ -116,15 +116,9 @@ def _verb(entry: Entry) -> dict:
 def _adjective(entry: Entry) -> dict:
     comparative = _first(entry, _tags("comparative"))
     superlative = _first(entry, _tags("superlative"))
-    if comparative is None and superlative is None:
-        # Not compared: the table writes such an adjective as its own
-        # comparative and superlative ("absolut").
-        return {
-            "comparative": entry.word,
-            "superlative": entry.word,
-            "is_absolute": True,
-            "base_form": entry.word,
-        }
+    # Wiktionary lists no comparison for most adjectives ("vereinbar"),
+    # which still take an ending: such an adjective is not absolute, its
+    # comparison is unknown.
     return {
         "comparative": comparative,
         "superlative": superlative,
