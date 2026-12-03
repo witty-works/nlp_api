@@ -30,7 +30,7 @@ from app.word_corrections import WittyNoun, apply_corrections, read_corrections,
 DATA_DIR = Path(__file__).resolve().parents[1] / "training_data" / "word_forms"
 # Changed whenever the build puts something else into the cache, so that an
 # existing cache is rebuilt.
-SCHEMA = "2"
+SCHEMA = "3"
 
 
 @dataclass(frozen=True)
@@ -144,6 +144,19 @@ def _insert(db: sqlite3.Connection, entries: list[Entry], removed: list[Entry] =
                 if form != entry.word
             ],
         )
+        if entry.pos == "noun":
+            # Nouns and their forms in lower case, for compound splitting
+            # (app/german_compounds.py). A feminine or masculine counterpart
+            # ("Kundin" of "Kunde") is a noun of its own, not a form.
+            keys = [entry.word.lower()] + [
+                form.lower()
+                for form, tags in entry.forms
+                if tags not in ({"feminine"}, {"masculine"})
+            ]
+            db.executemany(
+                "INSERT INTO noun_keys VALUES (?, ?)",
+                [(key, entry.word) for key in dict.fromkeys(keys)],
+            )
 
 
 def build(lang: str, directory: Path = DATA_DIR, target: Path | None = None) -> Path:
@@ -161,6 +174,7 @@ def build(lang: str, directory: Path = DATA_DIR, target: Path | None = None) -> 
         # (bin/build_word_forms.py); they keep the data's order.
         db.execute("CREATE TABLE words (word TEXT, pos TEXT, markers TEXT, forms TEXT)")
         db.execute("CREATE TABLE forms (form TEXT, word TEXT, pos TEXT, tags TEXT)")
+        db.execute("CREATE TABLE noun_keys (key TEXT, word TEXT)")
         db.execute("CREATE TABLE witty_nouns (word TEXT PRIMARY KEY, data TEXT)")
         db.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)")
         db.execute("INSERT INTO meta VALUES ('inputs_sha256', ?)", (_inputs_sha256(files),))
@@ -188,6 +202,7 @@ def build(lang: str, directory: Path = DATA_DIR, target: Path | None = None) -> 
             )
         db.execute("CREATE INDEX words_by_word ON words (word, pos)")
         db.execute("CREATE INDEX forms_by_form ON forms (form)")
+        db.execute("CREATE INDEX noun_keys_by_key ON noun_keys (key)")
         db.commit()
         db.close()
         db = None
@@ -255,6 +270,15 @@ class WordForms:
         ).fetchall()
         return [(word, frozenset(tags.split("."))) for word, tags in rows]
 
+
+    def noun_lemmas(self, key: str) -> list[str]:
+        """The nouns whose lower-cased spelling, or that of one of their
+        forms, is ``key``; in the data's order."""
+        rows = self._db.execute(
+            "SELECT word FROM noun_keys WHERE key = ? GROUP BY word ORDER BY MIN(rowid)",
+            (key,),
+        ).fetchall()
+        return [word for (word,) in rows]
 
     def witty_noun(self, word: str) -> WittyNoun | None:
         """Witty's own data on the noun ``word``, as written; ``None`` where

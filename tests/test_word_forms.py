@@ -205,3 +205,17 @@ def test_word_data_that_cannot_be_built_leaves_the_api_without_it(tmp_path, monk
     assert first.entries("teacher", "noun") == ()
     assert first.lemmas_of("teachers", "noun") == []
     assert len([r for r in caplog.records if "word forms" in r.getMessage()]) == 1
+
+
+def test_nouns_and_their_forms_are_found_in_lower_case(tmp_path):
+    write(
+        tmp_path,
+        ROWS + "Kunde\tnoun\tmasculine\tKundin:feminine;Kunden:genitive.singular\n",
+    )
+    data = WordForms("xx", tmp_path)
+    assert data.noun_lemmas("kunden") == ["Kunde"]
+    assert data.noun_lemmas("children") == ["child"]
+    # A counterpart is a noun of its own.
+    assert data.noun_lemmas("kundin") == []
+    # Verbs are not nouns.
+    assert data.noun_lemmas("led") == []

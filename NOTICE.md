@@ -19,7 +19,7 @@ All three are under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.
 
 ## german-nouns (CC BY-SA 4.0)
 
-The [german-nouns](https://github.com/gambolputty/german-nouns) package supplies German noun forms and genders, taken from Wiktionary, to the API and, as a last fallback, to the rule editor's German noun table. Its data is under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). It is installed as a package of its own and loaded as it is.
+The [german-nouns](https://github.com/gambolputty/german-nouns) package supplied German noun forms and genders, taken from Wiktionary, to the rule editor's German noun table as a last fallback, so the table holds data from it. Its data is under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The API itself no longer uses the package: it takes German nouns from German Wiktionary (below).
 
 ## French spaCy model (LGPL-LR)
 
