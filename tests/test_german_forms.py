@@ -180,3 +180,18 @@ def test_an_adjective_without_comparison_in_wiktionary_still_declines():
     assert forms["is_absolute"] is False
     assert forms["comparative"] is None
 
+
+@pytest.mark.parametrize("word", ["Podcasterinnen", "Zzyzologe"])
+def test_a_feminine_plural_or_a_suffix_is_no_noun_of_its_own(word):
+    # "-innen" is not "Rinne", "-loge" not "die Loge".
+    import asyncio
+
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app):
+        forms = asyncio.run(app.state.context.nouns.german_noun_lookup(word))
+    assert forms is None or "inne" not in (forms["sg_nom"] or "").lower()
+    assert forms is None or forms["base_form"] not in ("Rinne", "Loge")
+    assert forms is None or forms["gender_1"] != "feminine" or word != "Zzyzologe"
