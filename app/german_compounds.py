@@ -39,11 +39,24 @@ class GermanNouns:
     def __contains__(self, word: str) -> bool:
         return bool(self.lemmas(word))
 
+    def _names_a_person(self, lemma: str) -> bool:
+        """Whether the noun has a feminine or masculine counterpart."""
+        return any(
+            tags in ({"feminine"}, {"masculine"})
+            for entry in self._data.entries(lemma, "noun")
+            for _, tags in entry.forms
+        )
+
     def _part(self, text: str) -> str | None:
-        """The noun ``text`` (lower case) is, or is a form of, as a part."""
+        """The noun ``text`` (lower case) is, or is a form of, as a part. A
+        noun of three letters is a part only if it names a person ("Rat",
+        "Opa"): the others ("Sin", "Tet") end many words by chance."""
         if text in PRONOUNS:
             return None
-        return next((lemma for lemma in self._data.noun_lemmas(text) if _is_part(lemma)), None)
+        for lemma in self._data.noun_lemmas(text):
+            if _is_part(lemma) and (len(lemma) > SHORTEST_PART or self._names_a_person(lemma)):
+                return lemma
+        return None
 
     def _without_linking_sound(self, text: str) -> str:
         if self._part(text):
