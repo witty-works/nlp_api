@@ -241,3 +241,111 @@ def test_a_german_noun_form_in_another_case_is_left_out(tmp_path):
     )
     [entry] = collect(german(tmp_path, stutz), "de")[("Stutz", "noun")]
     assert entry["forms"] == [("Stutz", ("nominative", "singular"))]
+
+
+def french(tmp_path, *entries):
+    path = tmp_path / "fr.jsonl.gz"
+    with gzip.open(path, "wt", encoding="utf-8") as f:
+        for entry in entries:
+            f.write(json.dumps({"lang_code": "fr", "senses": [{"glosses": ["x"]}], **entry}) + "\n")
+    return path
+
+
+def test_french_noun_keeps_plural_and_feminine(tmp_path):
+    ingenieur = dict(
+        forms(
+            "ingénieur",
+            "noun",
+            [
+                ("ingénieurs", ["plural"]),
+                ("ingénieure", ["feminine"]),
+                ("ingénieuse", ["feminine"]),
+                ("ingéniaire", ["neuter"]),
+                ("ingénieur·e", None),
+            ],
+        ),
+        tags=["masculine"],
+    )
+    [entry] = collect(french(tmp_path, ingenieur), "fr")[("ingénieur", "noun")]
+    assert entry["markers"] == {"masculine"}
+    assert entry["forms"] == [
+        ("ingénieurs", ("plural",)),
+        ("ingénieure", ("feminine",)),
+        ("ingénieuse", ("feminine",)),
+    ]
+
+
+def test_french_adjective_keeps_gender_and_number(tmp_path):
+    actif = forms(
+        "actif",
+        "adj",
+        [
+            ("actifs", ["plural", "masculine"]),
+            ("active", ["singular", "feminine"]),
+            ("actives", ["plural", "feminine"]),
+        ],
+    )
+    [entry] = collect(french(tmp_path, actif), "fr")[("actif", "adj")]
+    assert entry["forms"] == [
+        ("actifs", ("masculine", "plural")),
+        ("active", ("feminine", "singular")),
+        ("actives", ("feminine", "plural")),
+    ]
+
+
+def test_french_adjective_marked_invariable(tmp_path):
+    chic = dict(forms("chic", "adj", []), tags=["feminine", "invariable", "masculine"])
+    [entry] = collect(french(tmp_path, chic), "fr")[("chic", "adj")]
+    assert entry["markers"] == {"feminine", "invariable", "masculine"}
+
+
+def test_french_adjective_without_forms_is_kept(tmp_path):
+    # "trans" lists no forms: it does not change, which the API must know.
+    [entry] = collect(french(tmp_path, forms("trans", "adj", [])), "fr")[("trans", "adj")]
+    assert entry["forms"] == [] and entry["markers"] == set()
+
+
+def test_french_nouns_keep_every_entry_most_senses_first(tmp_path):
+    # "chef": the entry with "cheffe" has fewer senses, and must stay.
+    plain = dict(forms("chef", "noun", [("chefs", ["plural"])]), tags=["masculine"])
+    plain["senses"] = [{"glosses": ["x"]}, {"glosses": ["y"]}]
+    person = dict(
+        forms("chef", "noun", [("chefs", ["plural"]), ("cheffe", ["feminine"])]),
+        tags=["feminine", "masculine"],
+    )
+    entries = collect(french(tmp_path, person, plain), "fr")[("chef", "noun")]
+    assert [entry["markers"] for entry in entries] == [{"masculine"}, {"feminine", "masculine"}]
+
+
+def test_french_verbs_are_not_kept(tmp_path):
+    lever = forms("lever", "verb", [("lève", ["indicative", "present"])])
+    assert collect(french(tmp_path, lever), "fr") == {}
+
+
+def test_a_french_form_of_several_words_is_left_out(tmp_path):
+    binaire = forms(
+        "non-binaire",
+        "adj",
+        [("non-binaires", ["plural"]), ("non binaires", ["plural"])],
+    )
+    [entry] = collect(french(tmp_path, binaire), "fr")[("non-binaire", "adj")]
+    assert entry["forms"] == [("non-binaires", ("plural",))]
+
+
+def test_french_adjectives_keep_every_entry_most_senses_first(tmp_path):
+    # "marron": the colour does not change, the other sense ("un médecin
+    # marron") does; the colour has fewer senses and must stay.
+    other = forms("marron", "adj", [("marronne", ["feminine", "singular"])])
+    other["senses"] = [{"glosses": ["x"]}, {"glosses": ["y"]}]
+    colour = dict(forms("marron", "adj", []), tags=["invariable"])
+    entries = collect(french(tmp_path, colour, other), "fr")[("marron", "adj")]
+    assert [entry["markers"] for entry in entries] == [set(), {"invariable"}]
+
+
+def test_french_typographic_forms_are_left_out(tmp_path):
+    # Wiktionary lists the abbreviation "1ʳᵉ" for "1er" and "Cᵉ" for "ce".
+    first = forms("1er", "adj", [("1ʳᵉ", ["feminine", "singular"]), ("1res", ["feminine", "plural"])])
+    ce = forms("ce", "adj", [("Cᵉ", ["feminine", "singular"])])
+    kept = collect(french(tmp_path, first, ce), "fr")
+    assert kept[("1er", "adj")][0]["forms"] == [("1res", ("feminine", "plural"))]
+    assert kept[("ce", "adj")][0]["forms"] == []
