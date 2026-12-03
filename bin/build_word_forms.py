@@ -231,6 +231,19 @@ def collect(path: Path, lang: str) -> dict[tuple[str, str], list[dict]]:
             words.setdefault((word, pos), []).append(entry_of(entry, lang))
     kept = {}
     for key, entries in words.items():
+        if lang == "de" and key[1] == "noun":
+            # German homonyms differ in gender and in kind ("der Kunde", the
+            # customer, and "die Kunde", news): every entry is kept, the one
+            # with the most senses first, and the API chooses.
+            ordered = sorted(entries, key=lambda item: -item["senses"])
+            if any(item["markers"] or item["forms"] for item in ordered):
+                kept[key] = ordered
+            continue
+        if lang == "de" and key[1] == "adj":
+            # An adjective without comparison ("absolut") is still one.
+            most = max(item["senses"] for item in entries)
+            kept[key] = [item for item in entries if item["senses"] == most]
+            continue
         most = max(item["senses"] for item in entries)
         top = [item for item in entries if item["senses"] == most]
         # An entry with only forms of other words, or with nothing the API
@@ -261,6 +274,12 @@ def main() -> None:
         "#   the entry with the most senses; no forms tagged rare, archaic,",
         "#   dialectal or otherwise not standard (DROP_FORM_TAGS).",
     ]
+    if args.lang == "de":
+        header[-2:] = [
+            "#   the entry with the most senses (every noun entry, most senses",
+            "#   first); the forms german_form() keeps, none tagged rare, archaic,",
+            "#   dialectal or otherwise not standard (DROP_FORM_TAGS).",
+        ]
     # mtime=0 makes the file depend on its content only.
     with gzip.GzipFile(out, "wb", mtime=0) as raw:
         raw.write(("\n".join(header) + "\n").encode("utf-8"))
