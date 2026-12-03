@@ -29,6 +29,15 @@ German Wiktionary writes a verb's forms in its conjugation table with the pronou
 
 German nouns of the same spelling often differ in gender and kind ("der Kunde", the customer, and "die Kunde", news), so every noun entry is kept, the one with the most senses first; `app/german_forms.py` prefers the person noun.
 
+## French forms come from French Wiktionary
+
+French Wiktionary lists a noun's plural and its feminine or masculine form, and an adjective's forms by gender and number. The build keeps nouns and adjectives only, since the API does not inflect French verbs, with:
+
+- **nouns:** the plural, the genders, and the feminine or masculine form of a person noun ("collaboratrice" for "collaborateur"), in Wiktionary's order;
+- **adjectives:** the feminine and the plurals ("active", "actifs", "actives"), the genders, and the marker `invariable` where Wiktionary sets it ("chic"). An adjective without any form is kept: it does not change ("trans").
+
+Neuter forms Wiktionary proposes ("ingéniaire") and forms of several words are left out. Words of the same spelling differ in gender and kind ("chef" with and without "cheffe") and adjectives in whether they change ("marron", the colour, does not; "marron" in "un médecin marron" does), so every entry is kept, the one with the most senses first.
+
 ## Rebuilding
 
 1. Download the extract: https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl.gz (about 530 MB compressed). Put it outside the repository.
@@ -40,6 +49,8 @@ German nouns of the same spelling often differ in gender and kind ("der Kunde", 
    ```
 
    For German: `uv run python -m bin.build_word_forms de path/to/raw-wiktextract-data.jsonl.gz --source-url https://kaikki.org/dewiktionary/raw-wiktextract-data.jsonl.gz` (about 310 MB compressed, from the same address).
+
+   For French: `uv run python -m bin.build_word_forms fr path/to/raw-wiktextract-data.jsonl.gz --source-url https://kaikki.org/frwiktionary/raw-wiktextract-data.jsonl.gz` (about 740 MB compressed, from the same address).
 
 3. Review the diff of the forms that changed, and run `tests/test_english_forms.py` and `tests/test_word_data_files.py`. Remove the corrections the second reports as stale.
 
