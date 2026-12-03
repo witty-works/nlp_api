@@ -15,6 +15,9 @@ LINKING_SOUNDS = ("ens", "es", "en", "er", "e", "n", "s")
 PRONOUNS = {"ich", "du", "er", "sie", "es", "wir", "ihr"}
 # The shortest part.
 SHORTEST_PART = 3
+# Longer words are not split: no German noun is this long, and the work
+# grows with the square of the length.
+LONGEST_WORD = 64
 
 
 def _is_part(lemma: str) -> bool:
@@ -67,11 +70,24 @@ class GermanNouns:
                 return shorter
         return text
 
-    def _split(self, text: str, whole: str, strict: bool) -> list[str] | None:
+    def _split(
+        self, text: str, whole: str, strict: bool, known: dict | None = None
+    ) -> list[str] | None:
         """The parts of ``text``, the start of ``whole``, all known nouns;
         unless ``strict``, the longest known noun ``text`` ends in also
         stands alone, whatever comes before it ("Be-arbeiterin"). ``None``
-        where no such split exists."""
+        where no such split exists. ``known`` remembers the strict splits
+        of this word's beginnings, so that each is worked out once."""
+        if known is None:
+            known = {}
+        if strict and text in known:
+            return known[text]
+        result = self._first_split(text, whole, strict, known)
+        if strict:
+            known[text] = result
+        return result
+
+    def _first_split(self, text: str, whole: str, strict: bool, known: dict) -> list[str] | None:
         for start in range(len(text) - SHORTEST_PART + 1):
             tail = text[start:]
             if tail == whole:
@@ -82,7 +98,7 @@ class GermanNouns:
             rest = self._without_linking_sound(text[:start])
             if not rest:
                 return [lemma]
-            before = self._split(rest, whole, True)
+            before = self._split(rest, whole, True, known)
             if before is not None:
                 return before + [lemma]
         if strict:
@@ -105,6 +121,8 @@ class GermanNouns:
         ends in, which gives its forms ("Bearbeiterin" -> ["Arbeiterin"]);
         ``[]`` where it ends in none."""
         whole = word.lower()
+        if len(whole) > LONGEST_WORD:
+            return []
         own = self._part(whole)
         parts = self._split(whole, whole, strict=own is not None)
         if parts:
