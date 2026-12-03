@@ -19,6 +19,8 @@ from app.query_definitions import declensions_config
 from app.word_forms import Entry, word_forms
 
 GENDERS = ("masculine", "feminine")
+# Adverbs before an adjective, which do not change ("très pratiquantes").
+FRENCH_ADVERBS = {"assez", "bien", "fort", "moins", "peu", "plus", "si", "très", "trop"}
 COUNTERPARTS = (frozenset({"feminine"}), frozenset({"masculine"}))
 
 
@@ -83,6 +85,18 @@ def declension(text: str) -> dict | None:
     return {column: forms.get(column) for column in columns}
 
 
+def is_noun(text: str) -> bool:
+    """Whether French Wiktionary has ``text`` as a noun or a noun's plural."""
+    return bool(_nouns(text))
+
+
+def is_adjective(text: str) -> bool:
+    """Whether French Wiktionary has ``text`` as an adjective or one of its
+    forms ("présente", "nationales")."""
+    data = word_forms("fr")
+    return bool(data.entries(text, "adj") or data.lemmas_of(text, "adj"))
+
+
 def _adjective(text: str) -> tuple[Entry, str] | None:
     """The adjective ``text`` is (its entry with the most senses) and the
     gender of ``text``: "masculine" for the word itself, "feminine" for its
@@ -99,6 +113,13 @@ def _adjective(text: str) -> tuple[Entry, str] | None:
     return None
 
 
+def _spelled_like(text: str, forms: list[str]) -> str | None:
+    """Of the ``forms`` listed for ``text``, the one spelled like it, else
+    the first. Wiktionary lists the reformed spelling of 1990 first for some
+    words ("sure" before "sûre" for "sûr")."""
+    return next((form for form in forms if form.startswith(text)), forms[0] if forms else None)
+
+
 def feminine(adjective: str) -> str | None:
     """The feminine singular of the French ``adjective``: the word itself
     where it is invariable or marked for both genders; ``None`` where
@@ -110,7 +131,7 @@ def feminine(adjective: str) -> str | None:
     if "invariable" in entry.markers or set(GENDERS) <= entry.markers:
         return adjective
     forms = [form for form, own in entry.forms if "feminine" in own and "plural" not in own]
-    return forms[0] if forms else None
+    return _spelled_like(adjective, forms)
 
 
 def adjective_plural(text: str) -> str | None:
@@ -131,5 +152,5 @@ def adjective_plural(text: str) -> str | None:
         if "plural" in own and (gender in own or other not in own)
     ]
     if plurals:
-        return plurals[0]
+        return _spelled_like(text, plurals)
     return text if entry.forms else None

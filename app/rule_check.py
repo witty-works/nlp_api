@@ -21,12 +21,11 @@ from app.categories import (
 )
 from app.model import Model
 from app.db import Db
-from app.nouns import Nouns
+from app.nouns import Nouns, french_noun_plural, french_plural
 from app.verbs import Verbs
 from app.adjectives import Adjectives
 from app.alternatives import Alternatives
 from app.settings import Settings
-from pluralizefr import pluralize
 
 import re
 from copy import copy, deepcopy
@@ -680,8 +679,8 @@ class RuleCheck:
             if self.model.is_token_plural(LangType.FR, token) and token.text.lower().endswith(
                 ("s", "x")
             ):
-                male_form = pluralize(token.lemma_)
-                female_form = pluralize(
+                male_form = french_plural(token.lemma_)
+                female_form = french_plural(
                     self.adjectives.get_feminine_form_french(token.lemma_)
                 )
 
@@ -842,8 +841,12 @@ class RuleCheck:
             and source_noun.text.lower()
             in self.static_rules[LangType.FR]["gender_neutral_nouns"]
         ):
-            male_form = pluralize(token.lemma_)
-            female_form = pluralize(self.adjectives.get_feminine_form_french(male_form))
+            male_form = french_plural(token.lemma_)
+            # The feminine of the lemma, not of the plural ("sportives", not
+            # "sportifse").
+            female_form = french_plural(
+                self.adjectives.get_feminine_form_french(token.lemma_)
+            )
 
             # adjective is not gender neutral
             if male_form != female_form:
@@ -1298,11 +1301,11 @@ class RuleCheck:
 
                 if is_plural:
                     alternative.male_form = (
-                        pluralize(alternative.male_form)
+                        french_noun_plural(alternative.male_form)
                         if result is None or result["plural"] is None
                         else result["plural"]
                     )
-                    alternative.female_form = pluralize(alternative.female_form)
+                    alternative.female_form = french_noun_plural(alternative.female_form)
 
                 (
                     alternative.male_form,
