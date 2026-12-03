@@ -40,7 +40,7 @@ Neuter forms Wiktionary proposes ("ingéniaire") and forms of several words are 
 
 `app/french_forms.py` gives these forms to the API:
 
-- **nouns** the rule data's French table lacks, in its columns. A person noun is preferred to its homonym, and of several feminines the first listed wins ("autrice" before "auteure"), which matches the table for 486 of the 507 nouns both list a feminine for.
+- **nouns** the rule data's French table lacks, in its columns. A person noun is preferred to its homonym, and of several feminines the first listed wins ("autrice" before "auteure"), which matches the table's choice more often than preferring word + "e". Only person nouns fill the table: nouns with a counterpart, or marked for both genders ("libraire"); a noun that names no person ("la démarche", "le sérieux") would give a gendered alternative a row without its feminine.
 - **an adjective's feminine and plural.** The entry with the most senses decides. An adjective marked `invariable` does not change; one marked for both genders has one form for both ("disponible", "kaki"), whatever feminine Wiktionary also proposes ("kakie"). The extract lacks the forms of many adjectives ("disponible"), so an entry without forms is not taken as invariable: the API's ending rules and `pluralizefr` answer for it, as for words Wiktionary lacks. Where Wiktionary lists the reformed spelling of 1990 first ("sure" for "sûr"), the form spelled like the word wins ("sûre").
 - Superscript abbreviations ("1ʳᵉ") and forms with a capital the word does not have ("Cᵉ" for "ce") are left out by the build.
 
