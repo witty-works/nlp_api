@@ -1,0 +1,303 @@
+"""The hand-edited word data, applied over the sources when the word-data
+cache is built (app/word_forms.py).
+
+- ``corrections/<lang>.tsv`` overrides a source's entry until the source is
+  fixed; each row links the report raised with the source, or the tracking
+  issue while it is pending.
+- ``witty/<lang>.tsv`` holds Witty's own noun data.
+
+Both are plain TSV files with a header row, changed by pull request. The
+format is described in training_data/word_forms/README.md.
+"""
+
+import csv
+import dataclasses
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.word_forms import Entry
+
+SOURCES = frozenset({"wiktionary"})
+POS = frozenset({"noun", "verb", "adj"})
+ACTIONS = frozenset({"set", "remove"})
+CORRECTION_COLUMNS = (
+    "source",
+    "word",
+    "pos",
+    "field",
+    "action",
+    "value",
+    "report",
+    "reason",
+)
+CLASSES = frozenset({"person", "group", "organization", "location", "thing"})
+GENDERS = frozenset({"masculine", "feminine", "neuter"})
+WITTY_COLUMNS = ("word", "class", "collective", "feminine", "masculine", "genders", "note")
+# The cache encodes forms as "form:tag.tag;form:tag" and markers as
+# "marker,marker" (app/word_forms.py).
+RESERVED = frozenset("\t\n\r;:,")
+
+
+@dataclass(frozen=True)
+class Correction:
+    """One override of a source's entry: ``field`` is ``"marker"`` or a
+    form's tag set as the data writes it, sorted and dot-joined
+    ("comparative", "participle.past")."""
+
+    source: str
+    word: str
+    pos: str
+    field: str
+    action: str
+    value: str
+    report: str
+    reason: str
+    line: int
+
+    @property
+    def pending(self) -> bool:
+        """Whether the report is still to be raised with the source."""
+        return self.report.startswith("pending ")
+
+    @property
+    def tags(self) -> frozenset[str]:
+        """The tags of the forms this corrects; empty for a marker."""
+        return frozenset() if self.field == "marker" else frozenset(self.field.split("."))
+
+
+def _rows(path: Path, columns: tuple[str, ...]):
+    """The rows of the TSV file at ``path`` with their line numbers, after
+    checking its header and column count."""
+    with open(path, encoding="utf-8", newline="") as f:
+        reader = csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE)
+        for number, row in enumerate(reader, start=1):
+            if number == 1:
+                if tuple(row) != columns:
+                    raise ValueError(f"{path}:1: the header must be {'<tab>'.join(columns)}")
+                continue
+            if len(row) != len(columns):
+                raise ValueError(f"{path}:{number}: {len(columns)} columns expected, {len(row)} found")
+            yield number, dict(zip(columns, row))
+
+
+def _has_space(text: str) -> bool:
+    return any(c.isspace() for c in text)
+
+
+def _is_phrase_form(text: str) -> bool:
+    """A form of several words: only a comparison with "more" or "most", as
+    the data keeps (bin/build_word_forms.py), with single plain spaces."""
+    words = text.split(" ")
+    return words[0] in ("more", "most") and len(words) > 1 and not any(
+        not word or _has_space(word) for word in words
+    )
+
+
+def _is_url(text: str) -> bool:
+    return text.startswith("https://") and len(text) > len("https://") and " " not in text
+
+
+def _correction_problem(row: dict[str, str]) -> str | None:
+    if row["source"] not in SOURCES:
+        return f"unknown source {row['source']!r}"
+    if not row["word"] or RESERVED & set(row["word"]) or _has_space(row["word"]):
+        return "the word is empty or contains a space, ';', ':' or ','"
+    if row["pos"] not in POS:
+        return f"unknown part of speech {row['pos']!r}"
+    if row["action"] not in ACTIONS:
+        return f"unknown action {row['action']!r}"
+    value = row["value"]
+    if not value or RESERVED & set(value):
+        return "the value is empty or contains a tab, ';', ':' or ','"
+    if _has_space(value) and not _is_phrase_form(value):
+        return "a value of several words is a 'more'/'most' comparison, with single spaces"
+    if row["field"] != "marker":
+        tags = row["field"].split(".")
+        if not all(tags) or tags != sorted(tags) or RESERVED & set(row["field"]) or _has_space(row["field"]):
+            return "the field is 'marker' or a form's tags, sorted and dot-joined"
+    report = row["report"]
+    if not _is_url(report.removeprefix("pending ")):
+        return "the report is an https URL, or 'pending' and the tracking issue's URL"
+    if not row["reason"].strip():
+        return "the reason is empty"
+    return None
+
+
+def read_corrections(path: Path) -> list[Correction]:
+    """The corrections in ``path``, in file order; none where the file does
+    not exist. Raises ``ValueError`` naming the file and line of the first
+    invalid row."""
+    if not path.exists():
+        return []
+    corrections = []
+    previous = None
+    sets = set()
+    for number, row in _rows(path, CORRECTION_COLUMNS):
+        problem = _correction_problem(row)
+        if problem:
+            raise ValueError(f"{path}:{number}: {problem}")
+        key = (row["word"], row["pos"], row["field"], row["value"], row["source"])
+        if previous is not None and key == previous:
+            raise ValueError(f"{path}:{number}: the same correction as the line before")
+        if previous is not None and key < previous:
+            raise ValueError(f"{path}:{number}: rows are sorted by word, pos, field and value")
+        previous = key
+        if row["action"] == "set":
+            field = (row["word"], row["pos"], row["field"], row["source"])
+            if field in sets:
+                raise ValueError(
+                    f"{path}:{number}: a second set of the same field would replace the first;"
+                    " use set for one form and leave or remove the others"
+                )
+            sets.add(field)
+        corrections.append(Correction(**row, line=number))
+    return corrections
+
+
+def _apply(entry: "Entry", correction: Correction) -> "Entry":
+    if correction.field == "marker":
+        markers = (
+            entry.markers | {correction.value}
+            if correction.action == "set"
+            else entry.markers - {correction.value}
+        )
+        return dataclasses.replace(entry, markers=markers)
+    tags = correction.tags
+    if correction.action == "remove":
+        forms = tuple(f for f in entry.forms if f != (correction.value, tags))
+    else:
+        forms = []
+        placed = False
+        for form in entry.forms:
+            if form[1] != tags:
+                forms.append(form)
+            elif not placed:
+                forms.append((correction.value, tags))
+                placed = True
+        if not placed:
+            forms.append((correction.value, tags))
+        forms = tuple(forms)
+    return dataclasses.replace(entry, forms=forms)
+
+
+def apply_corrections(
+    word: str, pos: str, entries: list["Entry"], corrections: list[Correction]
+) -> list["Entry"]:
+    """The ``entries`` of ``word`` as ``pos`` with the corrections of that
+    word applied in file order, to every entry. A ``set`` on a word without
+    entries creates one."""
+    # Imported here: app.word_forms applies corrections when it builds its
+    # cache, so it imports this module.
+    from app.word_forms import Entry
+
+    mine = [c for c in corrections if (c.word, c.pos) == (word, pos)]
+    if not entries and any(c.action == "set" for c in mine):
+        entries = [Entry(word, pos)]
+    result = list(entries)
+    for correction in mine:
+        result = [_apply(entry, correction) for entry in result]
+    return result
+
+
+@dataclass(frozen=True)
+class Finding:
+    """What the check of a correction found: ``"stale"`` (it changes
+    nothing in the source), ``"added"`` (it adds an entry the source does
+    not have), ``"case"`` (it adds an entry the source has in another case,
+    which is an error), or ``"pending"`` (its report is still to be raised)."""
+
+    kind: str
+    correction: Correction
+
+
+def check_corrections(
+    corrections: list[Correction], source: Callable[[str, str], list["Entry"]]
+) -> list[Finding]:
+    """The findings of each correction, checked on its own against the
+    uncorrected entries ``source(word, pos)`` returns."""
+    findings = []
+    for correction in corrections:
+        word, pos = correction.word, correction.pos
+        entries = source(word, pos)
+        if not entries and correction.action == "set":
+            others = {word.lower(), word[:1].upper() + word[1:].lower()} - {word}
+            kind = "case" if any(source(other, pos) for other in others) else "added"
+            findings.append(Finding(kind, correction))
+        elif apply_corrections(word, pos, entries, [correction]) == list(entries):
+            findings.append(Finding("stale", correction))
+        if correction.pending:
+            findings.append(Finding("pending", correction))
+    return findings
+
+
+@dataclass(frozen=True)
+class WittyNoun:
+    """Witty's own data on a noun: where a value is empty, the sources
+    decide."""
+
+    word: str
+    noun_class: str | None
+    collective: tuple[str, ...]
+    feminine: str | None
+    masculine: str | None
+    genders: frozenset[str]
+    note: str
+
+
+def _list(text: str) -> list[str]:
+    return text.split(";") if text else []
+
+
+def _witty_problem(row: dict[str, str]) -> str | None:
+    if not row["word"]:
+        return "the word is empty"
+    # The note is free text.
+    if any(set(row[column]) & (RESERVED - {";"}) for column in WITTY_COLUMNS[:-1]):
+        return "a value contains a tab, ':' or ','"
+    if any(";" in row[column] for column in ("word", "class", "feminine", "masculine")):
+        return "only collective and genders take several values"
+    if any(_has_space(row[column]) for column in ("word", "class", "feminine", "masculine", "genders")):
+        return "a word, class, form or gender contains a space"
+    if any(item != item.strip() or "  " in item for item in _list(row["collective"])):
+        return "a collective noun has spaces around it or two in a row"
+    if row["class"] and row["class"] not in CLASSES:
+        return f"unknown class {row['class']!r}"
+    if not all(_list(row["collective"])) or not all(_list(row["genders"])):
+        return "an empty value in a ';'-separated list"
+    if not set(_list(row["genders"])) <= GENDERS:
+        return f"genders are {', '.join(sorted(GENDERS))}"
+    if not row["note"].strip():
+        return "the note is empty"
+    if not any(row[column] for column in WITTY_COLUMNS[1:-1]):
+        return "the row holds nothing but a note"
+    return None
+
+
+def read_witty(path: Path) -> dict[str, WittyNoun]:
+    """Witty's nouns in ``path`` by word; none where the file does not
+    exist. Raises ``ValueError`` naming the file and line of the first
+    invalid row."""
+    if not path.exists():
+        return {}
+    nouns: dict[str, WittyNoun] = {}
+    previous = None
+    for number, row in _rows(path, WITTY_COLUMNS):
+        problem = _witty_problem(row)
+        if problem:
+            raise ValueError(f"{path}:{number}: {problem}")
+        if previous is not None and row["word"] <= previous:
+            raise ValueError(f"{path}:{number}: rows are sorted by word, each word once")
+        previous = row["word"]
+        nouns[row["word"]] = WittyNoun(
+            word=row["word"],
+            noun_class=row["class"] or None,
+            collective=tuple(_list(row["collective"])),
+            feminine=row["feminine"] or None,
+            masculine=row["masculine"] or None,
+            genders=frozenset(_list(row["genders"])),
+            note=row["note"],
+        )
+    return nouns
