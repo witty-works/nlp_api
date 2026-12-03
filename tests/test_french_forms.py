@@ -131,3 +131,101 @@ def test_no_typographic_forms(word):
 def test_the_word_keeps_its_case():
     # The lookup also finds "Ce"; "ce" stays as written.
     assert feminine("ce") in (None, "ce", "cette")
+
+
+def fetch(word):
+    import asyncio
+
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app):
+        db = app.state.context.db
+        return asyncio.run(db.fetch_declensions(LangType.FR, BasicWordType.NOUN, word))
+
+
+def test_a_noun_the_table_has_keeps_the_table_row():
+    # Only the table holds collective nouns.
+    assert fetch("professeur")["collective_noun"] == "professorat"
+
+
+def test_a_noun_missing_from_the_table_gets_wiktionary_forms():
+    forms = fetch("pâtissier")
+    assert (forms["plural"], forms["female_form"]) == ("pâtissiers", "pâtissière")
+
+
+def test_a_noun_neither_has_stays_without_forms():
+    assert fetch("xyzzyesque") is None
+
+
+@pytest.mark.parametrize(
+    ("adjective", "expected"),
+    [
+        ("seul", "seule"),
+        ("public", "publique"),
+        ("trans", "trans"),
+        ("cis", "cis"),
+        ("bi", "bi"),
+        ("inter", "inter"),
+        # Not in Wiktionary's data with forms: the ending rules answer.
+        ("enseignant", "enseignante"),
+        ("xyzzyif", "xyzzyive"),
+    ],
+)
+def test_the_api_feminine_of_an_adjective(adjective, expected):
+    from app.adjectives import Adjectives
+
+    assert Adjectives(None, None, None).get_feminine_form_french(adjective) == expected
+
+
+@pytest.mark.parametrize(
+    ("word", "expected"),
+    [
+        ("active", "actives"),
+        ("lambda", "lambda"),
+        ("trans", "trans"),
+        ("bi", "bi"),
+        ("tout", "tous"),
+        # No forms in the extract: pluralizefr answers.
+        ("disponible", "disponibles"),
+    ],
+)
+def test_the_api_plural_of_an_adjective(word, expected):
+    from app.nouns import french_plural
+
+    assert french_plural(word) == expected
+
+
+@pytest.mark.parametrize(
+    ("function", "text", "expected"),
+    [(feminine, "sûr", "sûre"), (adjective_plural, "sûr", "sûrs"), (adjective_plural, "sûre", "sûres")],
+)
+def test_the_form_spelled_like_the_word_wins(function, text, expected):
+    # Wiktionary lists the reformed spelling of 1990 first ("sure", "surs").
+    assert function(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("alternative", "head"),
+    [
+        # An adjective after its noun is not the head, though Wiktionary
+        # also lists it as a noun ("la présente", "la religieuse").
+        ("personnes présente", "personnes"),
+        ("communauté religieuse", "communauté"),
+        ("conseillère municipale", "conseillère"),
+        ("personne très âgée", "personne"),
+        ("jeune personne", "personne"),
+        # Nor a determiner ("la", a note) or adjective ("nouvelles", news)
+        # that Wiktionary also lists as a noun.
+        ("la responsable", "responsable"),
+        ("les nouvelles responsables", "responsables"),
+        # Without a noun before it, the adjective stays the head.
+        ("C'est absurde", "absurde"),
+        ("équipe", "équipe"),
+    ],
+)
+def test_the_head_of_a_french_alternative(alternative, head):
+    from app.sentence_fit import head_word
+
+    assert head_word(LangType.FR, alternative.split(" ")) == head
