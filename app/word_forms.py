@@ -2,8 +2,11 @@
 
 The data is training_data/word_forms/<lang>.tsv.gz, built from a kaikki.org
 extract by bin/build_word_forms.py and committed (CC BY-SA, see NOTICE.md).
-On first use, and whenever the data changes, it is loaded into a SQLite
-file next to it, which every worker process reads through the operating
+Two hand-edited files apply over it (app/word_corrections.py):
+corrections/<lang>.tsv, which overrides Wiktionary's entries until they are
+fixed there, and witty/<lang>.tsv, Witty's own noun data. On first use, and
+whenever any of these files changes, they are loaded into a SQLite file
+next to them, which every worker process reads through the operating
 system's file cache instead of holding its own copy. The Docker image
 builds that file at build time:
 
@@ -12,6 +15,8 @@ builds that file at build time:
 
 import gzip
 import hashlib
+import itertools
+import json
 import os
 import sqlite3
 import sys
@@ -19,7 +24,12 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from app.word_corrections import WittyNoun, apply_corrections, read_corrections, read_witty
+
 DATA_DIR = Path(__file__).resolve().parents[1] / "training_data" / "word_forms"
+# Changed whenever the build puts something else into the cache, so that an
+# existing cache is rebuilt.
+SCHEMA = "2"
 
 
 @dataclass(frozen=True)
@@ -44,33 +54,90 @@ def _parse_forms(text: str) -> tuple[tuple[str, frozenset[str]], ...]:
     return tuple(forms)
 
 
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def _encode_forms(forms: tuple[tuple[str, frozenset[str]], ...]) -> str:
+    return ";".join(f"{form}:{'.'.join(sorted(tags))}" for form, tags in forms)
 
 
-def _is_current(path: Path, source: Path) -> bool:
-    """Whether the SQLite file at ``path`` was built from ``source`` as it
-    is now. The data's hash decides, not file times, which a copy (``cp -p``,
-    rsync) can carry over unchanged."""
+def inputs(lang: str, directory: Path = DATA_DIR) -> dict[str, Path]:
+    """The files the cache of ``lang`` is built from; the hand-edited ones
+    may not exist."""
+    return {
+        "wiktionary": directory / f"{lang}.tsv.gz",
+        "corrections": directory / "corrections" / f"{lang}.tsv",
+        "witty": directory / "witty" / f"{lang}.tsv",
+    }
+
+
+def _inputs_sha256(files: dict[str, Path]) -> str:
+    digest = hashlib.sha256(f"{SCHEMA}\n".encode())
+    for name, path in files.items():
+        own = hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else "absent"
+        digest.update(f"{name}\t{own}\n".encode())
+    return digest.hexdigest()
+
+
+def _is_current(path: Path, files: dict[str, Path]) -> bool:
+    """Whether the SQLite file at ``path`` was built from ``files`` as they
+    are now. The files' hashes decide, not file times, which a copy
+    (``cp -p``, rsync) can carry over unchanged."""
     if not path.exists():
         return False
     try:
         db = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
         try:
             row = db.execute(
-                "SELECT value FROM meta WHERE key = 'source_sha256'"
+                "SELECT value FROM meta WHERE key = 'inputs_sha256'"
             ).fetchone()
         finally:
             db.close()
     except sqlite3.Error:
         return False
-    return row is not None and row[0] == _sha256(source)
+    return row is not None and row[0] == _inputs_sha256(files)
 
 
-def build(lang: str, source: Path | None = None, target: Path | None = None) -> Path:
-    """Build the SQLite file of ``lang`` from its TSV, atomically."""
-    source = source or DATA_DIR / f"{lang}.tsv.gz"
-    target = target or DATA_DIR / f"{lang}.sqlite"
+def _source_entries(path: Path):
+    """The entries of the Wiktionary file at ``path``, grouped by word and
+    part of speech in the file's order."""
+    with gzip.open(path, "rt", encoding="utf-8") as lines:
+        rows = (line.rstrip("\n").split("\t") for line in lines if not line.startswith("#"))
+        for (word, pos), group in itertools.groupby(rows, key=lambda row: tuple(row[:2])):
+            entries = []
+            for row in group:
+                _, _, markers, forms = row
+                entries.append(
+                    Entry(
+                        word,
+                        pos,
+                        frozenset(marker for marker in markers.split(",") if marker),
+                        _parse_forms(forms),
+                    )
+                )
+            yield word, pos, entries
+
+
+def _insert(db: sqlite3.Connection, entries: list[Entry]) -> None:
+    for entry in entries:
+        forms = _encode_forms(entry.forms)
+        db.execute(
+            "INSERT INTO words VALUES (?, ?, ?, ?)",
+            (entry.word, entry.pos, ",".join(sorted(entry.markers)), forms),
+        )
+        db.executemany(
+            "INSERT INTO forms VALUES (?, ?, ?, ?)",
+            [
+                (form, entry.word, entry.pos, ".".join(sorted(tags)))
+                for form, tags in entry.forms
+                if form != entry.word
+            ],
+        )
+
+
+def build(lang: str, directory: Path = DATA_DIR, target: Path | None = None) -> Path:
+    """Build the SQLite file of ``lang`` from its files (``inputs``),
+    atomically: Wiktionary's entries with the corrections applied, and
+    Witty's nouns."""
+    files = inputs(lang, directory)
+    target = target or directory / f"{lang}.sqlite"
     handle, temporary = tempfile.mkstemp(dir=target.parent, suffix=".sqlite")
     os.close(handle)
     db = None
@@ -80,25 +147,31 @@ def build(lang: str, source: Path | None = None, target: Path | None = None) -> 
         # (bin/build_word_forms.py); they keep the data's order.
         db.execute("CREATE TABLE words (word TEXT, pos TEXT, markers TEXT, forms TEXT)")
         db.execute("CREATE TABLE forms (form TEXT, word TEXT, pos TEXT, tags TEXT)")
+        db.execute("CREATE TABLE witty_nouns (word TEXT PRIMARY KEY, data TEXT)")
         db.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)")
-        db.execute("INSERT INTO meta VALUES ('source_sha256', ?)", (_sha256(source),))
-        with gzip.open(source, "rt", encoding="utf-8") as lines:
-            for line in lines:
-                if line.startswith("#"):
-                    continue
-                word, pos, markers, forms = line.rstrip("\n").split("\t")
-                db.execute(
-                    "INSERT INTO words VALUES (?, ?, ?, ?)",
-                    (word, pos, markers, forms),
-                )
-                db.executemany(
-                    "INSERT INTO forms VALUES (?, ?, ?, ?)",
-                    [
-                        (form, word, pos, ".".join(sorted(tags)))
-                        for form, tags in _parse_forms(forms)
-                        if form != word
-                    ],
-                )
+        db.execute("INSERT INTO meta VALUES ('inputs_sha256', ?)", (_inputs_sha256(files),))
+        corrections = read_corrections(files["corrections"])
+        by_key: dict[tuple[str, str], list] = {}
+        for correction in corrections:
+            by_key.setdefault((correction.word, correction.pos), []).append(correction)
+        for word, pos, entries in _source_entries(files["wiktionary"]):
+            _insert(db, apply_corrections(word, pos, entries, by_key.pop((word, pos), [])))
+        # Entries the source does not have.
+        for (word, pos), rows in by_key.items():
+            _insert(db, apply_corrections(word, pos, [], rows))
+        for noun in read_witty(files["witty"]).values():
+            data = {
+                "class": noun.noun_class,
+                "collective": list(noun.collective),
+                "feminine": noun.feminine,
+                "masculine": noun.masculine,
+                "genders": sorted(noun.genders),
+                "note": noun.note,
+            }
+            db.execute(
+                "INSERT INTO witty_nouns VALUES (?, ?)",
+                (noun.word, json.dumps(data, ensure_ascii=False)),
+            )
         db.execute("CREATE INDEX words_by_word ON words (word, pos)")
         db.execute("CREATE INDEX forms_by_form ON forms (form)")
         db.commit()
@@ -120,10 +193,9 @@ class WordForms:
     """Read access to the word forms of one language."""
 
     def __init__(self, lang: str, directory: Path = DATA_DIR):
-        source = directory / f"{lang}.tsv.gz"
         path = directory / f"{lang}.sqlite"
-        if not _is_current(path, source):
-            build(lang, source, path)
+        if not _is_current(path, inputs(lang, directory)):
+            build(lang, directory, path)
         # One connection for the process's threads: read-only, and safe
         # with SQLite's default serialized threading mode.
         self._db = sqlite3.connect(
@@ -168,6 +240,26 @@ class WordForms:
             (form, form.lower(), pos),
         ).fetchall()
         return [(word, frozenset(tags.split("."))) for word, tags in rows]
+
+
+    def witty_noun(self, word: str) -> WittyNoun | None:
+        """Witty's own data on the noun ``word``, as written; ``None`` where
+        there is none."""
+        row = self._db.execute(
+            "SELECT data FROM witty_nouns WHERE word = ?", (word,)
+        ).fetchone()
+        if row is None:
+            return None
+        data = json.loads(row[0])
+        return WittyNoun(
+            word=word,
+            noun_class=data["class"],
+            collective=tuple(data["collective"]),
+            feminine=data["feminine"],
+            masculine=data["masculine"],
+            genders=frozenset(data["genders"]),
+            note=data["note"],
+        )
 
 
 _LOADED: dict[str, WordForms] = {}

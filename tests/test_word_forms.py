@@ -87,9 +87,9 @@ def test_the_cache_is_rebuilt_when_the_data_changes_with_an_older_time(tmp_path)
 
 
 def test_build_leaves_no_partial_file(tmp_path):
-    source = write(tmp_path, "child\tnoun\n")  # a broken row
+    write(tmp_path, "child\tnoun\n")  # a broken row
     with pytest.raises(ValueError):
-        build("xx", source, tmp_path / "xx.sqlite")
+        build("xx", tmp_path, tmp_path / "xx.sqlite")
     assert sorted(p.name for p in tmp_path.iterdir()) == ["xx.tsv.gz"]
 
 
@@ -98,3 +98,86 @@ def test_a_directory_with_uri_characters(tmp_path):
     directory.mkdir()
     write(directory)
     assert WordForms("xx", directory).entries("child", "noun")
+
+
+CORRECTION_HEADER = "source\tword\tpos\tfield\taction\tvalue\treport\treason\n"
+WITTY_HEADER = "word\tclass\tcollective\tfeminine\tmasculine\tgenders\tnote\n"
+NO_CHILDREN = "wiktionary\tchild\tnoun\tplural\tremove\tchildren\thttps://example.org/r\treason\n"
+
+
+def correct(directory, rows):
+    (directory / "corrections").mkdir(exist_ok=True)
+    path = directory / "corrections" / "xx.tsv"
+    path.write_text(CORRECTION_HEADER + rows, encoding="utf-8")
+    return path
+
+
+def witty(directory, rows):
+    (directory / "witty").mkdir(exist_ok=True)
+    path = directory / "witty" / "xx.tsv"
+    path.write_text(WITTY_HEADER + rows, encoding="utf-8")
+    return path
+
+
+def test_a_correction_changes_the_entry_and_its_forms(tmp_path):
+    write(tmp_path)
+    correct(tmp_path, NO_CHILDREN)
+    data = WordForms("xx", tmp_path)
+    [entry] = data.entries("child", "noun")
+    assert entry.forms == ()
+    assert data.lemmas_of("children", "noun") == []
+    # Other words are as in the source.
+    assert data.lemmas_of("led", "verb")
+
+
+def test_a_correction_adds_an_entry_the_source_lacks(tmp_path):
+    write(tmp_path)
+    correct(
+        tmp_path,
+        "wiktionary\tzzyzzx\tnoun\tplural\tset\tzzyzzxes\thttps://example.org/r\treason\n",
+    )
+    data = WordForms("xx", tmp_path)
+    assert data.entries("zzyzzx", "noun")[0].forms == (("zzyzzxes", frozenset({"plural"})),)
+    assert data.lemmas_of("zzyzzxes", "noun") == [("zzyzzx", frozenset({"plural"}))]
+
+
+def test_the_cache_is_rebuilt_when_only_a_correction_changes(tmp_path):
+    write(tmp_path)
+    WordForms("xx", tmp_path)
+    path = correct(tmp_path, NO_CHILDREN)
+    older = (tmp_path / "xx.sqlite").stat().st_mtime - 100
+    os.utime(path, (older, older))
+    assert WordForms("xx", tmp_path).entries("child", "noun")[0].forms == ()
+
+
+def test_a_language_without_hand_edited_files_builds_and_notices_one_added(tmp_path):
+    write(tmp_path)
+    assert WordForms("xx", tmp_path).witty_noun("child") is None
+    witty(tmp_path, "child\tperson\t\t\t\t\tnote\n")
+    noun = WordForms("xx", tmp_path).witty_noun("child")
+    assert noun.noun_class == "person"
+    assert noun.genders == frozenset()
+
+
+def test_a_witty_noun_is_kept_as_written(tmp_path):
+    write(tmp_path)
+    witty(tmp_path, "ingénieur\tperson\t\tingénieure\t\tfeminine;masculine\tnote, with: text\n")
+    noun = WordForms("xx", tmp_path).witty_noun("ingénieur")
+    assert (noun.feminine, noun.genders, noun.note) == (
+        "ingénieure",
+        frozenset({"feminine", "masculine"}),
+        "note, with: text",
+    )
+    assert WordForms("xx", tmp_path).witty_noun("Ingénieur") is None
+
+
+@pytest.mark.parametrize("bad", ["corrections", "witty"])
+def test_an_invalid_hand_edited_file_leaves_no_cache(tmp_path, bad):
+    write(tmp_path)
+    if bad == "corrections":
+        correct(tmp_path, NO_CHILDREN.replace("children", "chil;dren"))
+    else:
+        witty(tmp_path, "child\tpeople\t\t\t\t\tnote\n")
+    with pytest.raises(ValueError):
+        WordForms("xx", tmp_path)
+    assert not (tmp_path / "xx.sqlite").exists()
