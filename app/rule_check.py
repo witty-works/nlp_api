@@ -23,7 +23,11 @@ from app.model import Model
 from app.db import Db
 from app.nouns import Nouns
 from app.verbs import Verbs
-from app.adjectives import Adjectives
+from app.adjectives import (
+    Adjectives,
+    agree_french_adjective,
+    french_adjective_agreement,
+)
 from app.alternatives import Alternatives
 from app.settings import Settings
 from pluralizefr import pluralize
@@ -1484,6 +1488,19 @@ class RuleCheck:
                                 + gender_neutral_noun
                             )
                         )
+                elif (
+                    token.pos_ == "ADJ"
+                    and len(rule.words) == 1
+                    and len(alternative.words) == 1
+                ):
+                    # A one-word alternative for an adjective takes its gender
+                    # and number. A phrase keeps its words ("à mobilité
+                    # réduite"): its adjective need not be the one that agrees.
+                    gender, number = french_adjective_agreement(token)
+                    alternative = deepcopy(alternative)
+                    alternative.lemma = agree_french_adjective(
+                        alternative.lemma, gender == "Fem", number == "Plur"
+                    )
                 elif is_plural and not alternative.is_collective_noun:
                     # The article is not part of the finding ("Des
                     # participants"): the alternative brings the plural itself.

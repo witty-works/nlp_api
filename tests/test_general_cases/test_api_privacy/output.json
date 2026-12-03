@@ -6,12 +6,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "a growth-minded"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "an inspired"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "a resourceful"
                 }
             ],

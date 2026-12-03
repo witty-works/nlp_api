@@ -288,18 +288,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "leichteste"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "einfachste"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "müheloseste"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "wirkungsvollste"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "erfüllendste"
                 }
             ],

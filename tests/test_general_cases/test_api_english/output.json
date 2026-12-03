@@ -29,15 +29,19 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "logical"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "systematical"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "investigative"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "explorative"
                 }
             ],
@@ -69,9 +73,11 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "dedicated"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "committed"
                 }
             ],
