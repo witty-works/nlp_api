@@ -1,0 +1,7 @@
+source	word	pos	field	action	value	report	reason
+wiktionary	advice	noun	plural	remove	advices	pending https://github.com/witty-works/nlp_api/issues/1374	Uncountable in ordinary use; Wiktionary lists "advices" without a label
+wiktionary	cruel	adj	comparative	remove	crueler	pending https://github.com/witty-works/nlp_api/issues/1374	US spelling listed without a US label, unlike the verb on the same page
+wiktionary	cruel	adj	superlative	remove	cruelest	pending https://github.com/witty-works/nlp_api/issues/1374	US spelling listed without a US label, unlike the verb on the same page
+wiktionary	life	noun	marker	remove	usually-uncountable	pending https://github.com/witty-works/nlp_api/issues/1374	"lives" is the usual plural; the marker makes the noun look like "information"
+wiktionary	tranquil	adj	comparative	remove	tranquiler	pending https://github.com/witty-works/nlp_api/issues/1374	Only the US one-word form is listed, without "more tranquil" or "tranquiller"
+wiktionary	tranquil	adj	superlative	remove	tranquilest	pending https://github.com/witty-works/nlp_api/issues/1374	Only the US one-word form is listed, without "most tranquil" or "tranquillest"
