@@ -95,12 +95,13 @@ def test_adjective_comparison(lemma, comparative, superlative):
     )
 
 
-def test_an_adjective_without_comparison_is_absolute():
+def test_an_adjective_wiktionary_does_not_compare_has_no_comparison():
+    # The rule data's table decides which adjectives are absolute.
     forms = declension("absolut", ADJ)
     assert (forms["comparative"], forms["superlative"], forms["is_absolute"]) == (
-        "absolut",
-        "absolut",
-        True,
+        None,
+        None,
+        False,
     )
 
 
@@ -170,3 +171,12 @@ def test_a_suffix_is_not_taken_for_a_noun(word):
     with TestClient(app):
         forms = asyncio.run(app.state.context.nouns.german_noun_lookup(word))
     assert forms is None or forms["gender_1"] == "feminine"
+
+
+def test_an_adjective_without_comparison_in_wiktionary_still_declines():
+    # Wiktionary lists no comparison for most adjectives ("vereinbar"); that
+    # does not make them take no ending ("eine vereinbare Lösung").
+    forms = declension("vereinbar", ADJ)
+    assert forms["is_absolute"] is False
+    assert forms["comparative"] is None
+
