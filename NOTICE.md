@@ -33,6 +33,10 @@ The [german-nouns](https://github.com/gambolputty/german-nouns) package supplies
 
 [training_data/word_forms/en.tsv.gz](training_data/word_forms/en.tsv.gz) holds the forms of English nouns, verbs and adjectives (plurals, verb forms, comparatives) and whether a noun is countable. The API uses them for words missing from the rule data's tables. The data comes from [Wiktionary](https://en.wiktionary.org/), by its contributors, as extracted by [kaikki.org](https://kaikki.org/dictionary/) with wiktextract. It is under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and the GFDL, as Wiktionary. Witty Works selected it and changed its format with [bin/build_word_forms.py](bin/build_word_forms.py): it keeps single words, the entry with the most senses of each (all of them where several have as many), and their forms except those Wiktionary tags as rare, archaic, dialectal or otherwise not standard. The file's header names the extract and its hash; [training_data/word_forms/README.md](training_data/word_forms/README.md) says how to rebuild it.
 
+## German word forms from German Wiktionary (CC BY-SA 4.0)
+
+[training_data/word_forms/de.tsv.gz](training_data/word_forms/de.tsv.gz) holds the forms of German nouns, verbs and adjectives and a noun's genders. The API uses them for words missing from the rule data's German tables. The data comes from [German Wiktionary](https://de.wiktionary.org/), by its contributors, as extracted by [kaikki.org](https://kaikki.org/dewiktionary/) with wiktextract. It is under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and the GFDL, as Wiktionary. Witty Works selected it and changed its format with [bin/build_word_forms.py](bin/build_word_forms.py): it keeps single words and the forms the API uses, with the pronoun cut off a verb's forms, and leaves out forms Wiktionary tags as rare, archaic, dialectal or otherwise not standard. The file's header names the extract and its hash.
+
 ## Distribution
 
 The Docker image includes this file and [LICENSE](LICENSE) under `/code`.

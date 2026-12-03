@@ -172,7 +172,7 @@ USER appuser
 # built here, it is not rebuilt in each container. Built as appuser, which
 # reads it, so that it is readable by its owner only and not copied into a
 # second layer by a chown. A container run as another user cannot read it.
-RUN cd /code && /opt/venv/bin/python -m app.word_forms en
+RUN cd /code && /opt/venv/bin/python -m app.word_forms en de
 
 # Baked in rather than read from .git so /version reports the revision the
 # image actually contains, not whatever the build context happened to be.
