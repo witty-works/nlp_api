@@ -73,3 +73,15 @@ def test_a_short_part_must_name_a_person(nouns):
     # persons ("Stadtrat", "Rätin").
     assert nouns.parse_compound("Podcastsin") == []
     assert nouns.parse_compound("Zzyzzxrat")[-1] == "Rat"
+
+
+def test_a_word_of_many_overlapping_nouns_splits_quickly(nouns):
+    # Every "hausfrau" also ends in "frau": without remembering what it has
+    # split, the splitter tried each combination, and one made-up word in a
+    # request held the worker for hours.
+    import time
+
+    for word in ("Xq" + "hausfrau" * 7, "Xq" + "hausfrau" * 20):
+        start = time.perf_counter()
+        nouns.parse_compound(word)
+        assert time.perf_counter() - start < 1, word
