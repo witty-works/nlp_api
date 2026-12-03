@@ -210,3 +210,22 @@ def test_german_superlative_without_am(tmp_path):
     )
     [entry] = collect(german(tmp_path, schnell), "de")[("schnell", "adj")]
     assert entry["forms"] == [("schneller", ("comparative",)), ("schnellsten", ("superlative",))]
+
+
+def test_german_nouns_keep_every_entry_most_senses_first(tmp_path):
+    # "der Kunde" (customer) and "die Kunde" (news): the person must stay.
+    news = dict(forms("Kunde", "noun", [("Kunden", ["nominative", "plural"])]), tags=["feminine"])
+    news["senses"] = [{"glosses": ["x"]}, {"glosses": ["y"]}]
+    customer = dict(
+        forms("Kunde", "noun", [("Kundin", ["feminine"]), ("Kunden", ["nominative", "plural"])]),
+        tags=["masculine"],
+    )
+    entries = collect(german(tmp_path, customer, news), "de")[("Kunde", "noun")]
+    assert [entry["markers"] for entry in entries] == [{"feminine"}, {"masculine"}]
+
+
+def test_a_german_adjective_without_comparison_is_kept(tmp_path):
+    # "absolut" is not compared; the API needs to know it is an adjective.
+    absolut = forms("absolut", "adj", [("absolut", ["positive"])])
+    [entry] = collect(german(tmp_path, absolut), "de")[("absolut", "adj")]
+    assert entry["forms"] == []
