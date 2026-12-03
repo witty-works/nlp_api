@@ -12,7 +12,7 @@ from app.models import (
 )
 from app.helper import is_addon_enabled, is_gender_star_ending, upperfirst
 from app.categories import get_category_name
-from app.french_forms import declension as french_declension
+from app.french_forms import person_declension as french_declension
 from app.german_forms import declension as german_declension
 from app.query_definitions import (
     declensions_config,
@@ -577,8 +577,9 @@ class Db:
             # (training_data/word_forms/de.tsv.gz), in the table's columns.
             forms = german_declension(text, word_type)
         if forms is None and lang == LangType.FR:
-            # A noun the table lacks takes its forms from French Wiktionary
-            # (training_data/word_forms/fr.tsv.gz), in the table's columns.
+            # A person noun the table lacks takes its forms from French
+            # Wiktionary (training_data/word_forms/fr.tsv.gz), in the
+            # table's columns.
             forms = french_declension(text)
         if token is not None:
             token._.forms = forms

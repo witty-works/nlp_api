@@ -14,11 +14,21 @@ one with none is not known to be invariable, and its feminine or plural is
 ``None``, left to the API's ending rules.
 """
 
+import unicodedata
+
 from app.models import BasicWordType, LangType
 from app.query_definitions import declensions_config
 from app.word_forms import Entry, word_forms
 
 GENDERS = ("masculine", "feminine")
+# Words Wiktionary also lists as nouns ("le non", "le être") that are never
+# the noun of an alternative: negations, conjunctions, prepositions,
+# pronouns and auxiliaries.
+FRENCH_FUNCTION_WORDS = {
+    "non", "ne", "pas", "et", "ou", "ni", "mais", "en", "de", "par", "pour",
+    "sur", "sans", "avec", "dans", "à", "y", "se", "je", "tu", "il", "elle",
+    "on", "nous", "vous", "ils", "elles", "être", "avoir",
+}
 # Adverbs before an adjective, which do not change ("très pratiquantes").
 FRENCH_ADVERBS = {"assez", "bien", "fort", "moins", "peu", "plus", "si", "très", "trop"}
 COUNTERPARTS = (frozenset({"feminine"}), frozenset({"masculine"}))
@@ -34,16 +44,22 @@ def _is_person(entry: Entry) -> bool:
     return any(own in COUNTERPARTS for _, own in entry.forms)
 
 
+def _same_case(text: str, entries: tuple[Entry, ...]) -> tuple[Entry, ...]:
+    """The entries whose first letter has the case of ``text``'s: the
+    lookup also finds "Européenne" for "européenne"."""
+    return tuple(entry for entry in entries if entry.word[:1].isupper() == text[:1].isupper())
+
+
 def _nouns(text: str) -> tuple[Entry, ...]:
     data = word_forms("fr")
-    entries = data.entries(text, "noun")
+    entries = _same_case(text, data.entries(text, "noun"))
     if entries:
         return entries
     # A plural given instead of the noun ("chefs"). A counterpart ("cheffe"
     # of "chef") is a noun of its own, not a form.
     for lemma, tags in data.lemmas_of(text, "noun"):
-        if "plural" in tags and tags not in COUNTERPARTS:
-            entries = data.entries(lemma, "noun")
+        if "plural" in tags:
+            entries = _same_case(text, data.entries(lemma, "noun"))
             if entries:
                 return entries
     return ()
@@ -85,6 +101,18 @@ def declension(text: str) -> dict | None:
     return {column: forms.get(column) for column in columns}
 
 
+def person_declension(text: str) -> dict | None:
+    """``declension(text)`` where the noun names a person: it has a feminine
+    or masculine counterpart, or is marked for both genders ("libraire").
+    The API looks French nouns up for gendered alternatives; a noun that
+    names no person ("la démarche", "le sérieux") would give them a row
+    without a feminine."""
+    forms = declension(text)
+    if forms is None or not (forms["gender_2"] or forms["female_form"] or forms["male_form"]):
+        return None
+    return forms
+
+
 def is_noun(text: str) -> bool:
     """Whether French Wiktionary has ``text`` as a noun or a noun's plural."""
     return bool(_nouns(text))
@@ -114,10 +142,23 @@ def _adjective(text: str) -> tuple[Entry, str] | None:
 
 
 def _spelled_like(text: str, forms: list[str]) -> str | None:
-    """Of the ``forms`` listed for ``text``, the one spelled like it, else
-    the first. Wiktionary lists the reformed spelling of 1990 first for some
-    words ("sure" before "sûre" for "sûr")."""
-    return next((form for form in forms if form.startswith(text)), forms[0] if forms else None)
+    """The first of the ``forms`` listed for ``text``; of two spellings of
+    it that differ in accents only, the one spelled like ``text``.
+    Wiktionary lists the reformed spelling of 1990 first for some words
+    ("sure" before "sûre" for "sûr"), but "amatrice" before "amateure"."""
+    if not forms:
+        return None
+    first = _without_accents(forms[0])
+    return next(
+        (form for form in forms if form.startswith(text) and _without_accents(form) == first),
+        forms[0],
+    )
+
+
+def _without_accents(text: str) -> str:
+    return "".join(
+        char for char in unicodedata.normalize("NFD", text) if not unicodedata.combining(char)
+    )
 
 
 def feminine(adjective: str) -> str | None:

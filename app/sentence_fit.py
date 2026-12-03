@@ -17,7 +17,7 @@ from app.agreement.english import indefinite_article
 from spacy.tokens import Doc, Token
 
 from app.agreement.german import case_of, noun_takes_case
-from app.french_forms import FRENCH_ADVERBS, is_adjective, is_noun
+from app.french_forms import FRENCH_ADVERBS, FRENCH_FUNCTION_WORDS, is_adjective, is_noun
 from app.models import Alternative, BasicWordType, LangType, PluralizationType
 
 
@@ -1117,7 +1117,8 @@ def french_head(words: list[str]) -> str:
     puts most adjectives after the noun ("communauté religieuse", "personne
     très âgée"), and Wiktionary also lists many as nouns ("la religieuse").
     The word before must be a noun only: not a determiner ("la", also a
-    note) or an adjective ("les nouvelles responsables")."""
+    note), a function word ("non", "et") or an adjective ("les nouvelles
+    responsables")."""
     index = len(words) - 1
     while index > 0 and is_adjective(words[index]):
         before = index - 1
@@ -1126,6 +1127,7 @@ def french_head(words: list[str]) -> str:
         candidate = words[before]
         if (
             candidate.lower() in DETERMINER_FIRST_WORDS[LangType.FR]
+            or candidate.lower() in FRENCH_FUNCTION_WORDS
             or is_adjective(candidate)
             or not is_noun(candidate)
         ):
