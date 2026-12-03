@@ -49,9 +49,9 @@ def agrees_with_the_noun(token: Token, agreeing: set[int]) -> bool:
         and token.dep_ in ("amod", "acl")
         and (
             (token.morph.get("VerbForm") == ["Part"] and token.morph.get("Tense") == ["Past"])
-            # An adjective the tagger reads as a verb ("présente", "elle
-            # présente").
-            or is_adjective(token.text)
+            # An adjective the tagger reads as a finite verb ("présente",
+            # "elle présente"); not a present participle ("vivant").
+            or (token.morph.get("VerbForm") == ["Fin"] and is_adjective(token.text))
         )
     )
 

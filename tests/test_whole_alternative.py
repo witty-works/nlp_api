@@ -259,6 +259,8 @@ def test_a_plural_without_its_article_and_a_complement_stays_as_it_was(
         ("personne seule", "seules", True),
         # The tagger reads "présente" as the verb ("elle présente").
         ("personne présente", "présentes", True),
+        # A present participle does not agree ("personnes vivant").
+        ("personne souffrant", "souffrant", False),
         # Half in the plural would be wrong: the tail stays as it is.
         ("personne âgée et malade", "âgée et malade", False),
         ("service clientèle", "clientèle", False),

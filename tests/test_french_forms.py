@@ -220,6 +220,10 @@ def test_the_form_spelled_like_the_word_wins(function, text, expected):
         # that Wiktionary also lists as a noun.
         ("la responsable", "responsable"),
         ("les nouvelles responsables", "responsables"),
+        # Nor a function word Wiktionary also lists as a noun ("le non").
+        ("personne non blanche", "blanche"),
+        ("démarches longues et compliquées", "compliquées"),
+        ("être curieux", "curieux"),
         # Without a noun before it, the adjective stays the head.
         ("C'est absurde", "absurde"),
         ("équipe", "équipe"),
@@ -229,3 +233,34 @@ def test_the_head_of_a_french_alternative(alternative, head):
     from app.sentence_fit import head_word
 
     assert head_word(LangType.FR, alternative.split(" ")) == head
+
+
+@pytest.mark.parametrize(
+    ("word", "expected"),
+    [
+        ("pâtissier", "pâtissière"),
+        # Marked for both genders: a person, without a counterpart.
+        ("libraire", None),
+    ],
+)
+def test_a_person_noun_the_table_lacks_gets_a_row(word, expected):
+    assert fetch(word)["female_form"] == expected
+
+
+@pytest.mark.parametrize("word", ["démarche", "sérieux", "ouvert", "chasse"])
+def test_a_noun_the_table_lacks_that_names_no_person_gets_no_row(word):
+    # "le sérieux" would make "sérieux~sérieuse" lose its feminine, and
+    # "démarches longues" become "La démarche longues".
+    assert fetch(word) is None
+
+
+def test_a_noun_is_found_in_its_own_case():
+    # "européenne" is an adjective; "Européenne" is the person.
+    forms = declension("européenne")
+    assert forms is None or forms["base_form"][0].islower()
+
+
+def test_the_first_feminine_listed_wins_for_adjectives():
+    # "amatrice" before "amateure"; only a spelling variant ("sure") gives
+    # way to the form spelled like the word.
+    assert feminine("amateur") == "amatrice"
