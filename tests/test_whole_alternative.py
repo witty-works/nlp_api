@@ -3,6 +3,8 @@ word (#1343): a German collective noun takes the case of the noun it
 replaces, and a French plural carries over to the words that agree with the
 noun."""
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -254,6 +256,9 @@ def test_a_plural_without_its_article_and_a_complement_stays_as_it_was(
         ("personne chargée de la surveillance", "chargées de la surveillance", False),
         # A word that never takes a plural ending.
         ("individu lambda", "lambda", True),
+        ("personne seule", "seules", True),
+        # The tagger reads "présente" as the verb ("elle présente").
+        ("personne présente", "présentes", True),
         # Half in the plural would be wrong: the tail stays as it is.
         ("personne âgée et malade", "âgée et malade", False),
         ("service clientèle", "clientèle", False),
@@ -268,3 +273,13 @@ def test_the_french_plural_tail(alternative, plural, agrees):
         tokens = model.fetch_tokens(LangType.FR, alternative)
     noun = alternative.split(" ")[0]
     assert french_plural_tail(tokens, len(noun)) == (plural, agrees)
+
+
+def test_the_feminine_plural_of_an_adjective_after_a_noun_of_both_genders(
+    set_redis,  # noqa: F811
+):
+    # The feminine of the lemma in the plural, not of the plural
+    # ("créatifses").
+    texts = json.dumps(results_for("Nous cherchons des stagiaires créatifs."), ensure_ascii=False)
+    assert "créatifs et créatives" in texts
+    assert "créatifse" not in texts
