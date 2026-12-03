@@ -149,7 +149,7 @@ def feminine_forms(word: str) -> list[str]:
 
 def is_compound_with(word: str, part: str, nouns) -> bool:
     """Whether `word` can be a compound ending in `part`, read off the
-    Wiktionary noun list (german_nouns): `Stammkunde` with `Kunde`,
+    German Wiktionary's nouns (app/german_compounds.py): `Stammkunde` with `Kunde`,
     `Bergbauingenieur` with `Ingenieur`, but not `Sekunde` with `Kunde` or
     `Krankenhäuser` with `User`.
 
@@ -158,7 +158,7 @@ def is_compound_with(word: str, part: str, nouns) -> bool:
     Lohnarbeit, Lohnarbeiter) or when the splitter's last part is the
     rule's word. Anything the list does not know is left to the rule, an
     invented compound (`Katzenhure`) above all."""
-    index = nouns.index
+    index = nouns
     if (
         word.lower() == part.lower()
         or not word.lower().endswith(part.lower())
@@ -176,6 +176,9 @@ def is_compound_with(word: str, part: str, nouns) -> bool:
         return True
     if not split:
         return True
+    # A word of its own, which only ends like the rule's ("Sekunde").
+    if len(split) == 1 and split[0].lower() == word.lower():
+        return False
 
     last, rule = split[-1].lower(), part.lower()
     if rule in last or (len(last) >= 3 and rule.startswith(last)):
