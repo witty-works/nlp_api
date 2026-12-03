@@ -100,11 +100,11 @@
                     "text": "Key Performance Indicator (KPI)"
                 },
                 {
-                    "sentence_fit": "fits",
+                    "sentence_fit": "rewrite",
                     "text": "Leistungskennzahl"
                 },
                 {
-                    "sentence_fit": "fits",
+                    "sentence_fit": "rewrite",
                     "text": "Kennzahl"
                 }
             ],
