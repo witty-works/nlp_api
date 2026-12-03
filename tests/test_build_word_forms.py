@@ -229,3 +229,15 @@ def test_a_german_adjective_without_comparison_is_kept(tmp_path):
     absolut = forms("absolut", "adj", [("absolut", ["positive"])])
     [entry] = collect(german(tmp_path, absolut), "de")[("absolut", "adj")]
     assert entry["forms"] == []
+
+
+def test_a_german_noun_form_in_another_case_is_left_out(tmp_path):
+    # German Wiktionary's table for "Stutz" yields "der" as a genitive
+    # plural: an article, not a form.
+    stutz = forms(
+        "Stutz",
+        "noun",
+        [("Stutz", ["nominative", "singular"]), ("der", ["genitive", "plural"])],
+    )
+    [entry] = collect(german(tmp_path, stutz), "de")[("Stutz", "noun")]
+    assert entry["forms"] == [("Stutz", ("nominative", "singular"))]

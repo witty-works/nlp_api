@@ -164,6 +164,10 @@ def is_german_form_of(word: str, pos: str, form: str) -> bool:
     the infinitive with "zu"."""
     if '"' in form or form.startswith("-") or not form:
         return False
+    # A noun's form starts with a capital as the noun does; a form that does
+    # not is a fragment of the table ("der" listed for "Stutz").
+    if pos == "noun" and form[0].isupper() != word[:1].isupper():
+        return False
     parts = form.split(" ")
     if len(parts) == 1:
         return True
