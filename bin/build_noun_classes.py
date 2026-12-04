@@ -17,20 +17,36 @@ the Open English WordNet synset with the same interlingual index (ILI).
     uv run python bin/build_noun_classes.py wolf omw-fr.xml \\
         --oewn english-wordnet-2025.xml.gz --source-url URL training_data/word_forms/wolf/fr.tsv.gz
 
+French noun classes from Wikidata lexemes come from its query service
+(see wikidata_classes); each answer is kept in the cache directory, so that
+a rerun after an error resumes:
+
+    uv run python bin/build_noun_classes.py wikidata training_data/word_forms/wikidata/fr.tsv.gz \\
+        --cache path/to/wikidata-batches
+
 Format, after the "#" header lines: word, part of speech ("noun"), and the
 number of senses per class ("person:2;thing:1", most senses first),
 separated by tabs, one line per word, sorted by word.
 
-The script reads only the files it is given; it runs without the API's code
-(python -I) and imports nothing from it.
+The WordNet builds read only the files they are given, and the Wikidata build
+sends only its fixed queries to the query service. The script runs without
+the API's code (python -I) and imports nothing from it.
 """
 
 import argparse
 import datetime
+import email.utils
 import gzip
 import hashlib
+import json
 import os
+import re
+import sys
 import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
@@ -167,6 +183,195 @@ def write_classes(out: Path, classes: dict[str, Counter], header: list[str]) -> 
         raise
 
 
+# Wikidata: a French noun lexeme's senses name the item they mean
+# ("item for this sense", P5137). An item is a person where it is a person
+# (Q215627) or an instance of an occupation (Q12737077), a group where it is
+# a group of humans (Q16334295): itself, a subclass of one, or an instance
+# of such a subclass. The service cannot follow subclass chains for
+# thousands of items in time, so the build fetches direct parents in
+# batches and follows the chains itself.
+ENDPOINT = "https://query.wikidata.org/sparql"
+USER_AGENT = "word-data-build/1.0"
+PERSON, GROUP, OCCUPATION = "Q215627", "Q16334295", "Q12737077"
+ENTITY = "http://www.wikidata.org/entity/"
+# How the query service writes "unknown value".
+UNKNOWN_VALUE = "http://www.wikidata.org/.well-known/genid/"
+LEXEME_QUERY = """SELECT ?lemma ?sense ?item WHERE {
+  ?lexeme dct:language wd:Q150; wikibase:lexicalCategory wd:Q1084;
+          wikibase:lemma ?lemma; ontolex:sense ?sense.
+  ?sense wdt:P5137 ?item.
+}"""
+PARENTS_QUERY = """SELECT ?x ?p ?kind WHERE {{
+  VALUES ?x {{ {items} }}
+  {{ ?x wdt:P279 ?p. BIND("sub" AS ?kind) }} UNION {{ ?x wdt:P31 ?p. BIND("inst" AS ?kind) }}
+}}"""
+MAX_WAIT = 120
+MAX_RETRIES = 5
+GATEWAY_WAIT = 30
+
+
+def _qid(value: str) -> str:
+    qid = value.removeprefix(ENTITY)
+    if not re.fullmatch(r"Q\d+", qid):
+        raise ValueError(f"not a Wikidata item: {value[:40]!r}")
+    return qid
+
+
+def _send(query: str):
+    request = urllib.request.Request(
+        ENDPOINT,
+        data=urllib.parse.urlencode({"query": query}).encode(),
+        headers={"Accept": "application/sparql-results+json", "User-Agent": USER_AGENT},
+    )
+    try:
+        return urllib.request.urlopen(request, timeout=90)
+    except urllib.error.HTTPError as error:
+        return error
+
+
+def _retry_after(value: str | None) -> float:
+    if not value:
+        return MAX_WAIT
+    if value.isdigit():
+        return min(int(value), MAX_WAIT)
+    try:
+        when = email.utils.parsedate_to_datetime(value)
+    except (TypeError, ValueError):
+        return MAX_WAIT
+    delay = (when - datetime.datetime.now(datetime.timezone.utc)).total_seconds()
+    return min(max(delay, 0), MAX_WAIT)
+
+
+def http_fetch(query: str, send=_send, sleep=time.sleep) -> dict:
+    """The JSON results of ``query``. A 429 waits as long as the service
+    asks (at most MAX_WAIT seconds), a gateway error GATEWAY_WAIT seconds,
+    at most MAX_RETRIES times; any other error, or an answer that is not
+    JSON results, raises."""
+    for _ in range(MAX_RETRIES + 1):
+        response = send(query)
+        status = getattr(response, "status", None) or response.getcode()
+        if status in (429, 502, 503, 504):
+            if _ == MAX_RETRIES:
+                break
+            # A gateway error is usually a passing overload: wait a while.
+            wait = _retry_after(response.headers.get("Retry-After")) if status == 429 else GATEWAY_WAIT
+            sleep(wait)
+            continue
+        content_type = response.headers.get("Content-Type", "")
+        if status != 200 or "json" not in content_type:
+            raise RuntimeError(f"Wikidata answered {status} {content_type}")
+        return json.loads(response.read())
+    raise RuntimeError(f"Wikidata still refuses after {MAX_RETRIES} retries")
+
+
+def cached(fetch, directory: Path):
+    """``fetch`` with each answer kept in ``directory``, so that a rerun
+    after a failure fetches only what is missing."""
+    directory.mkdir(parents=True, exist_ok=True)
+
+    def fetch_cached(query: str) -> dict:
+        path = directory / (hashlib.sha256(query.encode()).hexdigest() + ".json")
+        if path.exists():
+            return json.loads(path.read_text(encoding="utf-8"))
+        result = fetch(query)
+        path.write_text(json.dumps(result), encoding="utf-8")
+        return result
+
+    return fetch_cached
+
+
+def _bindings(result: dict) -> list[dict]:
+    return result["results"]["bindings"]
+
+
+def wikidata_classes(fetch, batch: int = 200) -> dict[str, Counter]:
+    """The number of senses per class (person, group, thing) of each
+    single-word French noun lexeme whose senses name an item."""
+    senses: dict[tuple[str, str], set[str]] = {}
+    for row in _bindings(fetch(LEXEME_QUERY)):
+        if "item" not in row or row["item"]["value"].startswith(UNKNOWN_VALUE):
+            continue
+        lemma = row["lemma"]["value"]
+        if usable(lemma):
+            senses.setdefault((lemma, row["sense"]["value"]), set()).add(_qid(row["item"]["value"]))
+    items = {item for found in senses.values() for item in found}
+    subclass_of: dict[str, set[str]] = {}
+    instance_of: dict[str, set[str]] = {}
+    seen: set[str] = set()
+    frontier = sorted(items)
+    while frontier:
+        seen.update(frontier)
+        found: set[str] = set()
+        for start in range(0, len(frontier), batch):
+            chunk = frontier[start : start + batch]
+            query = PARENTS_QUERY.format(items=" ".join(f"wd:{q}" for q in chunk))
+            for row in _bindings(fetch(query)):
+                if row["p"]["value"].startswith(UNKNOWN_VALUE):
+                    continue
+                child, parent = _qid(row["x"]["value"]), _qid(row["p"]["value"])
+                if row["kind"]["value"] == "sub":
+                    subclass_of.setdefault(child, set()).add(parent)
+                    found.add(parent)
+                elif child in items:
+                    instance_of.setdefault(child, set()).add(parent)
+                    found.add(parent)
+        frontier = sorted(found - seen)
+
+    reaches: dict[tuple[str, str], bool] = {}
+
+    def subclass(node: str, target: str) -> bool:
+        stack, visited = [node], set()
+        while stack:
+            current = stack.pop()
+            if current == target:
+                return True
+            if current in visited:
+                continue
+            visited.add(current)
+            stack.extend(subclass_of.get(current, ()))
+        return False
+
+    def is_a(item: str, target: str) -> bool:
+        key = (item, target)
+        if key not in reaches:
+            reaches[key] = subclass(item, target) or any(
+                subclass(kind, target) for kind in instance_of.get(item, ())
+            )
+        return reaches[key]
+
+    def item_class(item: str) -> str:
+        if is_a(item, PERSON) or any(subclass(kind, OCCUPATION) for kind in instance_of.get(item, ())):
+            return "person"
+        if is_a(item, GROUP):
+            return "group"
+        return "thing"
+
+    classes: dict[str, Counter] = {}
+    for (lemma, _), found_items in senses.items():
+        kinds = {item_class(item) for item in found_items}
+        sense_class = "person" if "person" in kinds else "group" if "group" in kinds else "thing"
+        classes.setdefault(lemma, Counter())[sense_class] += 1
+    return classes
+
+
+def build_wikidata(out: Path, fetch) -> dict[str, Counter]:
+    """Write the French noun classes from Wikidata to ``out``; nothing is
+    written if any query fails."""
+    classes = wikidata_classes(fetch)
+    queries = hashlib.sha256((LEXEME_QUERY + PARENTS_QUERY).encode()).hexdigest()
+    header = [
+        "# Classes of the single-word French noun lexemes in Wikidata: senses per class.",
+        "# Source: Wikidata (https://www.wikidata.org/), through its query service",
+        f"#   {ENDPOINT}, on {datetime.date.today().isoformat()}; queries in",
+        f"#   bin/build_noun_classes.py (sha256 {queries}).",
+        "# License: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/).",
+        "#   A sense is a person where the item it names is a person or an instance",
+        "#   of an occupation, a group where it is a group of humans, else a thing.",
+    ]
+    write_classes(out, classes, header)
+    return classes
+
+
 SOURCES = {
     "oewn": (
         "Open English WordNet",
@@ -184,6 +389,15 @@ SOURCES = {
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["wikidata"]:
+        parser = argparse.ArgumentParser()
+        parser.add_argument("source", choices=["wikidata"])
+        parser.add_argument("out", type=Path)
+        parser.add_argument("--cache", type=Path, required=True, help="directory keeping each answer, for a rerun")
+        args = parser.parse_args()
+        classes = build_wikidata(args.out, cached(http_fetch, args.cache))
+        print(f"{args.out}: {len(classes)} nouns")
+        return
     parser = argparse.ArgumentParser()
     parser.add_argument("source", choices=sorted(SOURCES))
     parser.add_argument("path", type=Path)
