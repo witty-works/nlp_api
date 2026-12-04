@@ -211,12 +211,12 @@ def write_classes(out: Path, classes: dict[str, Counter], header: list[str]) -> 
     out.parent.mkdir(parents=True, exist_ok=True)
     # Created as any new file is, readable as a committed file is.
     temporary = out.with_name(f".{out.name}.{os.getpid()}.tmp")
+    # Outside the try: a file left by another build is not this build's to
+    # remove.
+    file = open(temporary, "xb")
     try:
         # The file's own name and mtime=0 make it depend on its content only.
-        with (
-            open(temporary, "xb") as file,
-            gzip.GzipFile(out.name.removesuffix(".gz"), "wb", fileobj=file, mtime=0) as raw,
-        ):
+        with file, gzip.GzipFile(out.name.removesuffix(".gz"), "wb", fileobj=file, mtime=0) as raw:
             raw.write(("\n".join(header) + "\n").encode("utf-8"))
             for word in sorted(classes):
                 counts = sorted(classes[word].items(), key=lambda item: (-item[1], item[0]))
@@ -380,6 +380,7 @@ class _Hierarchy:
         return found
 
     def subclass(self, node: str, target: str) -> bool:
+        """Whether ``node`` is ``target`` or a subclass of it, at any depth."""
         stack, visited = [node], set()
         while stack:
             current = stack.pop()

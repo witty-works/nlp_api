@@ -369,3 +369,14 @@ def test_a_named_person_sense_is_left_out_by_ili(tmp_path):
     wolf = lmf(tmp_path, "wolf.xml", [("hugo", "n", ["s1"]), ("écrivain", "n", ["s2"])], [("s1", "i7", ""), ("s2", "i8", "")])
     lexfiles = ili_lexfiles(plus(tmp_path))
     assert wordnet_classes(wolf, lexfiles, named_ilis(plus(tmp_path))) == {"écrivain": Counter({"person": 1})}
+
+
+def test_a_leftover_temporary_file_is_not_removed_by_a_build_that_did_not_create_it(tmp_path):
+    import os
+
+    out = tmp_path / "en.tsv.gz"
+    leftover = out.with_name(f".{out.name}.{os.getpid()}.tmp")
+    leftover.write_text("another build")
+    with pytest.raises(FileExistsError):
+        write_classes(out, {"Arzt": Counter({"person": 1})}, ["# header"])
+    assert leftover.read_text() == "another build"
