@@ -48,6 +48,10 @@ def german():
         ("Wir suchen drei Mitarbeiter.", "Mitarbeiter", "none"),
         ("Das ist das Ergebnis eines Mitarbeiters.", "Mitarbeiters", "indefinite"),
         ("Alle Mitarbeiter kamen.", "Mitarbeiter", "definite"),
+        # A relative or other pronoun before the noun is no article.
+        ("Firmen, die Mitarbeiter suchen, haben es schwer.", "Mitarbeiter", "none"),
+        ("Das Unternehmen, das Mitarbeiter sucht, wächst.", "Mitarbeiter", "none"),
+        ("Das betrifft alle, Mitarbeiter wie Kunden.", "Mitarbeiter", "none"),
     ],
 )
 def test_article_type(german, sentence, noun, expected):
@@ -93,8 +97,10 @@ def test_nouns_from_adjectives_are_marked(word):
     assert is_adjectival(word)
 
 
-@pytest.mark.parametrize("word", ["Lehrer", "Dividende"])
+@pytest.mark.parametrize("word", ["Lehrer", "Dividende", "Beamtin", "Kriminalerin", "Weibchen"])
 def test_ordinary_nouns_are_not_marked(word):
+    # Not the "-in" feminine of a noun made from an adjective ("Beamter"),
+    # nor a noun listed as the counterpart of another ("Weibchen" of "Taube").
     from app.german_forms import is_adjectival
 
     assert not is_adjectival(word)
