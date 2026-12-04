@@ -27,7 +27,8 @@ def test_a_person_noun_is_preferred_to_its_homonym():
     assert forms["sg_gen"] == "Kunden"
     assert forms["female_form"] == "Kundin"
     assert forms["male_form"] is None
-    assert forms["collective_noun"] is None
+    # From Witty's file (witty/de.tsv), not from Wiktionary.
+    assert forms["collective_noun"] == "Kundschaft"
 
 
 def test_a_form_leads_to_its_noun():

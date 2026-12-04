@@ -110,6 +110,9 @@ def declension(text: str) -> dict | None:
     plurals = _forms(entry, "plural")
     if "invariable" in entry.markers and not plurals:
         plurals = [entry.word]
+    witty = word_forms("fr").witty_noun(entry.word)
+    collectives = [*(witty.collective if witty else ())][:2]
+    collectives += [None] * (2 - len(collectives))
     # A pair of nouns may be two words ("neveu", "nièce"); unlike an
     # adjective's feminine, a noun's counterpart is taken as listed.
     females = [form for form, own in entry.forms if own == COUNTERPARTS[0]]
@@ -119,9 +122,9 @@ def declension(text: str) -> dict | None:
         "gender_2": genders[1] if len(genders) > 1 else None,
         "base_form": entry.word,
         "plural": plurals[0] if plurals else None,
-        # Witty's own data (witty/fr.tsv) fills these in the person/group PR.
-        "collective_noun": None,
-        "collective_noun_2": None,
+        # Witty's own data (witty/fr.tsv).
+        "collective_noun": collectives[0],
+        "collective_noun_2": collectives[1],
         "female_form": females[0] if females and genders[:1] == ["masculine"] else None,
         "male_form": males[0] if males and genders == ["feminine"] else None,
     }
