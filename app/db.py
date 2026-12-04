@@ -12,7 +12,6 @@ from app.models import (
 )
 from app.helper import is_addon_enabled, is_gender_star_ending, upperfirst
 from app.categories import get_category_name
-from app.german_forms import adjectival_gender, is_adjectival
 from app.german_forms import declension as german_declension
 from app.query_definitions import (
     declensions_config,
@@ -576,12 +575,6 @@ class Db:
             # A word the table lacks takes its forms from German Wiktionary
             # (training_data/word_forms/de.tsv.gz), in the table's columns.
             forms = german_declension(text, word_type)
-        if forms is not None and lang == LangType.DE and word_type == BasicWordType.NOUN:
-            # A noun made from an adjective takes the ending for the
-            # article before it (app/german_adjectival.py, #1380).
-            base_form = forms.get("base_form") or text
-            forms["adjectival"] = is_adjectival(base_form)
-            forms["adjectival_gender"] = adjectival_gender(base_form) or forms.get("gender_1")
         if token is not None:
             token._.forms = forms
 

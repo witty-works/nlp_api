@@ -1,0 +1,118 @@
+{
+    "bulk_actions": [
+        "gender_format"
+    ],
+    "gender_separator": "*in",
+    "language": "de",
+    "limit_reached": false,
+    "results": [
+        {
+            "alternatives": [
+                {
+                    "sentence_fit": "rewrite",
+                    "text": "Leitungsperson"
+                },
+                {
+                    "sentence_fit": "rewrite",
+                    "text": "Führungsperson"
+                },
+                {
+                    "female_form": "Vorgesetzte",
+                    "gender_role": "inclusive_gender",
+                    "male_form": "Vorgesetzter",
+                    "sentence_fit": "rewrite",
+                    "text": "Vorgesetzte*r"
+                },
+                {
+                    "female_form": "Vorgesetzte",
+                    "gender_role": "binary_gender",
+                    "male_form": "Vorgesetzter",
+                    "sentence_fit": "rewrite",
+                    "text": "Vorgesetzte/Vorgesetzter"
+                },
+                {
+                    "sentence_fit": "rewrite",
+                    "text": "Leitung"
+                }
+            ],
+            "category": "gender-orientation",
+            "context": "Der Vorgesetzte und die Angestellte kamen. Ich sprach mit dem Vorgesetzten.",
+            "end": 15,
+            "explanation": {
+                "content": "advanced",
+                "icon": "😟",
+                "image_url": {
+                    "alt": "Illustration einer vielfältigen Gruppe mit 5 Personen unterschiedlichen Alters, Körperbaus und ethnischer Herkunft",
+                    "height": 525,
+                    "src": "https://www.witty.works/assets/media/diversity-and-inclusion.png",
+                    "width": 900
+                },
+                "long_text": "Um alle Geschlechteridentitäten in Führungsrollen zu unterstützen, vermeide männliche Stereotypen und starre Hierarchien, wenn du über Führung sprichst",
+                "text": "Bedient altmodisches Konzept von Führung",
+                "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/führungsbild?reducedView=true"
+            },
+            "gravity": 2.0,
+            "label": "Geschlecht + Orientierung: Führungsbild",
+            "proficiency_level": "unconscious_bias",
+            "start": 4,
+            "subcategory": "leadership",
+            "text": "Vorgesetzte",
+            "text_id": "Vorgesetzter"
+        },
+        {
+            "alternatives": [
+                {
+                    "sentence_fit": "fits",
+                    "text": "der Leitungsperson"
+                },
+                {
+                    "sentence_fit": "fits",
+                    "text": "der Führungsperson"
+                },
+                {
+                    "female_form": "der Vorgesetzten",
+                    "gender_role": "inclusive_gender",
+                    "male_form": "dem Vorgesetzten",
+                    "sentence_fit": "fits",
+                    "text": "der*dem Vorgesetzten"
+                },
+                {
+                    "female_form": "der Vorgesetzten",
+                    "gender_role": "binary_gender",
+                    "male_form": "dem Vorgesetzten",
+                    "sentence_fit": "fits",
+                    "text": "der/dem Vorgesetzten"
+                },
+                {
+                    "sentence_fit": "fits",
+                    "text": "der Leitung"
+                }
+            ],
+            "bulk": "gender_format",
+            "bulk_alternative": 2,
+            "category": "gender-orientation",
+            "context": "Der Vorgesetzte und die Angestellte kamen. Ich sprach mit dem Vorgesetzten.",
+            "end": 74,
+            "explanation": {
+                "content": "advanced",
+                "icon": "😟",
+                "image_url": {
+                    "alt": "Illustration einer vielfältigen Gruppe mit 5 Personen unterschiedlichen Alters, Körperbaus und ethnischer Herkunft",
+                    "height": 525,
+                    "src": "https://www.witty.works/assets/media/diversity-and-inclusion.png",
+                    "width": 900
+                },
+                "long_text": "Um alle Geschlechteridentitäten in Führungsrollen zu unterstützen, vermeide männliche Stereotypen und starre Hierarchien, wenn du über Führung sprichst",
+                "text": "Bedient altmodisches Konzept von Führung",
+                "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/führungsbild?reducedView=true"
+            },
+            "gravity": 2.0,
+            "label": "Geschlecht + Orientierung: Führungsbild",
+            "proficiency_level": "unconscious_bias",
+            "start": 58,
+            "subcategory": "leadership",
+            "text": "dem Vorgesetzten",
+            "text_id": "Vorgesetzter"
+        }
+    ]
+}

@@ -18,6 +18,7 @@ from app.categories import is_sub_category_enabled, make_category_advanced
 
 from spacy.tokens import Token, Doc
 from logging import Logger
+from app.german_adjectival import noun_form
 from app.german_compounds import GermanNouns
 from app.german_forms import is_participle_noun
 from pluralizefr import pluralize
@@ -525,7 +526,11 @@ class Nouns:
         return "plural"
 
     async def align_form_noun_german(
-        self, target_form: str, target_token: Token, prefix: str | None = None
+        self,
+        target_form: str,
+        target_token: Token,
+        prefix: str | None = None,
+        article: str = "none",
     ) -> str:
         # TODO determine correct form
         if target_token.text.islower() or await self.model.check_word_type(
@@ -537,7 +542,9 @@ class Nouns:
             target_token.text, target_token, prefix
         )
 
-        text = get_target_declension_form(target_result, target_form)
+        # A noun made from an adjective takes the ending for the article
+        # before it (#1380).
+        text = noun_form(target_result, target_form, article)
         if text is None:
             if self.settings.log_missing_declension and check_word_case(
                 target_token.text, True
@@ -582,11 +589,14 @@ class Nouns:
         target_form: str,
         target_token: Token,
         prefix: str | None = None,
+        article: str = "none",
     ) -> str:
         if target_form == "no_change" or target_form is None or lang == LangType.FR:
             return target_token.text
 
         if lang == LangType.DE:
-            return await self.align_form_noun_german(target_form, target_token, prefix)
+            return await self.align_form_noun_german(
+                target_form, target_token, prefix, article
+            )
 
         return await self.align_form_noun_english(target_form, target_token)
