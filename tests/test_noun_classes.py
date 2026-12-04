@@ -176,3 +176,51 @@ def test_a_class_row_needs_a_class_source(tmp_path):
     )
     with pytest.raises(ValueError, match="class"):
         read_corrections(path)
+
+
+# The person check's lists (app/db.py): the rule tables' ner first, the
+# merged classes for nouns the tables lack.
+
+_DB = {}
+
+
+def loaded_db():
+    if not _DB:
+        from fastapi.testclient import TestClient
+
+        from app.main import app
+
+        with TestClient(app):
+            _DB["db"] = app.state.context.db
+    return _DB["db"]
+
+
+def test_a_person_noun_the_table_lacks_is_a_person_word():
+    assert "glassblower" in loaded_db().person_words["en"]
+
+
+def test_an_abstract_noun_the_table_lacks_is_a_misc_word():
+    assert "serendipity" in loaded_db().misc_words["en"]
+
+
+def test_a_table_value_wins():
+    # The table has "staff" as a group; OEWN ties abstract, group and thing.
+    db = loaded_db()
+    assert "staff" in db.person_words["en"] and "staff" not in db.misc_words["en"]
+
+
+def test_a_table_row_of_another_class_keeps_the_word_out_of_both_lists():
+    # "check" is a thing in the table, abstract in OEWN.
+    db = loaded_db()
+    assert "check" not in db.person_words["en"] and "check" not in db.misc_words["en"]
+
+
+def test_the_inklusivum_check_reads_an_added_person_noun():
+    # Both readers of person_words (check_person_noun and the Inklusivum
+    # check, app/rule_check.py) look German nouns up lower-cased.
+    assert "abenteurer" in loaded_db().person_words["de"]
+
+
+def test_the_lists_are_sets():
+    db = loaded_db()
+    assert isinstance(db.person_words["en"], set) and isinstance(db.misc_words["fr"], set)
