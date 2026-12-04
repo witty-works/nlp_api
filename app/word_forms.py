@@ -162,6 +162,45 @@ def _insert(db: sqlite3.Connection, entries: list[Entry], removed: list[Entry] =
             )
 
 
+def _insert_entries(db: sqlite3.Connection, wiktionary: Path, corrections: list) -> dict[str, Counter]:
+    """Insert Wiktionary's entries with ``corrections`` applied, and the
+    entries only corrections add; Wiktionary's person marker (French) per
+    noun, as a class source."""
+    by_key: dict[tuple[str, str], list] = {}
+    for correction in corrections:
+        by_key.setdefault((correction.word, correction.pos), []).append(correction)
+    persons: dict[str, Counter] = {}
+
+    def insert(entries: list[Entry], removed: list[Entry] = ()) -> None:
+        _insert(db, entries, removed)
+        for entry in entries:
+            if entry.pos == "noun" and "person" in entry.markers:
+                persons[entry.word] = Counter({"person": 1})
+
+    for word, pos, entries in _source_entries(wiktionary):
+        insert(apply_corrections(word, pos, entries, by_key.pop((word, pos), [])), entries)
+    # Entries the source does not have.
+    for (word, pos), rows in by_key.items():
+        insert(apply_corrections(word, pos, [], rows))
+    return persons
+
+
+def _insert_witty(db: sqlite3.Connection, witty: dict) -> None:
+    for noun in witty.values():
+        data = {
+            "class": noun.noun_class,
+            "collective": list(noun.collective),
+            "feminine": noun.feminine,
+            "masculine": noun.masculine,
+            "genders": sorted(noun.genders),
+            "note": noun.note,
+        }
+        db.execute(
+            "INSERT INTO witty_nouns VALUES (?, ?)",
+            (noun.word, json.dumps(data, ensure_ascii=False)),
+        )
+
+
 def build(lang: str, directory: Path = DATA_DIR, target: Path | None = None) -> Path:
     """Build the SQLite file of ``lang`` from its files (``inputs``),
     atomically: Wiktionary's entries with the corrections applied, and
@@ -185,24 +224,7 @@ def build(lang: str, directory: Path = DATA_DIR, target: Path | None = None) -> 
         corrections = read_corrections(files["corrections"])
         # Class corrections change a class source, never Wiktionary's entries.
         class_corrections = [c for c in corrections if c.is_class]
-        by_key: dict[tuple[str, str], list] = {}
-        for correction in corrections:
-            if not correction.is_class:
-                by_key.setdefault((correction.word, correction.pos), []).append(correction)
-        # Wiktionary's person marker (French), after its corrections.
-        persons: dict[str, Counter] = {}
-
-        def insert(entries: list[Entry], removed: list[Entry] = ()) -> None:
-            _insert(db, entries, removed)
-            for entry in entries:
-                if entry.pos == "noun" and "person" in entry.markers:
-                    persons[entry.word] = Counter({"person": 1})
-
-        for word, pos, entries in _source_entries(files["wiktionary"]):
-            insert(apply_corrections(word, pos, entries, by_key.pop((word, pos), [])), entries)
-        # Entries the source does not have.
-        for (word, pos), rows in by_key.items():
-            insert(apply_corrections(word, pos, [], rows))
+        persons = _insert_entries(db, files["wiktionary"], [c for c in corrections if not c.is_class])
         witty = read_witty(files["witty"])
         sources = {"wiktionary": persons}
         sources.update(
@@ -218,19 +240,7 @@ def build(lang: str, directory: Path = DATA_DIR, target: Path | None = None) -> 
             "INSERT INTO noun_classes VALUES (?, ?, ?)",
             [(word, name, source) for word, (name, source) in sorted(classes.items())],
         )
-        for noun in witty.values():
-            data = {
-                "class": noun.noun_class,
-                "collective": list(noun.collective),
-                "feminine": noun.feminine,
-                "masculine": noun.masculine,
-                "genders": sorted(noun.genders),
-                "note": noun.note,
-            }
-            db.execute(
-                "INSERT INTO witty_nouns VALUES (?, ?)",
-                (noun.word, json.dumps(data, ensure_ascii=False)),
-            )
+        _insert_witty(db, witty)
         db.execute("CREATE INDEX words_by_word ON words (word, pos)")
         db.execute("CREATE INDEX forms_by_form ON forms (form)")
         db.execute("CREATE INDEX noun_keys_by_key ON noun_keys (key)")
