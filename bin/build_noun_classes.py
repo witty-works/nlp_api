@@ -8,14 +8,18 @@ this script only runs to update it.
 The WordNets name a sense's lexicographer file ("noun.person"), which gives
 its class (LEXFILE_CLASS). Open English WordNet sets it on every synset;
 OdeNet on about half; WOLF on none. A synset without one takes the file of
-the Open English WordNet synset with the same interlingual index (ILI).
+the Open English WordNet synset with the same interlingual index (ILI). A
+synset of a person or place known by name (an instance in Open English
+WordNet's plus edition) counts nothing.
 
     uv run python bin/build_noun_classes.py oewn english-wordnet-2025.xml.gz \\
         --source-url URL training_data/word_forms/oewn/en.tsv.gz
     uv run python bin/build_noun_classes.py odenet deWordNet.xml \\
-        --oewn english-wordnet-2025.xml.gz --source-url URL training_data/word_forms/odenet/de.tsv.gz
+        --oewn english-wordnet-2025.xml.gz \\
+        --oewn-plus english-wordnet-2025-plus.xml.gz --source-url URL training_data/word_forms/odenet/de.tsv.gz
     uv run python bin/build_noun_classes.py wolf omw-fr.xml \\
-        --oewn english-wordnet-2025.xml.gz --source-url URL training_data/word_forms/wolf/fr.tsv.gz
+        --oewn english-wordnet-2025.xml.gz \\
+        --oewn-plus english-wordnet-2025-plus.xml.gz --source-url URL training_data/word_forms/wolf/fr.tsv.gz
 
 French noun classes from Wikidata lexemes come from its query service
 (see wikidata_classes); each answer is kept in the cache directory, so that
@@ -51,7 +55,7 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
-CLASSES = ("person", "group", "organization", "location", "abstract", "thing")
+CLASSES = ("animal", "person", "group", "organization", "location", "abstract", "thing")
 ABSTRACT_LEXFILES = {
     "noun.act",
     "noun.attribute",
@@ -68,11 +72,22 @@ LEXFILE_CLASS = {
     "noun.person": "person",
     "noun.group": "group",
     "noun.location": "location",
+    # Its own class, so that an animal with a figurative person sense
+    # ("lion") is not a person (app/noun_classes.py).
+    "noun.animal": "animal",
     **{lexfile: "abstract" for lexfile in ABSTRACT_LEXFILES},
 }
 # The cache's separators, and line breaks.
 RESERVED = frozenset("\t\n\r;:,")
 DC = "{https://globalwordnet.github.io/schemas/dc/}"
+# Open English WordNet's plus edition keeps persons and places known by name
+# (instances: "L. Frank Baum"); its core edition leaves them out. OdeNet and
+# WOLF list some under a common noun ("Baum"), where case cannot tell them
+# apart, so their senses with an instance's ILI are left out.
+
+
+def _is_instance(element) -> bool:
+    return any(r.get("relType") == "instance_hypernym" for r in element.iter("SynsetRelation"))
 
 
 def lexfile_class(lexfile: str) -> str | None:
@@ -113,7 +128,7 @@ def _synsets(path: Path):
         for _, element in ET.iterparse(f):
             if element.tag == "Synset":
                 lexfile = element.get("lexfile") or element.get(f"{DC}subject") or ""
-                yield element.get("id"), element.get("ili") or "", lexfile
+                yield element.get("id"), element.get("ili") or "", lexfile, _is_instance(element)
                 element.clear()
             elif element.tag == "LexicalEntry":
                 element.clear()
@@ -121,7 +136,13 @@ def _synsets(path: Path):
 
 def ili_lexfiles(oewn_path: Path) -> dict[str, str]:
     """Open English WordNet's lexicographer file of each ILI."""
-    return {ili: lexfile for _, ili, lexfile in _synsets(oewn_path) if ili and lexfile}
+    return {ili: lexfile for _, ili, lexfile, _ in _synsets(oewn_path) if ili and lexfile}
+
+
+def named_ilis(oewn_plus_path: Path) -> set[str]:
+    """The ILIs of the instances (persons and places known by name) in Open
+    English WordNet's plus edition."""
+    return {ili for _, ili, _, instance in _synsets(oewn_plus_path) if ili and instance}
 
 
 def usable(lemma: str) -> bool:
@@ -129,11 +150,14 @@ def usable(lemma: str) -> bool:
     return bool(lemma) and lemma[0].isalpha() and " " not in lemma and not RESERVED & set(lemma)
 
 
-def wordnet_classes(path: Path, lexfiles: dict[str, str] | None = None) -> dict[str, Counter]:
+def wordnet_classes(
+    path: Path, lexfiles: dict[str, str] | None = None, named: set[str] | None = None
+) -> dict[str, Counter]:
     """The number of senses per class of each single-word noun in the
     WordNet ``path`` (LMF). A synset without its own lexicographer file
     takes the one ``lexfiles`` gives for its ILI; a sense whose synset
-    has neither counts nothing."""
+    has neither counts nothing, and so does a person or place known by
+    name (an ILI in ``named``)."""
     _refuse_entities(path)
     entries: list[tuple[str, list[str]]] = []
     synset_class: dict[str, str] = {}
@@ -147,6 +171,9 @@ def wordnet_classes(path: Path, lexfiles: dict[str, str] | None = None) -> dict[
                         entries.append((word, [s.get("synset") for s in element.iter("Sense")]))
                 element.clear()
             elif element.tag == "Synset":
+                if (element.get("ili") or "") in (named or ()):
+                    element.clear()
+                    continue
                 lexfile = element.get("lexfile") or element.get(f"{DC}subject") or ""
                 if not lexfile and lexfiles is not None:
                     lexfile = lexfiles.get(element.get("ili") or "", "")
@@ -404,12 +431,14 @@ def main() -> None:
     parser.add_argument("out", type=Path)
     parser.add_argument("--source-url", required=True)
     parser.add_argument("--oewn", type=Path, help="Open English WordNet, for synsets without a lexicographer file")
+    parser.add_argument("--oewn-plus", type=Path, help="its plus edition, for the instances (persons known by name)")
     args = parser.parse_args()
-    if args.source != "oewn" and args.oewn is None:
-        parser.error("--oewn is required for odenet and wolf")
+    if args.source != "oewn" and (args.oewn is None or args.oewn_plus is None):
+        parser.error("--oewn and --oewn-plus are required for odenet and wolf")
 
     lexfiles = ili_lexfiles(args.oewn) if args.oewn else None
-    classes = wordnet_classes(args.path, lexfiles)
+    named = named_ilis(args.oewn_plus) if args.oewn_plus else None
+    classes = wordnet_classes(args.path, lexfiles, named)
     name, licence = SOURCES[args.source]
     header = [
         f"# Classes of the single-word nouns in {name}: senses per class.",
@@ -422,7 +451,8 @@ def main() -> None:
     ]
     if lexfiles is not None:
         header.append("#   or, where it has none, from Open English WordNet's for the same ILI")
-        header.append(f"#   (sha256 {sha256(args.oewn)}).")
+        header.append(f"#   (sha256 {sha256(args.oewn)}); no sense of a person or place known by name")
+        header.append(f"#   (an instance in its plus edition, sha256 {sha256(args.oewn_plus)}).")
     if args.source == "wolf":
         # CeCILL-C: a notice of the modification and its date (Article
         # 5.2), the original notices kept (6.4), and the licence with its
