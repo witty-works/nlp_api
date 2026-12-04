@@ -1,5 +1,6 @@
 from spacy.tokens import Token, Doc
 from app.english_forms import adjective_form, adjective_form_of
+from app.french_forms import feminine as french_feminine_form
 
 from app.settings import Settings
 from app.models import LangType, WordType
@@ -382,4 +383,7 @@ class Adjectives:
         return target_form
 
     def get_feminine_form_french(self, word: str):
-        return french_feminine(word)
+        """The feminine of the French adjective ``word``: from French
+        Wiktionary, by its ending for an adjective Wiktionary has no
+        feminine of."""
+        return french_feminine_form(word) or french_feminine(word)

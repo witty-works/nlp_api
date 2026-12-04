@@ -18,22 +18,14 @@ from app.categories import is_sub_category_enabled, make_category_advanced
 
 from spacy.tokens import Token, Doc
 from logging import Logger
+from app.french_forms import (
+    FRENCH_ADVERBS,
+    adjective_plural,
+    declension as french_declension,
+    is_adjective,
+)
 from app.german_compounds import GermanNouns
 from pluralizefr import pluralize
-
-# Adjectives that never take a plural ending ("des personnes lambda").
-FRENCH_INVARIABLE_ADJECTIVES = {
-    "chic",
-    "kaki",
-    "lambda",
-    "marron",
-    "orange",
-    "standard",
-    "super",
-}
-
-# Adverbs before an adjective, which do not change ("très pratiquantes").
-FRENCH_ADVERBS = {"assez", "bien", "fort", "moins", "peu", "plus", "si", "très", "trop"}
 
 
 def agrees_with_the_noun(token: Token, agreeing: set[int]) -> bool:
@@ -54,8 +46,12 @@ def agrees_with_the_noun(token: Token, agreeing: set[int]) -> bool:
     return (
         token.pos_ == "VERB"
         and token.dep_ in ("amod", "acl")
-        and token.morph.get("VerbForm") == ["Part"]
-        and token.morph.get("Tense") == ["Past"]
+        and (
+            (token.morph.get("VerbForm") == ["Part"] and token.morph.get("Tense") == ["Past"])
+            # An adjective the tagger reads as a finite verb ("présente",
+            # "elle présente"); not a present participle ("vivant").
+            or (token.morph.get("VerbForm") == ["Fin"] and is_adjective(token.text))
+        )
     )
 
 
@@ -75,11 +71,7 @@ def french_plural_tail(tokens: Doc, noun_length: int) -> tuple[str, bool]:
             continue
         if agrees_with_the_noun(token, agreeing):
             agreeing.add(token.i)
-            tail += (
-                token.text
-                if token.lower_ in FRENCH_INVARIABLE_ADJECTIVES
-                else pluralize(token.text)
-            ) + token.whitespace_
+            tail += french_plural(token.text) + token.whitespace_
         elif (
             token.lower_ in FRENCH_ADVERBS
             and token.head.i > token.i
@@ -91,6 +83,20 @@ def french_plural_tail(tokens: Doc, noun_length: int) -> tuple[str, bool]:
         else:
             return tokens.text[noun_length:].lstrip(), False
     return tail, True
+
+
+def french_plural(adjective: str) -> str:
+    """The plural of the French adjective (or past participle) ``adjective``
+    in its gender, from French Wiktionary ("actives"; "lambda", which does
+    not change); by pluralizefr's rules for one Wiktionary has no forms of."""
+    return adjective_plural(adjective) or pluralize(adjective)
+
+
+def french_noun_plural(noun: str) -> str:
+    """The plural of the French noun ``noun``, from French Wiktionary; by
+    pluralizefr's rules for one Wiktionary has no plural of."""
+    forms = french_declension(noun)
+    return (forms or {}).get("plural") or pluralize(noun)
 
 
 def join_french_words(words: list[str]) -> str:
