@@ -17,10 +17,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from app.noun_classes import CLASSES as NOUN_CLASSES, one_class
+
 if TYPE_CHECKING:
+    from collections import Counter
+
     from app.word_forms import Entry
 
-SOURCES = frozenset({"wiktionary"})
+# Wiktionary gives forms and markers; the others a noun's class
+# (app/noun_classes.py).
+CLASS_SOURCES = frozenset({"oewn", "odenet", "wikidata", "wolf"})
+SOURCES = frozenset({"wiktionary"}) | CLASS_SOURCES
 POS = frozenset({"noun", "verb", "adj"})
 ACTIONS = frozenset({"set", "remove"})
 CORRECTION_COLUMNS = (
@@ -33,7 +40,7 @@ CORRECTION_COLUMNS = (
     "report",
     "reason",
 )
-CLASSES = frozenset({"person", "group", "organization", "location", "thing"})
+CLASSES = frozenset(NOUN_CLASSES)
 GENDERS = frozenset({"masculine", "feminine", "neuter"})
 WITTY_COLUMNS = ("word", "class", "collective", "feminine", "masculine", "genders", "note")
 # The cache encodes forms as "form:tag.tag;form:tag" and markers as
@@ -61,6 +68,11 @@ class Correction:
     def pending(self) -> bool:
         """Whether the report is still to be raised with the source."""
         return self.report.startswith("pending ")
+
+    @property
+    def is_class(self) -> bool:
+        """Whether this corrects a noun's class, not Wiktionary's entry."""
+        return self.field == "class"
 
     @property
     def tags(self) -> frozenset[str]:
@@ -100,7 +112,9 @@ def _is_url(text: str) -> bool:
     return text.startswith("https://") and len(text) > len("https://") and " " not in text
 
 
-def _correction_problem(row: dict[str, str]) -> str | None:
+def _key_problem(row: dict[str, str]) -> str | None:
+    """A problem with what the row corrects: source, word, part of
+    speech and action."""
     if row["source"] not in SOURCES:
         return f"unknown source {row['source']!r}"
     if not row["word"] or RESERVED & set(row["word"]) or _has_space(row["word"]):
@@ -109,21 +123,40 @@ def _correction_problem(row: dict[str, str]) -> str | None:
         return f"unknown part of speech {row['pos']!r}"
     if row["action"] not in ACTIONS:
         return f"unknown action {row['action']!r}"
+    return None
+
+
+def _field_problem(row: dict[str, str]) -> str | None:
+    """A problem with the field and the value set or removed."""
     value = row["value"]
+    if (row["field"] == "class") != (row["source"] in CLASS_SOURCES):
+        return f"the field 'class' goes with a class source ({', '.join(sorted(CLASS_SOURCES))})"
+    if row["field"] == "class" and (row["pos"] != "noun" or value not in CLASSES):
+        return f"a class is one of {', '.join(NOUN_CLASSES)}, of a noun"
     if not value or RESERVED & set(value):
         return "the value is empty or contains a tab, ';', ':' or ','"
     if _has_space(value) and not _is_phrase_form(value):
         return "a value of several words is a 'more'/'most' comparison, with single spaces"
-    if row["field"] != "marker":
+    if row["field"] not in ("marker", "class"):
         tags = row["field"].split(".")
         if not all(tags) or tags != sorted(tags) or RESERVED & set(row["field"]) or _has_space(row["field"]):
             return "the field is 'marker' or a form's tags, sorted and dot-joined"
-    report = row["report"]
-    if not _is_url(report.removeprefix("pending ")):
+    return None
+
+
+def _report_problem(row: dict[str, str]) -> str | None:
+    """A problem with the report and the reason."""
+    if not _is_url(row["report"].removeprefix("pending ")):
         return "the report is an https URL, or 'pending' and the tracking issue's URL"
     if not row["reason"].strip():
         return "the reason is empty"
     return None
+
+
+def _correction_problem(row: dict[str, str]) -> str | None:
+    """What is wrong with a correction row, in column order; none if
+    nothing is."""
+    return _key_problem(row) or _field_problem(row) or _report_problem(row)
 
 
 def read_corrections(path: Path) -> list[Correction]:
@@ -213,24 +246,53 @@ class Finding:
     correction: Correction
 
 
+def _class_finding(correction: Correction, counts) -> str | None:
+    """What the check of a class correction finds against the senses per
+    class its source gives the word (``None`` where it has no entry)."""
+    if counts is None:
+        return "added" if correction.action == "set" else "stale"
+    agrees = one_class(counts) == correction.value
+    if correction.action == "set":
+        return "stale" if agrees else None
+    return None if agrees else "stale"
+
+
 def check_corrections(
-    corrections: list[Correction], source: Callable[[str, str], list["Entry"]]
+    corrections: list[Correction],
+    source: Callable[[str, str], list["Entry"]],
+    classes: Callable[[str, str], "Counter | None"] | None = None,
 ) -> list[Finding]:
     """The findings of each correction, checked on its own against the
-    uncorrected entries ``source(word, pos)`` returns."""
+    uncorrected entries ``source(word, pos)`` returns, or for a class
+    correction against the senses per class ``classes(source, word)``
+    returns."""
     findings = []
     for correction in corrections:
-        word, pos = correction.word, correction.pos
-        entries = source(word, pos)
-        if not entries and correction.action == "set":
-            others = {word.lower(), word[:1].upper() + word[1:].lower()} - {word}
-            kind = "case" if any(source(other, pos) for other in others) else "added"
+        if correction.is_class:
+            if classes is None:
+                raise ValueError("class corrections are checked against the class sources")
+            kind = _class_finding(correction, classes(correction.source, correction.word))
+        else:
+            kind = _entry_finding(correction, source)
+        if kind:
             findings.append(Finding(kind, correction))
-        elif apply_corrections(word, pos, entries, [correction]) == list(entries):
-            findings.append(Finding("stale", correction))
         if correction.pending:
             findings.append(Finding("pending", correction))
     return findings
+
+
+def _entry_finding(correction: Correction, source: Callable[[str, str], list["Entry"]]) -> str | None:
+    """``"added"`` for a set on a word the source lacks, ``"case"`` where
+    it has the word in another case, ``"stale"`` where the correction
+    changes nothing; otherwise none."""
+    word, pos = correction.word, correction.pos
+    entries = source(word, pos)
+    if not entries and correction.action == "set":
+        others = {word.lower(), word[:1].upper() + word[1:].lower()} - {word}
+        return "case" if any(source(other, pos) for other in others) else "added"
+    if apply_corrections(word, pos, entries, [correction]) == list(entries):
+        return "stale"
+    return None
 
 
 @dataclass(frozen=True)

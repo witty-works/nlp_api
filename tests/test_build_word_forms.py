@@ -398,3 +398,53 @@ def test_a_french_adjective_singular_and_plural_is_not_invariable(tmp_path):
     )
     [entry] = collect(french(tmp_path, frais), "fr")[("frais", "adj")]
     assert entry["markers"] == set()
+
+
+def test_a_french_job_category_marks_a_person(tmp_path):
+    enseignant = dict(
+        forms("enseignant", "noun", [("enseignants", ["plural"])]),
+        tags=["masculine"],
+        categories=["Métiers de l’éducation en français", "Noms communs en français"],
+    )
+    [entry] = collect(french(tmp_path, enseignant), "fr")[("enseignant", "noun")]
+    assert "person" in entry["markers"]
+
+
+def test_a_french_person_category_on_a_sense_marks_a_person(tmp_path):
+    capitaine = forms("capitaine", "noun", [("capitaines", ["plural"])])
+    capitaine["senses"] = [
+        {"glosses": ["x"], "categories": ["Mots masculins en français pouvant désigner des femmes"]}
+    ]
+    [entry] = collect(french(tmp_path, capitaine), "fr")[("capitaine", "noun")]
+    assert "person" in entry["markers"]
+
+
+def test_an_animal_with_a_counterpart_is_not_a_person(tmp_path):
+    chien = dict(
+        forms("chien", "noun", [("chiens", ["plural"]), ("chienne", ["feminine"])]),
+        tags=["masculine"],
+        categories=["Mammifères en français"],
+    )
+    [entry] = collect(french(tmp_path, chien), "fr")[("chien", "noun")]
+    assert "person" not in entry["markers"]
+
+
+def test_a_collective_noun_is_not_a_person(tmp_path):
+    personnel = dict(
+        forms("personnel", "noun", []), tags=["masculine"], categories=["Noms collectifs en français"]
+    )
+    [entry] = collect(french(tmp_path, personnel), "fr")[("personnel", "noun")]
+    assert "person" not in entry["markers"]
+
+
+def test_a_job_category_of_another_language_is_not_used(tmp_path):
+    word = dict(forms("baker", "noun", []), categories=["Métiers en anglais"])
+    entries = collect(french(tmp_path, word), "fr").get(("baker", "noun"), [])
+    assert all("person" not in entry["markers"] for entry in entries)
+
+
+def test_an_empty_form_of_a_french_entry_without_a_word_is_no_cell_of_its_own():
+    from bin.build_word_forms import entry_of
+
+    kept = entry_of({"pos": "noun", "forms": [{"tags": ["masculine", "feminine"]}]}, "fr")
+    assert kept["markers"] == set()
