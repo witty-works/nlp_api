@@ -61,19 +61,32 @@ def _type_of(token: Token) -> str | None:
     return None
 
 
+def _opens_relative_clause(candidate: Token, noun: Token) -> bool:
+    """Whether ``candidate`` is the relative pronoun that opens the
+    relative clause the noun is in ("Firmen, die Mitarbeiter suchen"),
+    which the parse may attach to the noun as its article."""
+    verb = noun.head
+    if verb.dep_ != "rc":
+        return False
+    first = min(token.i for token in verb.subtree if not token.is_punct)
+    return candidate.i == first
+
+
 def article_type(tokens: Doc, token_index: int) -> str:
     """The type of the article before the noun at ``token_index``:
     ``"definite"`` (der, dieser, alle, beim, …), ``"indefinite"`` (ein,
-    kein, mein, …) or ``"none"`` (no article, a number, "viele"). The
-    noun's own determiner comes from the parse, so an adjective in between
-    does not hide it; a contraction is the preposition the noun hangs on;
-    the token to the left is the fallback."""
+    kein, mein, …) or ``"none"`` (no article, a number, "viele"). Only a
+    determiner the parse attaches to the noun counts, so an adjective in
+    between does not hide it and a pronoun before the noun is no article;
+    a contraction counts where the noun hangs on it ("beim")."""
     token = tokens[token_index]
-    candidates = list(token.lefts)
-    if token.head.i < token.i:
+    candidates = [
+        child
+        for child in token.lefts
+        if child.pos_ == "DET" and child.dep_ == "nk" and not _opens_relative_clause(child, token)
+    ]
+    if token.head.i < token.i and token.head.text.lower() in CONTRACTIONS:
         candidates.append(token.head)
-    if token_index > 0:
-        candidates.append(tokens[token_index - 1])
     for candidate in candidates:
         found = _type_of(candidate)
         if found:
