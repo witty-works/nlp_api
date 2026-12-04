@@ -74,7 +74,7 @@ LEXFILE_CLASS = {
     # Its own class, so that an animal with a figurative person sense
     # ("lion") is not a person (app/noun_classes.py).
     "noun.animal": "animal",
-    **{lexfile: "abstract" for lexfile in ABSTRACT_LEXFILES},
+    **dict.fromkeys(ABSTRACT_LEXFILES, "abstract"),
 }
 # The cache's separators, and line breaks.
 RESERVED = frozenset("\t\n\r;:,")
@@ -149,6 +149,30 @@ def usable(lemma: str) -> bool:
     return bool(lemma) and lemma[0].isalpha() and " " not in lemma and not RESERVED & set(lemma)
 
 
+def _noun_entry(element) -> tuple[str, list[str]] | None:
+    """A single-word noun of a LexicalEntry and its synsets."""
+    lemma = element.find("Lemma")
+    if lemma is None or lemma.get("partOfSpeech") != "n":
+        return None
+    word = lemma.get("writtenForm") or ""
+    if not usable(word):
+        return None
+    return word, [sense.get("synset") for sense in element.iter("Sense")]
+
+
+def _synset_class(element, lexfiles: dict[str, str] | None, named: set[str]) -> str | None:
+    """The class of a Synset, from its own lexicographer file or the one
+    ``lexfiles`` gives for its ILI; none for a person or place known by
+    name."""
+    ili = element.get("ili") or ""
+    if ili in named:
+        return None
+    lexfile = element.get("lexfile") or element.get(f"{DC}subject") or ""
+    if not lexfile and lexfiles is not None:
+        lexfile = lexfiles.get(ili, "")
+    return lexfile_class(lexfile)
+
+
 def wordnet_classes(
     path: Path, lexfiles: dict[str, str] | None = None, named: set[str] | None = None
 ) -> dict[str, Counter]:
@@ -163,23 +187,16 @@ def wordnet_classes(
     with _open(path) as f:
         for _, element in ET.iterparse(f):
             if element.tag == "LexicalEntry":
-                lemma = element.find("Lemma")
-                if lemma is not None and lemma.get("partOfSpeech") == "n":
-                    word = lemma.get("writtenForm") or ""
-                    if usable(word):
-                        entries.append((word, [s.get("synset") for s in element.iter("Sense")]))
-                element.clear()
+                entry = _noun_entry(element)
+                if entry:
+                    entries.append(entry)
             elif element.tag == "Synset":
-                if (element.get("ili") or "") in (named or ()):
-                    element.clear()
-                    continue
-                lexfile = element.get("lexfile") or element.get(f"{DC}subject") or ""
-                if not lexfile and lexfiles is not None:
-                    lexfile = lexfiles.get(element.get("ili") or "", "")
-                noun_class = lexfile_class(lexfile)
+                noun_class = _synset_class(element, lexfiles, named or set())
                 if noun_class:
                     synset_class[element.get("id")] = noun_class
-                element.clear()
+            else:
+                continue
+            element.clear()
     classes: dict[str, Counter] = {}
     for word, synsets in entries:
         counts = Counter(synset_class[s] for s in synsets if s in synset_class)
@@ -314,9 +331,9 @@ def _bindings(result: dict) -> list[dict]:
     return result["results"]["bindings"]
 
 
-def wikidata_classes(fetch, batch: int = 200) -> dict[str, Counter]:
-    """The number of senses per class (person, group, thing) of each
-    single-word French noun lexeme whose senses name an item."""
+def _lexeme_senses(fetch) -> dict[tuple[str, str], set[str]]:
+    """The items each sense of a single-word French noun lexeme names,
+    keyed by lemma and sense."""
     senses: dict[tuple[str, str], set[str]] = {}
     for row in _bindings(fetch(LEXEME_QUERY)):
         if "item" not in row or row["item"]["value"].startswith(UNKNOWN_VALUE):
@@ -324,32 +341,45 @@ def wikidata_classes(fetch, batch: int = 200) -> dict[str, Counter]:
         lemma = row["lemma"]["value"]
         if usable(lemma):
             senses.setdefault((lemma, row["sense"]["value"]), set()).add(_qid(row["item"]["value"]))
-    items = {item for found in senses.values() for item in found}
-    subclass_of: dict[str, set[str]] = {}
-    instance_of: dict[str, set[str]] = {}
-    seen: set[str] = set()
-    frontier = sorted(items)
-    while frontier:
-        seen.update(frontier)
+    return senses
+
+
+class _Hierarchy:
+    """The subclass and instance parents of the items, fetched in batches
+    up their chains, and the class each item falls into."""
+
+    def __init__(self, fetch, items: set[str], batch: int):
+        self.items = items
+        self.subclass_of: dict[str, set[str]] = {}
+        self.instance_of: dict[str, set[str]] = {}
+        self.reaches: dict[tuple[str, str], bool] = {}
+        seen: set[str] = set()
+        frontier = sorted(items)
+        while frontier:
+            seen.update(frontier)
+            found: set[str] = set()
+            for start in range(0, len(frontier), batch):
+                found |= self._add_parents(fetch, frontier[start : start + batch])
+            frontier = sorted(found - seen)
+
+    def _add_parents(self, fetch, chunk: list[str]) -> set[str]:
+        """Record the parents of ``chunk``; the parents found."""
+        query = PARENTS_QUERY.format(items=" ".join(f"wd:{q}" for q in chunk))
         found: set[str] = set()
-        for start in range(0, len(frontier), batch):
-            chunk = frontier[start : start + batch]
-            query = PARENTS_QUERY.format(items=" ".join(f"wd:{q}" for q in chunk))
-            for row in _bindings(fetch(query)):
-                if row["p"]["value"].startswith(UNKNOWN_VALUE):
-                    continue
-                child, parent = _qid(row["x"]["value"]), _qid(row["p"]["value"])
-                if row["kind"]["value"] == "sub":
-                    subclass_of.setdefault(child, set()).add(parent)
-                    found.add(parent)
-                elif child in items:
-                    instance_of.setdefault(child, set()).add(parent)
-                    found.add(parent)
-        frontier = sorted(found - seen)
+        for row in _bindings(fetch(query)):
+            if row["p"]["value"].startswith(UNKNOWN_VALUE):
+                continue
+            child, parent = _qid(row["x"]["value"]), _qid(row["p"]["value"])
+            if row["kind"]["value"] == "sub":
+                self.subclass_of.setdefault(child, set()).add(parent)
+            elif child in self.items:
+                self.instance_of.setdefault(child, set()).add(parent)
+            else:
+                continue
+            found.add(parent)
+        return found
 
-    reaches: dict[tuple[str, str], bool] = {}
-
-    def subclass(node: str, target: str) -> bool:
+    def subclass(self, node: str, target: str) -> bool:
         stack, visited = [node], set()
         while stack:
             current = stack.pop()
@@ -358,29 +388,45 @@ def wikidata_classes(fetch, batch: int = 200) -> dict[str, Counter]:
             if current in visited:
                 continue
             visited.add(current)
-            stack.extend(subclass_of.get(current, ()))
+            stack.extend(self.subclass_of.get(current, ()))
         return False
 
-    def is_a(item: str, target: str) -> bool:
+    def is_a(self, item: str, target: str) -> bool:
         key = (item, target)
-        if key not in reaches:
-            reaches[key] = subclass(item, target) or any(
-                subclass(kind, target) for kind in instance_of.get(item, ())
+        if key not in self.reaches:
+            self.reaches[key] = self.subclass(item, target) or any(
+                self.subclass(kind, target) for kind in self.instance_of.get(item, ())
             )
-        return reaches[key]
+        return self.reaches[key]
 
-    def item_class(item: str) -> str:
-        if is_a(item, PERSON) or any(subclass(kind, OCCUPATION) for kind in instance_of.get(item, ())):
+    def item_class(self, item: str) -> str:
+        if self.is_a(item, PERSON) or any(
+            self.subclass(kind, OCCUPATION) for kind in self.instance_of.get(item, ())
+        ):
             return "person"
-        if is_a(item, GROUP):
+        if self.is_a(item, GROUP):
             return "group"
         return "thing"
 
+
+def _sense_class(kinds: set[str]) -> str:
+    """A sense naming items of these classes: person before group."""
+    if "person" in kinds:
+        return "person"
+    if "group" in kinds:
+        return "group"
+    return "thing"
+
+
+def wikidata_classes(fetch, batch: int = 200) -> dict[str, Counter]:
+    """The number of senses per class (person, group, thing) of each
+    single-word French noun lexeme whose senses name an item."""
+    senses = _lexeme_senses(fetch)
+    hierarchy = _Hierarchy(fetch, {item for found in senses.values() for item in found}, batch)
     classes: dict[str, Counter] = {}
     for (lemma, _), found_items in senses.items():
-        kinds = {item_class(item) for item in found_items}
-        sense_class = "person" if "person" in kinds else "group" if "group" in kinds else "thing"
-        classes.setdefault(lemma, Counter())[sense_class] += 1
+        kinds = {hierarchy.item_class(item) for item in found_items}
+        classes.setdefault(lemma, Counter())[_sense_class(kinds)] += 1
     return classes
 
 
@@ -453,9 +499,13 @@ def main() -> None:
         "#   the class of each sense from its lexicographer file (LEXFILE_CLASS)",
     ]
     if lexfiles is not None:
-        header.append("#   or, where it has none, from Open English WordNet's for the same ILI")
-        header.append(f"#   (sha256 {sha256(args.oewn)}); no sense of a person or place known by name")
-        header.append(f"#   (an instance in its plus edition, sha256 {sha256(args.oewn_plus)}).")
+        header.extend(
+            [
+                "#   or, where it has none, from Open English WordNet's for the same ILI",
+                f"#   (sha256 {sha256(args.oewn)}); no sense of a person or place known by name",
+                f"#   (an instance in its plus edition, sha256 {sha256(args.oewn_plus)}).",
+            ]
+        )
     if args.source == "wolf":
         # CeCILL-C: a notice of the modification and its date (Article
         # 5.2), the original notices kept (6.4), and the licence with its
