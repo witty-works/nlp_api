@@ -145,3 +145,160 @@ def test_a_lemma_must_start_with_a_letter(tmp_path):
         [("s1", "i1", 'lexfile="noun.person"')],
     )
     assert list(wordnet_classes(path)) == ["élève"]
+
+
+# Wikidata: ``fetch`` takes a SPARQL query and returns its JSON results.
+
+from bin.build_noun_classes import (  # noqa: E402
+    build_wikidata,
+    cached,
+    http_fetch,
+    wikidata_classes,
+)
+
+PERSON, GROUP, OCCUPATION = "Q215627", "Q16334295", "Q12737077"
+
+
+def uri(qid):
+    return {"type": "uri", "value": f"http://www.wikidata.org/entity/{qid}"}
+
+
+def fake_wikidata(senses, parents, fail_on=None):
+    """``senses``: (lemma, sense, item or None); ``parents``: item ->
+    [(kind, parent)] with kind "sub" or "inst"."""
+    calls = []
+
+    def fetch(query):
+        calls.append(query)
+        if fail_on is not None and len(calls) == fail_on:
+            raise RuntimeError("batch failed")
+        if "ontolex:sense" in query:
+            rows = []
+            for lemma, sense, item in senses:
+                row = {"lemma": {"type": "literal", "value": lemma}, "sense": {"type": "uri", "value": sense}}
+                if item:
+                    row["item"] = uri(item)
+                rows.append(row)
+            return {"results": {"bindings": rows}}
+        rows = []
+        for qid, pairs in parents.items():
+            if f"wd:{qid} " in query or f"wd:{qid}}}" in query:
+                rows += [{"x": uri(qid), "p": uri(p), "kind": {"type": "literal", "value": k}} for k, p in pairs]
+        return {"results": {"bindings": rows}}
+
+    fetch.calls = calls
+    return fetch
+
+
+def test_wikidata_counts_senses_by_item_class():
+    fetch = fake_wikidata(
+        [("enseignant", "S1", "Q37226"), ("équipe", "S2", "Q327245"), ("chaise", "S3", "Q15026")],
+        {
+            # teacher: an occupation; also a subclass of educator, a person.
+            "Q37226": [("inst", "Q28640"), ("sub", "Q974144")],
+            "Q28640": [("sub", OCCUPATION)],
+            "Q974144": [("sub", PERSON)],
+            "Q327245": [("sub", GROUP)],
+            "Q15026": [("sub", "Q14745")],
+        },
+    )
+    assert wikidata_classes(fetch) == {
+        "enseignant": Counter({"person": 1}),
+        "équipe": Counter({"group": 1}),
+        "chaise": Counter({"thing": 1}),
+    }
+
+
+def test_an_instance_of_an_occupation_is_a_person():
+    fetch = fake_wikidata(
+        [("boulanger", "S1", "Q160131")],
+        {"Q160131": [("inst", "Q28640")], "Q28640": [("sub", OCCUPATION)]},
+    )
+    assert wikidata_classes(fetch) == {"boulanger": Counter({"person": 1})}
+
+
+def test_a_sense_without_item_counts_nothing():
+    fetch = fake_wikidata([("mot", "S1", None)], {})
+    assert wikidata_classes(fetch) == {}
+
+
+def test_an_item_id_that_is_not_a_qid_is_refused():
+    fetch = fake_wikidata([("mot", "S1", "Q1 } DROP")], {})
+    with pytest.raises(ValueError, match="item"):
+        wikidata_classes(fetch)
+
+
+def test_a_failed_batch_writes_no_file(tmp_path):
+    out = tmp_path / "fr.tsv.gz"
+    fetch = fake_wikidata([("enseignant", "S1", "Q37226")], {"Q37226": [("sub", PERSON)]}, fail_on=2)
+    with pytest.raises(RuntimeError):
+        build_wikidata(out, fetch)
+    assert not out.exists()
+
+
+class Response:
+    def __init__(self, status, body=b"", content_type="application/sparql-results+json", retry_after=None):
+        self.status = status
+        self.body = body
+        self.headers = {"Content-Type": content_type}
+        if retry_after is not None:
+            self.headers["Retry-After"] = retry_after
+
+    def read(self):
+        return self.body
+
+
+def test_a_429_waits_for_retry_after():
+    responses = [Response(429, retry_after="1"), Response(200, b'{"results": {"bindings": []}}')]
+    waits = []
+    result = http_fetch("SELECT", send=lambda query: responses.pop(0), sleep=waits.append)
+    assert result == {"results": {"bindings": []}} and waits == [1]
+
+
+def test_retry_after_is_capped_and_retries_are_limited():
+    waits = []
+    with pytest.raises(RuntimeError):
+        http_fetch("SELECT", send=lambda query: Response(429, retry_after="99999"), sleep=waits.append)
+    assert waits and max(waits) <= 120 and len(waits) <= 5
+
+
+def test_an_html_error_page_fails_the_batch():
+    with pytest.raises(RuntimeError):
+        http_fetch("SELECT", send=lambda query: Response(200, b"<html>", "text/html"), sleep=lambda s: None)
+
+
+def test_cached_batches_are_not_fetched_again(tmp_path):
+    fetch = fake_wikidata([("mot", "S1", None)], {})
+    once = cached(fetch, tmp_path)
+    once("SELECT 1")
+    again = cached(fetch, tmp_path)
+    assert again("SELECT 1") == {"results": {"bindings": []}}
+    assert len(fetch.calls) == 1
+
+
+def test_a_gateway_error_is_retried():
+    responses = [Response(502, b"<html>", "text/html"), Response(200, b'{"results": {"bindings": []}}')]
+    waits = []
+    assert http_fetch("SELECT", send=lambda query: responses.pop(0), sleep=waits.append) == {
+        "results": {"bindings": []}
+    }
+    assert waits == [30]
+
+
+def test_an_unknown_value_parent_is_skipped():
+    # Wikidata writes "unknown value" as a blank-node URI, not an item.
+    genid = "http://www.wikidata.org/.well-known/genid/0123abc"
+
+    def fetch(query):
+        if "ontolex:sense" in query:
+            return {"results": {"bindings": [
+                {"lemma": {"value": "juge"}, "sense": {"value": "S1"}, "item": uri("Q16533")}
+            ]}}
+        if "wd:Q16533" in query:
+            return {"results": {"bindings": [
+                {"x": uri("Q16533"), "p": {"type": "bnode", "value": genid}, "kind": {"value": "sub"}},
+                {"x": uri("Q16533"), "p": uri(PERSON), "kind": {"value": "sub"}},
+            ]}}
+        return {"results": {"bindings": []}}
+
+    assert wikidata_classes(fetch) == {"juge": Counter({"person": 1})}
