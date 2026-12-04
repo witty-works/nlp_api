@@ -132,8 +132,24 @@ def test_the_file_lists_classes_most_senses_first(tmp_path):
 
     lines = gzip.open(out, "rt", encoding="utf-8").read().splitlines()
     assert lines == ["# header", "Arzt\tnoun\tperson:1", "Leiter\tnoun\tperson:2;thing:1"]
-    # Readable by all, as a committed file is.
-    assert out.stat().st_mode & 0o777 == 0o644
+
+
+def test_the_file_has_the_permissions_of_any_new_file(tmp_path):
+    import os
+
+    out = tmp_path / "out.tsv.gz"
+    write_classes(out, {"Arzt": Counter({"person": 1})}, ["# header"])
+    umask = os.umask(0)
+    os.umask(umask)
+    assert out.stat().st_mode & 0o777 == 0o666 & ~umask
+
+
+def test_the_file_depends_on_its_content_only(tmp_path):
+    first, second = tmp_path / "a" / "en.tsv.gz", tmp_path / "b" / "en.tsv.gz"
+    for out in (first, second):
+        write_classes(out, {"Arzt": Counter({"person": 1})}, ["# header"])
+    assert first.read_bytes() == second.read_bytes()
+    assert b"en.tsv" in first.read_bytes()[:32]
 
 
 def test_a_lemma_must_start_with_a_letter(tmp_path):
