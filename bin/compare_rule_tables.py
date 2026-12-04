@@ -132,7 +132,10 @@ def _merged(lang: str) -> tuple[Callable[[str], dict | None], Callable[[str], st
 
     else:
         row_of = french_declension
-    return row_of, data.noun_class
+    # As the API looks nouns up for its person check: in lower case
+    # (WordForms.noun_classes).
+    classes = data.noun_classes()
+    return row_of, lambda word: classes.get(word.lower())
 
 
 def main() -> None:
