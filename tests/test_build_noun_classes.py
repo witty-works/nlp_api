@@ -377,6 +377,7 @@ def test_a_leftover_temporary_file_is_not_removed_by_a_build_that_did_not_create
     out = tmp_path / "en.tsv.gz"
     leftover = out.with_name(f".{out.name}.{os.getpid()}.tmp")
     leftover.write_text("another build")
+    classes = {"Arzt": Counter({"person": 1})}
     with pytest.raises(FileExistsError):
-        write_classes(out, {"Arzt": Counter({"person": 1})}, ["# header"])
+        write_classes(out, classes, ["# header"])
     assert leftover.read_text() == "another build"
