@@ -64,6 +64,20 @@ def one_class(counts: Counter) -> str:
     return max(counts, key=lambda name: (counts[name], -CLASSES.index(name)))
 
 
+def _corrected(sources: dict[str, dict[str, Counter]], corrections: Iterable) -> dict[str, dict[str, Counter]]:
+    """``sources`` with each class correction applied to its source: a
+    set replaces the word's senses, a remove drops the word where the
+    source gives it that class."""
+    corrected = {source: dict(counts) for source, counts in sources.items()}
+    for correction in corrections:
+        own = corrected.setdefault(correction.source, {})
+        if correction.action == "set":
+            own[correction.word] = Counter({correction.value: 1})
+        elif correction.word in own and one_class(own[correction.word]) == correction.value:
+            del own[correction.word]
+    return corrected
+
+
 def merge(
     lang: str,
     sources: dict[str, dict[str, Counter]],
@@ -73,13 +87,7 @@ def merge(
     """Each noun's class and the source that gave it: ``sources`` maps a
     source to its senses per class, ``corrections`` are class corrections
     (app/word_corrections.py), ``witty`` maps a word to Witty's class."""
-    corrected = {source: dict(counts) for source, counts in sources.items()}
-    for correction in corrections:
-        own = corrected.setdefault(correction.source, {})
-        if correction.action == "set":
-            own[correction.word] = Counter({correction.value: 1})
-        elif correction.word in own and one_class(own[correction.word]) == correction.value:
-            del own[correction.word]
+    corrected = _corrected(sources, corrections)
     merged: dict[str, tuple[str, str]] = {}
     for source in SOURCE_ORDER.get(lang, ()):
         for word, counts in corrected.get(source, {}).items():
