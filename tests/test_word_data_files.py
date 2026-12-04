@@ -6,6 +6,7 @@ import warnings
 
 import pytest
 
+from app.noun_classes import class_files, read_classes
 from app.word_corrections import check_corrections, read_corrections, read_witty
 from app.word_forms import DATA_DIR, Entry, _parse_forms, inputs
 
@@ -38,7 +39,15 @@ def findings(lang):
         for variant in (c.word, c.word.lower(), c.word[:1].upper() + c.word[1:].lower())
     }
     entries = source_entries(files["wiktionary"], keys)
-    return check_corrections(corrections, lambda word, pos: entries.get((word, pos), []))
+    sources = class_files(lang, DATA_DIR)
+    loaded = {}
+
+    def classes(source, word):
+        if source not in loaded:
+            loaded[source] = read_classes(sources[source]) if source in sources else {}
+        return loaded[source].get(word)
+
+    return check_corrections(corrections, lambda word, pos: entries.get((word, pos), []), classes)
 
 
 def describe(finding):
