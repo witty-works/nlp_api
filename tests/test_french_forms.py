@@ -264,3 +264,15 @@ def test_the_first_feminine_listed_wins_for_adjectives():
     # "amatrice" before "amateure"; only a spelling variant ("sure") gives
     # way to the form spelled like the word.
     assert feminine("amateur") == "amatrice"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("marine", "marines"), ("fumée", "fumées"), ("financière", "financières")],
+)
+def test_the_feminine_of_an_adjective_is_read_before_its_invariable_homograph(text, expected):
+    # "marine" is the feminine of "marin" and an invariable colour ("bleu
+    # marine"); after a noun, agreement is the reading that counts.
+    # "financière" will be one too once the extract keeps fr-inv
+    # (wiktextract #1753): "garniture financière".
+    assert adjective_plural(text) == expected

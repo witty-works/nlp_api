@@ -128,16 +128,23 @@ def is_adjective(text: str) -> bool:
 def _adjective(text: str) -> tuple[Entry, str] | None:
     """The adjective ``text`` is (its entry with the most senses) and the
     gender of ``text``: "masculine" for the word itself, "feminine" for its
-    feminine singular ("active" of "actif")."""
+    feminine singular ("active" of "actif").
+
+    A word that is also the feminine of another adjective is read as that
+    feminine unless its own entry lists forms: "marine" agrees as the
+    feminine of "marin" ("espèces marines"), not as the invariable colour
+    ("bleu marine")."""
     data = word_forms("fr")
     entries = data.entries(text, "adj")
-    if entries:
+    if entries and entries[0].forms:
         return entries[0], "masculine"
     for lemma, tags in data.lemmas_of(text, "adj"):
-        if tags == {"feminine", "singular"}:
-            entries = data.entries(lemma, "adj")
-            if entries:
-                return entries[0], "feminine"
+        if tags == {"feminine", "singular"} and lemma != text:
+            feminine_of = data.entries(lemma, "adj")
+            if feminine_of:
+                return feminine_of[0], "feminine"
+    if entries:
+        return entries[0], "masculine"
     return None
 
 
