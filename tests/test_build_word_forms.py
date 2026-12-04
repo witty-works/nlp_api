@@ -241,3 +241,27 @@ def test_a_german_noun_form_in_another_case_is_left_out(tmp_path):
     )
     [entry] = collect(german(tmp_path, stutz), "de")[("Stutz", "noun")]
     assert entry["forms"] == [("Stutz", ("nominative", "singular"))]
+
+
+STRONG = ["starke Deklination ohne Artikel"]
+WEAK = ["schwache Deklination mit bestimmtem Artikel"]
+
+
+def test_a_german_noun_declined_as_an_adjective_is_marked(tmp_path):
+    verdaechtiger = {
+        "word": "Verdächtiger",
+        "pos": "noun",
+        "tags": ["masculine"],
+        "forms": [
+            {"form": "Verdächtiger", "tags": ["nominative", "singular"], "raw_tags": STRONG},
+            {"form": "dem Verdächtigen", "tags": ["dative", "singular"], "raw_tags": WEAK},
+        ],
+    }
+    lehrer = forms("Lehrer", "noun", [("Lehrer", ["nominative", "singular"])])
+    words = collect(german(tmp_path, verdaechtiger, lehrer), "de")
+    [kept] = words[("Verdächtiger", "noun")]
+    assert "adjectival" in kept["markers"]
+    # The kept forms do not change.
+    assert kept["forms"] == [("Verdächtiger", ("nominative", "singular"))]
+    [plain] = words[("Lehrer", "noun")]
+    assert "adjectival" not in plain["markers"]
