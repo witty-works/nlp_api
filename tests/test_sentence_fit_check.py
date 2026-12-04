@@ -152,12 +152,15 @@ def test_a_collective_noun_for_a_plural_takes_a_singular_verb(
     assert alternatives["Mitarbeiter*innen"]["sentence_fit"] == "fits"
 
 
-def test_a_noun_declined_like_an_adjective_needs_a_rewrite_after_an_article(
+def test_a_noun_declined_like_an_adjective_takes_the_ending_for_the_article(
     set_redis,
 ):  # noqa: F811
-    # "Die Mitarbeitende entscheiden": after "die" the plural is "Mitarbeitenden".
-    alternatives = alternatives_for("Die Mitarbeiter entscheiden heute.", "Mitarbeiter")
-    assert alternatives["Mitarbeitende"]["sentence_fit"] == "rewrite"
+    # After "die" the plural is "Mitarbeitenden", without an article
+    # "Mitarbeitende" (#1380).
+    after_article = alternatives_for("Die Mitarbeiter entscheiden heute.", "Mitarbeiter")
+    assert after_article["Mitarbeitenden"]["sentence_fit"] == "fits"
+    without_article = alternatives_for("Wir suchen Mitarbeiter.", "Mitarbeiter")
+    assert without_article["Mitarbeitende"]["sentence_fit"] == "fits"
 
 
 def test_an_english_collective_noun_has_no_number_of_its_own(set_redis):  # noqa: F811

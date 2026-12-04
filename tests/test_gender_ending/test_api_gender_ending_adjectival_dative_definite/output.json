@@ -1,0 +1,67 @@
+{
+    "bulk_actions": [
+        "gender_format"
+    ],
+    "gender_separator": "*in",
+    "language": "de",
+    "limit_reached": false,
+    "results": [
+        {
+            "alternatives": [
+                {
+                    "female_form": "der Mitarbeiterin",
+                    "gender_role": "inclusive_gender",
+                    "male_form": "dem Mitarbeiter",
+                    "sentence_fit": "fits",
+                    "text": "der*dem Mitarbeiter*in"
+                },
+                {
+                    "female_form": "der Mitarbeiterin",
+                    "gender_role": "binary_gender",
+                    "male_form": "dem Mitarbeiter",
+                    "sentence_fit": "fits",
+                    "text": "der/dem Mitarbeiterin/Mitarbeiter"
+                },
+                {
+                    "context": "💡",
+                    "inspiration": true,
+                    "text": "der Mitarbeiterschaft"
+                },
+                {
+                    "context": "💡",
+                    "inspiration": true,
+                    "text": "der Mitarbeitenden"
+                },
+                {
+                    "sentence_fit": "fits",
+                    "text": "dem Personal"
+                }
+            ],
+            "bulk": "gender_format",
+            "bulk_alternative": 0,
+            "category": "gender-orientation",
+            "context": "Ich spreche mit dem Mitarbeiter.",
+            "end": 31,
+            "explanation": {
+                "content": "advanced",
+                "icon": "😟",
+                "image_url": {
+                    "alt": "Illustration von Astronautin und Astronaut, Künstlerin und Künstler, Pflegerin und Pfleger, Professorin und Professor, Bauarbeiterin und Bauarbeiter ",
+                    "height": 525,
+                    "src": "https://www.witty.works/assets/media/wittyworks%20learning%20bite%20Berufe.png",
+                    "width": 900
+                },
+                "long_text": "Rege Lesende an, alle Geschlechter mitzudenken",
+                "text": "Viele denken zuerst an ein bestimmtes Geschlecht",
+                "url": "https://www.witty.works/de/kategorien/geschlecht-orientierung/berufe?reducedView=true"
+            },
+            "gravity": 2.0,
+            "label": "Geschlecht + Orientierung: Berufstitel",
+            "proficiency_level": "unconscious_bias",
+            "start": 16,
+            "subcategory": "titles",
+            "text": "dem Mitarbeiter",
+            "text_id": "Mitarbeiter"
+        }
+    ]
+}

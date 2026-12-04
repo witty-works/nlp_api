@@ -30,6 +30,8 @@ from spacy.tokens import Doc
 from logging import Logger
 from pluralizefr import pluralize
 from app.alternatives_engine import utils
+from app.german_adjectival import article_type, noun_form
+from app.german_forms import is_adjectival
 from app.alternatives_engine import formatting
 from app.alternatives_engine import inklusivum
 from app.alternatives_engine import sentences
@@ -60,6 +62,14 @@ def singular_form(target_form: str | None) -> str | None:
         return "sg_" + target_form.removeprefix("pl_")
     return target_form
 
+
+def _pair_form(forms: dict, column: str, article: str) -> str | None:
+    """A half of a German pair ("Beamtinnen und Beamte") for ``column``:
+    a noun made from an adjective gets the ending for the article
+    (#1380), any other noun its stored form."""
+    if is_adjectival(forms.get("base_form") or ""):
+        return noun_form(forms, column, article)
+    return forms[column]
 
 class Alternatives:
     settings: Settings
@@ -241,6 +251,7 @@ class Alternatives:
         alternative: Alternative,
         is_singular: bool,
         prefix: str | None = None,
+        article: str = "none",
     ) -> Alternative:
         if (
             alternative.is_remove
@@ -331,17 +342,29 @@ class Alternatives:
                                     singular_form(target_form),
                                     alternative_token,
                                     prefix,
+                                    article,
                                 )
                             else:
+                                # A collective noun keeps its form, except one
+                                # made from an adjective ("Mitarbeitende"),
+                                # which takes the number and case of what it
+                                # replaces (#1380).
+                                keeps_form = alternative.is_gendered_noun or (
+                                    alternative.is_collective_noun
+                                    and not (
+                                        lang == LangType.DE
+                                        and is_adjectival(alternative_token.text)
+                                    )
+                                )
                                 alternative_text = (
                                     alternative_token.text
-                                    if alternative.is_collective_noun
-                                    or alternative.is_gendered_noun
+                                    if keeps_form
                                     else await self.nouns.align_form_noun(
                                         lang,
                                         target_form,
                                         alternative_token,
                                         prefix,
+                                        article,
                                     )
                                 )
                         elif (
@@ -402,6 +425,9 @@ class Alternatives:
             else await self.model.fetch_word_type(lang, tokens[token_index])
         )
 
+        article = (
+            article_type(tokens, token_index) if lang == LangType.DE else "none"
+        )
         rule.alternatives = [
             await self.alternative_declension(
                 lang,
@@ -412,6 +438,7 @@ class Alternatives:
                 rule,
                 alternative,
                 is_singular,
+                article=article,
             )
             for alternative in rule.alternatives
         ]
@@ -930,6 +957,7 @@ class Alternatives:
                         alternative,
                         is_singular,
                         prefix if alternative.lemma.startswith(prefix) else None,
+                        article=article_type(tokens, token_index),
                     )
 
                 if rule.dynamic.article:
@@ -1160,9 +1188,27 @@ class Alternatives:
             )
             return [], binary_case
 
-        male_form = male_forms[target_form]
+        # A noun made from an adjective takes the ending for the article
+        # before it ("dem Beamten"; #1380).
+        article_kind = (
+            article_type(tokens, token_index)
+            if tokens is not None and token_index is not None
+            else "none"
+        )
+        male_form = _pair_form(male_forms, target_form, article_kind)
+        female_form = _pair_form(female_forms, target_form, article_kind)
+        if (
+            rule.dynamic.article is None
+            and female_forms is not None
+            and male_form == female_form
+            and male_forms.get("base_form") != female_forms.get("base_form")
+        ):
+            # After "der" both halves of "Vorgesetzter" read "Vorgesetzte".
+            # With the article in the finding the pair varies the article
+            # ("der/dem Vorgesetzten"); without it only the stored forms
+            # still tell the halves apart ("Vorgesetzte/Vorgesetzter").
+            male_form, female_form = male_forms[target_form], female_forms[target_form]
         male_form_with_prefix = utils.add_german_prefix(male_form, prefix)
-        female_form = female_forms[target_form]
         female_form_with_prefix = utils.add_german_prefix(female_form, prefix)
 
         if (
@@ -1340,6 +1386,17 @@ class Alternatives:
 
         for form in ["collective_noun", "collective_noun_2"]:
             if male_forms[form] is not None:
+                collective = male_forms[form]
+                if is_adjectival(collective):
+                    # "Mitarbeitende" takes the number and case of what it
+                    # replaces, with the ending for the article (#1380).
+                    collective = noun_form(
+                        await self.db.fetch_declensions(
+                            LangType.DE, BasicWordType.NOUN, collective
+                        ),
+                        target_form,
+                        article_kind,
+                    ) or collective
                 alternatives.append(
                     await self.clone_alternative(
                         tokens,
@@ -1350,7 +1407,7 @@ class Alternatives:
                         text,
                         alternative_prefix
                         + additional_prefix
-                        + utils.add_german_prefix(male_forms[form], prefix)
+                        + utils.add_german_prefix(collective, prefix)
                         + alternative_suffix,
                         is_singular,
                         True,

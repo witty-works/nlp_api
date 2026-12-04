@@ -77,9 +77,33 @@ def row(db):
     return lambda word: asyncio.run(db.fetch_declensions(LangType.DE, BasicWordType.NOUN, word))
 
 
+@pytest.mark.parametrize("word", ["Angestellter", "Lehrer", "Mitarbeitende"])
+def test_rows_hold_only_the_table_columns(row, word):
+    # Callers read every value of a row as a form ("Lehrerin".lower()).
+    from app.models import BasicWordType, LangType
+    from app.query_definitions import declensions_config
+
+    assert set(row(word)) == set(declensions_config[LangType.DE][BasicWordType.NOUN]["columns"])
+
+
 @pytest.mark.parametrize("word", ["Angestellter", "Mitarbeitende"])
-def test_rows_carry_the_marker(row, word):
-    assert row(word)["adjectival"] is True
+def test_nouns_from_adjectives_are_marked(word):
+    from app.german_forms import is_adjectival
+
+    assert is_adjectival(word)
+
+
+@pytest.mark.parametrize("word", ["Lehrer", "Dividende"])
+def test_ordinary_nouns_are_not_marked(word):
+    from app.german_forms import is_adjectival
+
+    assert not is_adjectival(word)
+
+
+def test_mitarbeitende_takes_the_word_data_gender():
+    from app.german_forms import adjectival_gender
+
+    assert adjectival_gender("Mitarbeitende") == "feminine"
 
 
 def test_an_unknown_noun_in_ende_counts_as_one():
@@ -87,15 +111,6 @@ def test_an_unknown_noun_in_ende_counts_as_one():
 
     assert is_adjectival("Programmierende")
     assert not is_adjectival("Dividende")
-
-
-@pytest.mark.parametrize("word", ["Lehrer", "Dividende"])
-def test_ordinary_nouns_are_not_marked(row, word):
-    assert row(word)["adjectival"] is False
-
-
-def test_mitarbeitende_takes_the_word_data_gender(row):
-    assert row("Mitarbeitende")["adjectival_gender"] == "feminine"
 
 
 def test_computed_forms_match_wiktionary_without_article():
@@ -123,3 +138,19 @@ def test_computed_forms_match_wiktionary_without_article():
                     if stored and adjectival_form(forms, column, "none", forms["gender_1"]) != stored:
                         mismatches.append((word, column, stored, adjectival_form(forms, column, "none", forms["gender_1"])))
     assert mismatches == [], mismatches[:20]
+
+
+def test_noun_form_leaves_ordinary_nouns_alone(row):
+    from app.german_adjectival import noun_form
+
+    lehrer = row("Lehrer")
+    assert noun_form(lehrer, "sg_dat", "definite") == lehrer["sg_dat"]
+
+
+def test_noun_form_gives_a_noun_from_an_adjective_the_ending_for_the_article(row):
+    from app.german_adjectival import noun_form
+
+    mitarbeitende = row("Mitarbeitende")
+    assert noun_form(mitarbeitende, "sg_gen", "indefinite") == "Mitarbeitenden"
+    assert noun_form(mitarbeitende, "pl_acc", "none") == "Mitarbeitende"
+    assert noun_form(mitarbeitende, "sg_dat", "definite") == "Mitarbeitenden"
