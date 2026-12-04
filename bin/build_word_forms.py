@@ -242,19 +242,15 @@ def is_french_form_of(word: str, form: str) -> bool:
     return form[0].isupper() == word[:1].isupper()
 
 
-def entry_of(entry: dict, lang: str = "en") -> dict:
-    """The markers, forms and number of senses of a Wiktionary entry."""
-    markers = MARKERS_BY_LANG[lang] & set(entry.get("tags") or [])
-    senses = 0
+def _entry_markers(entry: dict, lang: str) -> set[str]:
+    """The markers of an entry from its tags, its senses' tags, French
+    Wiktionary's person categories and the line that heads it."""
+    tags = set(entry.get("tags") or [])
+    markers = MARKERS_BY_LANG[lang] & tags
     for sense in entry.get("senses", []):
-        tags = set(sense.get("tags", []))
-        markers |= MARKERS_BY_LANG[lang] & tags
-        # A sense that is a form of another word ("found" as the past of
-        # "find") is not a meaning of this one.
-        if "form-of" not in tags:
-            senses += 1
+        markers |= MARKERS_BY_LANG[lang] & set(sense.get("tags", []))
     if lang == "fr":
-        markers |= french_markers(entry.get("pos", ""), set(entry.get("tags") or []))
+        markers |= french_markers(entry.get("pos", ""), tags)
         categories = set(entry.get("categories") or [])
         for sense in entry.get("senses", []):
             categories |= set(sense.get("categories") or [])
@@ -263,44 +259,46 @@ def entry_of(entry: dict, lang: str = "en") -> dict:
     for head in entry.get("head_templates", []):
         expansion = head.get("expansion", "")
         markers |= {m for text, m in HEAD_MARKERS.items() if text in expansion}
+    return markers
+
+
+def _kept_form(lang: str, word: str, pos: str, text: str, tags: list[str]) -> tuple[str, list[str]] | None:
+    """The form and tags kept of a form of ``word``, or none."""
+    if lang == "de":
+        kept = german_form(pos, text, tags)
+        if kept is None:
+            return None
+        text, tags = kept
+        of_word = is_german_form_of(word, pos, text)
+    elif lang == "fr":
+        of_word = bool(french_form(pos, text, tags)) and is_french_form_of(word, text)
+    else:
+        of_word = is_form_of(word, pos, text, tags)
+    if of_word and usable(text) and not DROP_FORM_TAGS & set(tags):
+        return text, tags
+    return None
+
+
+def entry_of(entry: dict, lang: str = "en") -> dict:
+    """The markers, forms and number of senses of a Wiktionary entry."""
+    word, pos = entry.get("word", ""), entry.get("pos", "")
+    markers = _entry_markers(entry, lang)
+    # A sense that is a form of another word ("found" as the past of
+    # "find") is not a meaning of this one.
+    senses = sum("form-of" not in set(sense.get("tags", [])) for sense in entry.get("senses", []))
     # Each use of a form keeps its own tags: "chose" is the past, and,
     # colloquially only, the participle. A dict keeps Wiktionary's order.
     forms: dict[tuple[str, tuple[str, ...]], None] = {}
     for form in entry.get("forms", []):
         text = form.get("form", "")
         tags = form.get("tags") or []
-        if lang == "de":
-            kept = german_form(entry.get("pos", ""), text, tags)
-            if kept is None:
-                continue
-            text, tags = kept
-            if (
-                usable(text)
-                and not DROP_FORM_TAGS & set(tags)
-                and is_german_form_of(entry.get("word", ""), entry.get("pos", ""), text)
-            ):
-                forms.setdefault((text, tuple(sorted(tags))), None)
+        if lang == "fr" and text == word:
+            # The cell for the word itself (wiktextract #1753 and later).
+            markers |= french_markers(pos, set(tags))
             continue
-        if lang == "fr":
-            if text == entry.get("word"):
-                # The cell for the word itself (wiktextract #1753 and later).
-                markers |= french_markers(entry.get("pos", ""), set(tags))
-                continue
-            kept = french_form(entry.get("pos", ""), text, tags)
-            if (
-                kept
-                and usable(text)
-                and not DROP_FORM_TAGS & set(tags)
-                and is_french_form_of(entry.get("word", ""), text)
-            ):
-                forms.setdefault((text, tuple(sorted(tags))), None)
-            continue
-        if (
-            usable(text)
-            and not DROP_FORM_TAGS & set(tags)
-            and is_form_of(entry.get("word", ""), entry.get("pos", ""), text, tags)
-        ):
-            forms.setdefault((text, tuple(sorted(tags))), None)
+        kept = _kept_form(lang, word, pos, text, tags)
+        if kept:
+            forms.setdefault((kept[0], tuple(sorted(kept[1]))), None)
     return {"senses": senses, "markers": markers, "forms": list(forms)}
 
 
