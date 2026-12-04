@@ -9,9 +9,10 @@ row would be.
 An adjective marked for both genders has one form for both ("orange",
 "disponible"), and one marked invariable does not change ("chic"). An
 adjective with forms but no plural of a gender ends in -s or -x already
-("frais"). The extract lacks the forms of many adjectives ("disponibles"):
-one with none is not known to be invariable, and its feminine or plural is
-``None``, left to the API's ending rules.
+("frais"). An adjective without forms is not known to be invariable: most
+have no inflection table on Wiktionary ("enseignant"), and the extract drops
+the invariable marker of some ("trans"). Its feminine or plural is ``None``,
+left to the API's ending rules.
 """
 
 import unicodedata

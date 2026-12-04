@@ -2,4 +2,4 @@ source	word	pos	field	action	value	report	reason
 wiktionary	bi	adj	marker	set	invariable	pending https://github.com/witty-works/nlp_api/issues/1372	Larousse gives "adjectif et nom invariable" for the sense "bisexuel"; Wiktionnaire lists "bie" and "bis"
 wiktionary	inter	adj	marker	set	invariable	pending https://github.com/witty-works/nlp_api/issues/1372	No French adjective entry for the sense "intersexe"; used without agreement like "bi" ("des personnes inter")
 wiktionary	lambda	adj	marker	set	invariable	pending https://github.com/witty-works/nlp_api/issues/1372	Larousse gives "adjectif invariable" ("des personnes lambda"); Wiktionnaire shows "lambdas"
-wiktionary	trans	adj	marker	set	invariable	pending https://github.com/witty-works/nlp_api/issues/1372	Wiktionnaire marks the adjective for the sense "transgenre" invariable, but the kaikki.org extract does not carry the label
+wiktionary	trans	adj	marker	set	invariable	https://github.com/tatuylonen/wiktextract/issues/1755	Wiktionnaire marks both adjectives invariable with the table Modèle:fr-inv, but the kaikki.org extract drops the marker
