@@ -46,7 +46,6 @@ import json
 import os
 import re
 import sys
-import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -193,20 +192,22 @@ def write_classes(out: Path, classes: dict[str, Counter], header: list[str]) -> 
     """Write ``classes`` to ``out`` in the class-file format, atomically:
     a failed build leaves no partial file."""
     out.parent.mkdir(parents=True, exist_ok=True)
-    handle, temporary = tempfile.mkstemp(dir=out.parent, suffix=".tmp")
-    os.close(handle)
+    # Created as any new file is, readable as a committed file is.
+    temporary = out.with_name(f".{out.name}.{os.getpid()}.tmp")
     try:
-        # mtime=0 makes the file depend on its content only.
-        with gzip.GzipFile(temporary, "wb", mtime=0) as raw:
+        # The file's own name and mtime=0 make it depend on its content only.
+        with (
+            open(temporary, "xb") as file,
+            gzip.GzipFile(out.name.removesuffix(".gz"), "wb", fileobj=file, mtime=0) as raw,
+        ):
             raw.write(("\n".join(header) + "\n").encode("utf-8"))
             for word in sorted(classes):
                 counts = sorted(classes[word].items(), key=lambda item: (-item[1], item[0]))
                 senses = ";".join(f"{noun_class}:{count}" for noun_class, count in counts)
                 raw.write(f"{word}\tnoun\t{senses}\n".encode("utf-8"))
-        os.chmod(temporary, 0o644)
         os.replace(temporary, out)
     except BaseException:
-        Path(temporary).unlink(missing_ok=True)
+        temporary.unlink(missing_ok=True)
         raise
 
 
@@ -220,9 +221,11 @@ def write_classes(out: Path, classes: dict[str, Counter], header: list[str]) -> 
 ENDPOINT = "https://query.wikidata.org/sparql"
 USER_AGENT = "word-data-build/1.0"
 PERSON, GROUP, OCCUPATION = "Q215627", "Q16334295", "Q12737077"
-ENTITY = "http://www.wikidata.org/entity/"
+# Prefixes of the identifiers in the service's answers, which name items
+# and are never fetched; Wikidata writes them with "http".
+ENTITY = "http://www.wikidata.org/entity/"  # NOSONAR
 # How the query service writes "unknown value".
-UNKNOWN_VALUE = "http://www.wikidata.org/.well-known/genid/"
+UNKNOWN_VALUE = "http://www.wikidata.org/.well-known/genid/"  # NOSONAR
 LEXEME_QUERY = """SELECT ?lemma ?sense ?item WHERE {
   ?lexeme dct:language wd:Q150; wikibase:lexicalCategory wd:Q1084;
           wikibase:lemma ?lemma; ontolex:sense ?sense.
