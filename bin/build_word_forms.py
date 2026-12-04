@@ -84,6 +84,14 @@ GERMAN_VERB_SKIP = {
 # Tags German Wiktionary gives every row of a verb whose helping verb is
 # "sein" ("Hilfsverb sein"), and the main-clause order every row has.
 GERMAN_ROW_TAGS = {"auxiliary", "auxiliary verb", "main-clause"}
+# German Wiktionary gives a noun made from an adjective ("Verdächtiger")
+# its declension tables under these headings; such a noun is marked
+# "adjectival", and the API gives it the ending for the article before it.
+GERMAN_ADJECTIVAL_HEADINGS = (
+    "starke Deklination ohne Artikel",
+    "schwache Deklination mit bestimmtem Artikel",
+    "gemischte Deklination",
+)
 # Markers that Wiktionary states only in the line that heads an entry
 # ("information (usually uncountable, plural informations)").
 HEAD_MARKERS = {
@@ -176,6 +184,16 @@ def is_german_form_of(word: str, pos: str, form: str) -> bool:
     return parts == ["zu", word] or word.startswith(parts[1])
 
 
+def _declined_as_adjective(entry: dict) -> bool:
+    """Whether a German entry's declension tables are those of an
+    adjective."""
+    return any(
+        raw.startswith(GERMAN_ADJECTIVAL_HEADINGS)
+        for form in entry.get("forms", [])
+        for raw in form.get("raw_tags") or []
+    )
+
+
 def entry_of(entry: dict, lang: str = "en") -> dict:
     """The markers, forms and number of senses of a Wiktionary entry."""
     markers = MARKERS_BY_LANG[lang] & set(entry.get("tags") or [])
@@ -190,6 +208,8 @@ def entry_of(entry: dict, lang: str = "en") -> dict:
     for head in entry.get("head_templates", []):
         expansion = head.get("expansion", "")
         markers |= {m for text, m in HEAD_MARKERS.items() if text in expansion}
+    if lang == "de" and entry.get("pos") == "noun" and _declined_as_adjective(entry):
+        markers.add("adjectival")
     # Each use of a form keeps its own tags: "chose" is the past, and,
     # colloquially only, the participle. A dict keeps Wiktionary's order.
     forms: dict[tuple[str, tuple[str, ...]], None] = {}

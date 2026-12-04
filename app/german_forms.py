@@ -77,6 +77,12 @@ def _entries(text: str, pos: str) -> tuple[Entry, ...]:
     return ()
 
 
+def _chosen_noun(entries: tuple[Entry, ...]) -> Entry:
+    """Of several noun entries, the person noun, else the one with the most
+    senses ("der Kunde", the customer, over "die Kunde", news)."""
+    return next((entry for entry in entries if _is_person(entry)), entries[0])
+
+
 def _noun(entry: Entry) -> dict:
     genders = [gender for gender in GENDERS if gender in entry.markers]
     gender = genders[0] if genders else None
@@ -142,11 +148,59 @@ def declension(text: str, word_type: BasicWordType) -> dict | None:
     if not entries:
         return None
     if word_type == BasicWordType.NOUN:
-        entry = next((entry for entry in entries if _is_person(entry)), entries[0])
-        forms = _noun(entry)
+        forms = _noun(_chosen_noun(entries))
     elif word_type == BasicWordType.VERB:
         forms = _verb(entries[0])
     else:
         forms = _adjective(entries[0])
     columns = declensions_config[LangType.DE][word_type]["columns"]
     return {column: forms.get(column) for column in columns}
+
+
+_ADJECTIVE_ENDINGS = ("er", "es", "en", "e")
+
+
+def _adjective_stem(word: str) -> str:
+    for ending in _ADJECTIVE_ENDINGS:
+        if word.endswith(ending):
+            return word[: -len(ending)]
+    return word
+
+
+def is_adjectival(word: str) -> bool:
+    """Whether the German noun ``word`` is declined like an adjective
+    ("Angestellter"; #1380): the entry the API takes for it is marked so,
+    or it is a form of a marked noun, or the feminine or masculine of one
+    with the same stem ("Mitarbeitende" of "Mitarbeitender"; not "Beamtin"
+    of "Beamter"). A noun the data lacks is one if it ends in "-ende", as a
+    noun made from a participle does ("Programmierende")."""
+    data = word_forms("de")
+    word = upperfirst(word)
+    entries = data.entries(word, "noun")
+    if entries:
+        return "adjectival" in _chosen_noun(entries).markers
+    lemmas = data.lemmas_of(word, "noun")
+    for lemma, tags in lemmas:
+        lemma_entries = data.entries(lemma, "noun")
+        if not lemma_entries or "adjectival" not in _chosen_noun(lemma_entries).markers:
+            continue
+        if tags not in ({"feminine"}, {"masculine"}) or _adjective_stem(word) == _adjective_stem(lemma):
+            return True
+    return not lemmas and word.endswith("ende") and len(word) > 6
+
+
+def adjectival_gender(word: str) -> str | None:
+    """The gender of the German noun ``word`` in the word data: its own
+    entry's, or that of the counterpart it is ("Mitarbeitende", the
+    feminine of "Mitarbeitender")."""
+    data = word_forms("de")
+    word = upperfirst(word)
+    for entry in data.entries(word, "noun"):
+        for gender in GENDERS:
+            if gender in entry.markers:
+                return gender
+    for _, tags in data.lemmas_of(word, "noun"):
+        for gender in ("feminine", "masculine"):
+            if tags == {gender}:
+                return gender
+    return None
