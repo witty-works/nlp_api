@@ -154,6 +154,8 @@ def _report_problem(row: dict[str, str]) -> str | None:
 
 
 def _correction_problem(row: dict[str, str]) -> str | None:
+    """What is wrong with a correction row, in column order; none if
+    nothing is."""
     return _key_problem(row) or _field_problem(row) or _report_problem(row)
 
 
