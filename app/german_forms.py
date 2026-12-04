@@ -244,3 +244,37 @@ def is_participle_noun(word: str) -> bool:
                 data.entries(stem[start:] + "en", "verb") for start in range(len(stem) - 2)
             )
     return False
+
+
+def is_adjectival(word: str) -> bool:
+    """Whether the German noun ``word`` is declined like an adjective
+    ("Angestellter"; #1380): its entry, or the entry it is a form or the
+    feminine or masculine of ("Mitarbeitende" of "Mitarbeitender"), is
+    marked so. A noun the data lacks is one if it ends in "-ende", as a
+    noun made from a participle does ("Programmierende")."""
+    data = word_forms("de")
+    word = upperfirst(word)
+    entries = data.entries(word, "noun")
+    if any("adjectival" in entry.markers for entry in entries):
+        return True
+    lemmas = data.lemmas_of(word, "noun")
+    if any("adjectival" in entry.markers for lemma, _ in lemmas for entry in data.entries(lemma, "noun")):
+        return True
+    return not entries and not lemmas and word.endswith("ende") and len(word) > 6
+
+
+def adjectival_gender(word: str) -> str | None:
+    """The gender of the German noun ``word`` in the word data: its own
+    entry's, or that of the counterpart it is ("Mitarbeitende", the
+    feminine of "Mitarbeitender")."""
+    data = word_forms("de")
+    word = upperfirst(word)
+    for entry in data.entries(word, "noun"):
+        for gender in GENDERS:
+            if gender in entry.markers:
+                return gender
+    for _, tags in data.lemmas_of(word, "noun"):
+        for gender in ("feminine", "masculine"):
+            if tags == {gender}:
+                return gender
+    return None
