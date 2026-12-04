@@ -59,13 +59,13 @@ The API needs to know whether a noun names a person or a group, so that a rule t
 WOLF has no correction channel: OMW, which distributes it, declines to maintain it ([omwn/omw-data#28](https://github.com/omwn/omw-data/issues/28)). It is kept because it fills French gaps (capitaine, colonel, fan, several slurs) that Wiktionary and Wikidata miss, until a source with a channel covers them; such a source is wanted. A correction of a WOLF class links a standing tracking issue as its report.
 
 A sense's class:
-- **in the WordNets,** from its lexicographer file: `noun.person` is `person`, `noun.group` `group`, `noun.location` `location`; acts, attributes, cognition, communication, events, feelings, states, time, processes and phenomena are `abstract`; every other noun file is `thing` (`LEXFILE_CLASS`). Open English WordNet gives every synset its file. OdeNet gives about half; WOLF none. A synset without one takes the file of the Open English WordNet synset with the same interlingual index (ILI).
+- **in the WordNets,** from its lexicographer file: `noun.person` is `person`, `noun.group` `group`, `noun.location` `location`, `noun.animal` `animal`; acts, attributes, cognition, communication, events, feelings, states, time, processes and phenomena are `abstract`; every other noun file is `thing` (`LEXFILE_CLASS`). Open English WordNet gives every synset its file. OdeNet gives about half; WOLF none. A synset without one takes the file of the Open English WordNet synset with the same interlingual index (ILI). A sense of a person or place known by name counts nothing: OdeNet lists L. Frank Baum under "Baum", where case cannot tell the name from the tree. Such senses are the instances of Open English WordNet's plus edition.
 - **in Wikidata,** from the item the sense names: a person (Q215627) or an instance of an occupation (Q12737077) is `person`, a group of humans (Q16334295) is `group`, anything else `thing`. Wikidata does not tell an abstract noun from a thing, so it answers only `person` or `group`; for another result the next source answers.
 - **in French Wiktionary,** a noun in one of its person categories ("Mots en français se référant à une personne", the trades "Métiers … en français", military ranks) has the marker `person`. A gender pair does not count: animals have one too ("chien", "chienne").
 
-One class per noun ([app/noun_classes.py](../../app/noun_classes.py)): the class with the most senses; on a tie, person, then group, so that the rules that are not for people keep firing. French sources answer in the order Wiktionary, Wikidata, WOLF, each only where the ones before give no class. Corrections (field `class`) and Witty's rows take precedence, as for forms.
+One class per noun ([app/noun_classes.py](../../app/noun_classes.py)): the class with the most senses. On a tie, animal comes first, so that an animal with a figurative person sense ("lion") is not a person; then person and group, so that a noun with as many person as other senses ("Leiter", leader and ladder) counts as a person. French sources answer in the order Wiktionary, Wikidata, WOLF, each only where the ones before give no class. Corrections (field `class`) and Witty's rows take precedence, as for forms.
 
-The API keeps reading the rule data's tables first. For a noun the table does not have, a `person` or `group` makes it a person word, and an `abstract` noun a misc word; other classes leave it out of both, as the tables do with things and places. A person word also gets the Inklusivum article in German.
+The API keeps reading the rule data's tables first. For a noun the table does not have, a `person` or `group` makes it a person word, and an `abstract` noun a misc word; other classes (animals, places, things) leave it out of both, as the tables do with things and places. A person word also gets the Inklusivum article in German.
 
 ## Rebuilding
 
@@ -81,15 +81,15 @@ The API keeps reading the rule data's tables first. For a noun the table does no
 
    For French: `uv run python -m bin.build_word_forms fr path/to/raw-wiktextract-data.jsonl.gz --source-url https://kaikki.org/frwiktionary/raw-wiktextract-data.jsonl.gz` (about 740 MB compressed, from the same address).
 
-   The noun classes, from downloads kept outside the repository (the Open English WordNet file also gives OdeNet and WOLF the lexicographer files they lack):
+   The noun classes, from downloads kept outside the repository. The Open English WordNet file also gives OdeNet and WOLF the lexicographer files they lack, and its plus edition (`english-wordnet-2025-plus.xml.gz`, from the same release) the persons known by name:
 
    ```bash
    uv run python bin/build_noun_classes.py oewn path/to/english-wordnet-2025.xml.gz training_data/word_forms/oewn/en.tsv.gz \
        --source-url https://github.com/globalwordnet/english-wordnet/releases/download/2025-edition/english-wordnet-2025.xml.gz
    uv run python bin/build_noun_classes.py odenet path/to/deWordNet.xml training_data/word_forms/odenet/de.tsv.gz \
-       --oewn path/to/english-wordnet-2025.xml.gz --source-url <the raw URL of deWordNet.xml at the commit used>
+       --oewn path/to/english-wordnet-2025.xml.gz --oewn-plus path/to/english-wordnet-2025-plus.xml.gz --source-url <the raw URL of deWordNet.xml at the commit used>
    uv run python bin/build_noun_classes.py wolf path/to/omw-fr.xml training_data/word_forms/wolf/fr.tsv.gz \
-       --oewn path/to/english-wordnet-2025.xml.gz --source-url "https://github.com/omwn/omw-data/releases/download/v2.0/omw-fr-2.0.tar.xz (omw-fr/omw-fr.xml)"
+       --oewn path/to/english-wordnet-2025.xml.gz --oewn-plus path/to/english-wordnet-2025-plus.xml.gz --source-url "https://github.com/omwn/omw-data/releases/download/v2.0/omw-fr-2.0.tar.xz (omw-fr/omw-fr.xml)"
    uv run python bin/build_noun_classes.py wikidata training_data/word_forms/wikidata/fr.tsv.gz --cache path/to/wikidata-batches
    ```
 
@@ -132,7 +132,7 @@ Rows are sorted by word, part of speech, field and value, so that changes to the
 | Column | Content |
 | --- | --- |
 | word | the noun as written |
-| class | `person`, `group`, `organization`, `location`, `abstract` or `thing` |
+| class | `animal`, `person`, `group`, `organization`, `location`, `abstract` or `thing` |
 | collective | collective or neutral nouns offered for it, separated by `;` |
 | feminine, masculine | its gender pair, where no source has it or Witty chooses another form |
 | genders | its grammatical genders, separated by `;`: `masculine`, `feminine`, `neuter` |
