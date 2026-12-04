@@ -1,4 +1,14 @@
 source	word	pos	field	action	value	report	reason
+wiktionary	Beklagte	noun	marker	set	feminine	pending https://github.com/witty-works/nlp_api/issues/1380	The entry's forms are the feminine ones ("der Beklagter" without an article); "die Beklagte" is feminine
+wiktionary	Beklagte	noun	marker	remove	neuter	pending https://github.com/witty-works/nlp_api/issues/1380	The entry's forms are the feminine ones ("der Beklagter" without an article); "die Beklagte" is feminine
+wiktionary	Gerade	noun	marker	remove	adjectival	pending https://github.com/witty-works/nlp_api/issues/1380	A term of mathematics, not a person; its ordinary declension ("der Geraden") is the one stored and used
+wiktionary	Konstante	noun	marker	remove	adjectival	pending https://github.com/witty-works/nlp_api/issues/1380	A term of mathematics, not a person; its ordinary declension ("der Konstanten") is the one stored and used
+wiktionary	Normale	noun	marker	remove	adjectival	pending https://github.com/witty-works/nlp_api/issues/1380	A term of mathematics, not a person; its ordinary declension ("der Normalen") is the one stored and used
+wiktionary	Tarifangestellte	noun	marker	set	feminine	pending https://github.com/witty-works/nlp_api/issues/1380	The entry's forms are the feminine ones; the masculine is "Tarifangestellter"
+wiktionary	Tarifangestellte	noun	marker	remove	masculine	pending https://github.com/witty-works/nlp_api/issues/1380	The entry's forms are the feminine ones; the masculine is "Tarifangestellter"
+wiktionary	Variable	noun	marker	remove	adjectival	pending https://github.com/witty-works/nlp_api/issues/1380	A term of mathematics, not a person; its ordinary declension ("der Variablen") is the one stored and used
+wiktionary	Wortinneres	noun	marker	set	neuter	pending https://github.com/witty-works/nlp_api/issues/1380	"das Wortinnere"; the entry names no gender
+wiktionary	Zufallsvariable	noun	marker	remove	adjectival	pending https://github.com/witty-works/nlp_api/issues/1380	A term of mathematics, not a person; its ordinary declension ("der Zufallsvariablen") is the one stored and used
 wiktionary	cisgender	adj	marker	set	indeclinable	pending https://github.com/witty-works/nlp_api/issues/1372	No adjective entry; used without an ending like "transgender", which Wiktionary marks
 wiktionary	genderqueer	adj	marker	set	indeclinable	pending https://github.com/witty-works/nlp_api/issues/1372	Used without an ending before a noun ("eine genderqueer Person"), like "trans"
 wiktionary	lila	adj	marker	set	indeclinable	pending https://github.com/witty-works/nlp_api/issues/1372	Standard German leaves it without an ending ("ein lila Kleid"); the declined forms Wiktionary lists ("lilanes") are colloquial
