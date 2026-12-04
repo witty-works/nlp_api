@@ -268,14 +268,17 @@ def test_a_429_waits_for_retry_after():
     responses = [Response(429, retry_after="1"), Response(200, b'{"results": {"bindings": []}}')]
     waits = []
     result = http_fetch("SELECT", send=lambda query: responses.pop(0), sleep=waits.append)
-    assert result == {"results": {"bindings": []}} and waits == [1]
+    assert result == {"results": {"bindings": []}}
+    assert waits == [1]
 
 
 def test_retry_after_is_capped_and_retries_are_limited():
     waits = []
     with pytest.raises(RuntimeError):
         http_fetch("SELECT", send=lambda query: Response(429, retry_after="99999"), sleep=waits.append)
-    assert waits and max(waits) <= 120 and len(waits) <= 5
+    assert waits
+    assert max(waits) <= 120
+    assert len(waits) <= 5
 
 
 def test_an_html_error_page_fails_the_batch():

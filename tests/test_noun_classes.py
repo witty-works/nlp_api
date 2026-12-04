@@ -206,13 +206,15 @@ def test_an_abstract_noun_the_table_lacks_is_a_misc_word():
 def test_a_table_value_wins():
     # The table has "staff" as a group; OEWN ties abstract, group and thing.
     db = loaded_db()
-    assert "staff" in db.person_words["en"] and "staff" not in db.misc_words["en"]
+    assert "staff" in db.person_words["en"]
+    assert "staff" not in db.misc_words["en"]
 
 
 def test_a_table_row_of_another_class_keeps_the_word_out_of_both_lists():
     # "check" is a thing in the table, abstract in OEWN.
     db = loaded_db()
-    assert "check" not in db.person_words["en"] and "check" not in db.misc_words["en"]
+    assert "check" not in db.person_words["en"]
+    assert "check" not in db.misc_words["en"]
 
 
 def test_the_inklusivum_check_reads_an_added_person_noun():
@@ -223,7 +225,8 @@ def test_the_inklusivum_check_reads_an_added_person_noun():
 
 def test_the_lists_are_sets():
     db = loaded_db()
-    assert isinstance(db.person_words["en"], set) and isinstance(db.misc_words["fr"], set)
+    assert isinstance(db.person_words["en"], set)
+    assert isinstance(db.misc_words["fr"], set)
 
 
 def test_an_animal_beats_person_on_a_tie():
