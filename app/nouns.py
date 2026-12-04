@@ -18,7 +18,7 @@ from app.categories import is_sub_category_enabled, make_category_advanced
 
 from spacy.tokens import Token, Doc
 from logging import Logger
-from german_nouns.lookup import Nouns as GermanNouns
+from app.german_compounds import GermanNouns
 from pluralizefr import pluralize
 
 # Adjectives that never take a plural ending ("des personnes lambda").
@@ -199,6 +199,16 @@ def synthesize_gendered_pair(
     return masculine, feminine
 
 
+# German suffixes that German Wiktionary also has as nouns of their own,
+# with another gender: "-schaft" (die Kundschaft, der Schaft), "-ei" (die
+# Bäckerei, das Ei), "-lein" (das Fräulein, der Lein), "-ion", "-ist", "-ur",
+# "-ade", "-ismus", "-loge" (der Psychologe, die Loge), and the feminine
+# plural "-innen" read as "Rinne". A word the data lacks that ends in one is
+# a derivation, not a compound with that noun, so its forms are not taken
+# from it.
+SUFFIX_NOUNS = {"Schaft", "Ei", "Lein", "Ion", "Ist", "Ur", "Ade", "Ismus", "Loge", "Rinne"}
+
+
 class Nouns:
     settings: Settings
     logger: Logger
@@ -281,8 +291,8 @@ class Nouns:
 
                 while len(word) > 3 and forms is None:
                     # Each pass has to shorten the word, or the loop never
-                    # ends: parse_compound returns a word it cannot split as
-                    # it is ("Vielfaches" -> ["Vielfaches"]).
+                    # ends: parse_compound may return a word it cannot split
+                    # as it is.
                     before = word
                     words = self.nouns.parse_compound(word)
                     if len(words) == 0:
@@ -296,6 +306,11 @@ class Nouns:
 
                         if len(words) == 0:
                             break
+
+                    # A suffix that is also a noun of another gender is not
+                    # the head ("Studierendenschaft" is no "Schaft").
+                    if words[-1] in SUFFIX_NOUNS:
+                        break
 
                     # Konzernverantwortlicher gets split into 'Konzern' + 'Verantwortliche'
                     if len(words[-1]) > 3 and word[-1] != words[-1][-1]:

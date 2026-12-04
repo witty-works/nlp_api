@@ -1,0 +1,7 @@
+source	word	pos	field	action	value	report	reason
+wiktionary	cisgender	adj	marker	set	indeclinable	pending https://github.com/witty-works/nlp_api/issues/1372	No adjective entry; used without an ending like "transgender", which Wiktionary marks
+wiktionary	genderqueer	adj	marker	set	indeclinable	pending https://github.com/witty-works/nlp_api/issues/1372	Used without an ending before a noun ("eine genderqueer Person"), like "trans"
+wiktionary	lila	adj	marker	set	indeclinable	pending https://github.com/witty-works/nlp_api/issues/1372	Standard German leaves it without an ending ("ein lila Kleid"); the declined forms Wiktionary lists ("lilanes") are colloquial
+wiktionary	rosa	adj	marker	set	indeclinable	pending https://github.com/witty-works/nlp_api/issues/1372	Standard German leaves it without an ending ("ein rosa Kleid"), as for "lila"
+wiktionary	sexy	adj	marker	set	indeclinable	pending https://github.com/witty-works/nlp_api/issues/1372	A loanword used without an ending before a noun ("ein sexy Kleid")
+wiktionary	unisex	adj	marker	set	indeclinable	pending https://github.com/witty-works/nlp_api/issues/1372	Used without an ending before a noun ("eine unisex Toilette")
