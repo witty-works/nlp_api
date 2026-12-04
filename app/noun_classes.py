@@ -1,0 +1,90 @@
+"""The class of a noun (person, group, organization, location, abstract,
+thing), merged from the class sources, corrections and Witty's data when
+the word-data cache is built (app/word_forms.py).
+
+The sources are files built by bin/build_noun_classes.py, which count the
+senses per class of each noun: Open English WordNet (English), OdeNet
+(German), and for French Wiktionary's person marker, Wikidata lexemes and
+WOLF, in that order. A source answers only where the ones before it give no
+class; Wikidata answers only person or group, since it does not tell an
+abstract noun from a thing. A correction of a class source sets or removes
+that source's class of a word, and Witty's class takes precedence over all.
+"""
+
+import gzip
+from collections import Counter
+from collections.abc import Iterable
+from pathlib import Path
+
+CLASSES = ("person", "group", "organization", "location", "abstract", "thing")
+SOURCE_ORDER = {
+    "en": ("oewn",),
+    "de": ("odenet",),
+    "fr": ("wiktionary", "wikidata", "wolf"),
+}
+# Sources that answer only with these classes; another result lets the
+# next source answer.
+ONLY = {"wikidata": {"person", "group"}}
+
+
+def class_files(lang: str, directory: Path) -> dict[str, Path]:
+    """The class file of each source of ``lang`` built by
+    bin/build_noun_classes.py (Wiktionary's person marker is in its own
+    file)."""
+    return {
+        source: directory / source / f"{lang}.tsv.gz"
+        for source in SOURCE_ORDER.get(lang, ())
+        if source != "wiktionary"
+    }
+
+
+def read_classes(path: Path) -> dict[str, Counter]:
+    """The senses per class of each noun in the class file at ``path``;
+    none where the file does not exist."""
+    if not path.exists():
+        return {}
+    classes = {}
+    with gzip.open(path, "rt", encoding="utf-8") as lines:
+        for line in lines:
+            if line.startswith("#"):
+                continue
+            word, _, senses = line.rstrip("\n").split("\t")
+            classes[word] = Counter(
+                {name: int(count) for name, count in (item.split(":") for item in senses.split(";"))}
+            )
+    return classes
+
+
+def one_class(counts: Counter) -> str:
+    """The class with the most senses; on a tie, person, then group, so
+    that the rules that are not for people keep firing."""
+    return max(counts, key=lambda name: (counts[name], -CLASSES.index(name)))
+
+
+def merge(
+    lang: str,
+    sources: dict[str, dict[str, Counter]],
+    corrections: Iterable,
+    witty: dict[str, str],
+) -> dict[str, tuple[str, str]]:
+    """Each noun's class and the source that gave it: ``sources`` maps a
+    source to its senses per class, ``corrections`` are class corrections
+    (app/word_corrections.py), ``witty`` maps a word to Witty's class."""
+    corrected = {source: dict(counts) for source, counts in sources.items()}
+    for correction in corrections:
+        own = corrected.setdefault(correction.source, {})
+        if correction.action == "set":
+            own[correction.word] = Counter({correction.value: 1})
+        elif correction.word in own and one_class(own[correction.word]) == correction.value:
+            del own[correction.word]
+    merged: dict[str, tuple[str, str]] = {}
+    for source in SOURCE_ORDER.get(lang, ()):
+        for word, counts in corrected.get(source, {}).items():
+            if word in merged or not counts:
+                continue
+            name = one_class(counts)
+            if name in ONLY.get(source, CLASSES):
+                merged[word] = (name, source)
+    for word, name in witty.items():
+        merged[word] = (name, "witty")
+    return merged
