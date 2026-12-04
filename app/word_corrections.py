@@ -112,7 +112,9 @@ def _is_url(text: str) -> bool:
     return text.startswith("https://") and len(text) > len("https://") and " " not in text
 
 
-def _correction_problem(row: dict[str, str]) -> str | None:
+def _key_problem(row: dict[str, str]) -> str | None:
+    """A problem with what the row corrects: source, word, part of
+    speech and action."""
     if row["source"] not in SOURCES:
         return f"unknown source {row['source']!r}"
     if not row["word"] or RESERVED & set(row["word"]) or _has_space(row["word"]):
@@ -121,6 +123,11 @@ def _correction_problem(row: dict[str, str]) -> str | None:
         return f"unknown part of speech {row['pos']!r}"
     if row["action"] not in ACTIONS:
         return f"unknown action {row['action']!r}"
+    return None
+
+
+def _field_problem(row: dict[str, str]) -> str | None:
+    """A problem with the field and the value set or removed."""
     value = row["value"]
     if (row["field"] == "class") != (row["source"] in CLASS_SOURCES):
         return f"the field 'class' goes with a class source ({', '.join(sorted(CLASS_SOURCES))})"
@@ -134,12 +141,20 @@ def _correction_problem(row: dict[str, str]) -> str | None:
         tags = row["field"].split(".")
         if not all(tags) or tags != sorted(tags) or RESERVED & set(row["field"]) or _has_space(row["field"]):
             return "the field is 'marker' or a form's tags, sorted and dot-joined"
-    report = row["report"]
-    if not _is_url(report.removeprefix("pending ")):
+    return None
+
+
+def _report_problem(row: dict[str, str]) -> str | None:
+    """A problem with the report and the reason."""
+    if not _is_url(row["report"].removeprefix("pending ")):
         return "the report is an https URL, or 'pending' and the tracking issue's URL"
     if not row["reason"].strip():
         return "the reason is empty"
     return None
+
+
+def _correction_problem(row: dict[str, str]) -> str | None:
+    return _key_problem(row) or _field_problem(row) or _report_problem(row)
 
 
 def read_corrections(path: Path) -> list[Correction]:
@@ -251,26 +266,31 @@ def check_corrections(
     returns."""
     findings = []
     for correction in corrections:
-        word, pos = correction.word, correction.pos
         if correction.is_class:
             if classes is None:
                 raise ValueError("class corrections are checked against the class sources")
-            kind = _class_finding(correction, classes(correction.source, word))
-            if kind:
-                findings.append(Finding(kind, correction))
-            if correction.pending:
-                findings.append(Finding("pending", correction))
-            continue
-        entries = source(word, pos)
-        if not entries and correction.action == "set":
-            others = {word.lower(), word[:1].upper() + word[1:].lower()} - {word}
-            kind = "case" if any(source(other, pos) for other in others) else "added"
+            kind = _class_finding(correction, classes(correction.source, correction.word))
+        else:
+            kind = _entry_finding(correction, source)
+        if kind:
             findings.append(Finding(kind, correction))
-        elif apply_corrections(word, pos, entries, [correction]) == list(entries):
-            findings.append(Finding("stale", correction))
         if correction.pending:
             findings.append(Finding("pending", correction))
     return findings
+
+
+def _entry_finding(correction: Correction, source: Callable[[str, str], list["Entry"]]) -> str | None:
+    """``"added"`` for a set on a word the source lacks, ``"case"`` where
+    it has the word in another case, ``"stale"`` where the correction
+    changes nothing; otherwise none."""
+    word, pos = correction.word, correction.pos
+    entries = source(word, pos)
+    if not entries and correction.action == "set":
+        others = {word.lower(), word[:1].upper() + word[1:].lower()} - {word}
+        return "case" if any(source(other, pos) for other in others) else "added"
+    if apply_corrections(word, pos, entries, [correction]) == list(entries):
+        return "stale"
+    return None
 
 
 @dataclass(frozen=True)
