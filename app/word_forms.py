@@ -172,6 +172,7 @@ def _insert_entries(db: sqlite3.Connection, wiktionary: Path, corrections: list)
 
 
 def _insert_witty(db: sqlite3.Connection, witty: dict) -> None:
+    """Insert Witty's nouns, each as its JSON data."""
     for noun in witty.values():
         data = {
             "class": noun.noun_class,
