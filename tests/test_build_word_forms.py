@@ -441,3 +441,10 @@ def test_a_job_category_of_another_language_is_not_used(tmp_path):
     word = dict(forms("baker", "noun", []), categories=["Métiers en anglais"])
     entries = collect(french(tmp_path, word), "fr").get(("baker", "noun"), [])
     assert all("person" not in entry["markers"] for entry in entries)
+
+
+def test_an_empty_form_of_a_french_entry_without_a_word_is_no_cell_of_its_own():
+    from bin.build_word_forms import entry_of
+
+    kept = entry_of({"pos": "noun", "forms": [{"tags": ["masculine", "feminine"]}]}, "fr")
+    assert kept["markers"] == set()

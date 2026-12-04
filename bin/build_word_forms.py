@@ -292,7 +292,7 @@ def entry_of(entry: dict, lang: str = "en") -> dict:
     for form in entry.get("forms", []):
         text = form.get("form", "")
         tags = form.get("tags") or []
-        if lang == "fr" and text == word:
+        if lang == "fr" and word and text == word:
             # The cell for the word itself (wiktextract #1753 and later).
             markers |= french_markers(pos, set(tags))
             continue
