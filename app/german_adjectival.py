@@ -1,0 +1,114 @@
+"""German nouns made from adjectives ("Angestellte", "Mitarbeitende",
+"Beamter") take the ending of an adjective, which depends on what stands
+before them: "Angestellter" with no article, "der Angestellte", "ein
+Angestellter", "dem Angestellten". One stored form per case cannot fit
+every article, so the API puts in the noun's stem with the ending for the
+article in the sentence (#1380).
+"""
+
+import re
+
+from spacy.tokens import Doc, Token
+
+ARTICLE_TYPES = ("none", "definite", "indefinite")
+CASES = ("nom", "acc", "dat", "gen")
+
+# Adjective endings by article type and gender (or the plural), in the
+# order nominative, accusative, dative, genitive.
+ENDINGS = {
+    "none": {
+        "masculine": ("er", "en", "em", "en"),
+        "feminine": ("e", "e", "er", "er"),
+        "neuter": ("es", "es", "em", "en"),
+        "plural": ("e", "e", "en", "er"),
+    },
+    "definite": {
+        "masculine": ("e", "en", "en", "en"),
+        "feminine": ("e", "e", "en", "en"),
+        "neuter": ("e", "e", "en", "en"),
+        "plural": ("en", "en", "en", "en"),
+    },
+    "indefinite": {
+        "masculine": ("er", "en", "en", "en"),
+        "feminine": ("e", "e", "en", "en"),
+        "neuter": ("es", "es", "en", "en"),
+        "plural": ("en", "en", "en", "en"),
+    },
+}
+
+_ENDING = "(?:e|en|em|er|es)"
+DEFINITE = re.compile(
+    rf"(?:der|die|das|des|dem|den|"
+    rf"(?:dies|jen|jed|welch|manch|solch|jeglich|all|beid|sämtlich){_ENDING})"
+)
+# A preposition joined with the definite article ("beim", "zur").
+CONTRACTIONS = frozenset(
+    "am an's ans aufs beim durchs fürs hinterm im ins überm ums unterm vom vorm zum zur".split()
+)
+INDEFINITE = re.compile(rf"(?:ein|kein|mein|dein|sein|ihr|unser|euer|eur){_ENDING}?")
+STEM_ENDINGS = ("er", "es", "en", "e")
+
+
+def _type_of(token: Token) -> str | None:
+    text = token.text.lower()
+    if text in CONTRACTIONS or DEFINITE.fullmatch(text):
+        return "definite"
+    if INDEFINITE.fullmatch(text):
+        return "indefinite"
+    return None
+
+
+def article_type(tokens: Doc, token_index: int) -> str:
+    """The type of the article before the noun at ``token_index``:
+    ``"definite"`` (der, dieser, alle, beim, …), ``"indefinite"`` (ein,
+    kein, mein, …) or ``"none"`` (no article, a number, "viele"). The
+    noun's own determiner comes from the parse, so an adjective in between
+    does not hide it; a contraction is the preposition the noun hangs on;
+    the token to the left is the fallback."""
+    token = tokens[token_index]
+    candidates = list(token.lefts)
+    if token.head.i < token.i:
+        candidates.append(token.head)
+    if token_index > 0:
+        candidates.append(tokens[token_index - 1])
+    for candidate in candidates:
+        found = _type_of(candidate)
+        if found:
+            return found
+    return "none"
+
+
+def ending(article: str, gender: str | None, case: str, number: str) -> str:
+    """The adjective ending for ``article`` (one of ARTICLE_TYPES), the
+    noun's ``gender`` (feminine where unknown), ``case`` (nom, acc, dat,
+    gen) and ``number`` (sg, pl)."""
+    column = "plural" if number == "pl" else gender if gender in ("masculine", "neuter") else "feminine"
+    return ENDINGS[article][column][CASES.index(case)]
+
+
+def adjectival_stem(forms: dict) -> str | None:
+    """The stem of a noun made from an adjective: its dative plural without
+    "-en", else its base form without its ending."""
+    plural = forms.get("pl_dat") or ""
+    if plural.endswith("en"):
+        return plural[:-2]
+    base = forms.get("base_form") or ""
+    for suffix in STEM_ENDINGS:
+        if base.endswith(suffix) and len(base) > len(suffix):
+            return base[: -len(suffix)]
+    return None
+
+
+def adjectival_form(forms: dict, column: str, article: str, gender: str | None) -> str | None:
+    """The form of a noun made from an adjective for a column of the noun
+    table (``sg_dat``, ``pl_nom``, ``sg_gen_2``, ``base_form``) after an
+    article of type ``article``."""
+    if column == "base_form":
+        return forms.get("base_form")
+    parts = column.split("_")
+    if len(parts) < 2 or parts[0] not in ("sg", "pl") or parts[1] not in CASES:
+        return forms.get(column)
+    stem = adjectival_stem(forms)
+    if stem is None:
+        return forms.get(column)
+    return stem + ending(article, gender, parts[1], parts[0])
