@@ -224,3 +224,22 @@ def test_the_inklusivum_check_reads_an_added_person_noun():
 def test_the_lists_are_sets():
     db = loaded_db()
     assert isinstance(db.person_words["en"], set) and isinstance(db.misc_words["fr"], set)
+
+
+def test_an_animal_beats_person_on_a_tie():
+    # "lion": the animal, and figuratively a celebrity.
+    assert one_class(Counter({"animal": 1, "person": 1})) == "animal"
+
+
+def test_animals_are_not_person_words():
+    # As many animal as person senses: the animal wins the tie. A word with
+    # more person senses ("wolf" in OEWN, "a man who is aggressive with
+    # women") stays a person.
+    db = loaded_db()
+    assert not {"lion", "louve"} & db.person_words["fr"]
+    assert not {"lion", "bear"} & db.person_words["en"]
+    assert "löwe" not in db.person_words["de"]
+
+
+def test_a_named_person_does_not_make_a_common_noun_a_person_word():
+    assert "baum" not in loaded_db().person_words["de"]

@@ -1,6 +1,6 @@
-"""The class of a noun (person, group, organization, location, abstract,
-thing), merged from the class sources, corrections and Witty's data when
-the word-data cache is built (app/word_forms.py).
+"""The class of a noun (animal, person, group, organization, location,
+abstract, thing), merged from the class sources, corrections and Witty's
+data when the word-data cache is built (app/word_forms.py).
 
 The sources are files built by bin/build_noun_classes.py, which count the
 senses per class of each noun: Open English WordNet (English), OdeNet
@@ -16,7 +16,10 @@ from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
 
-CLASSES = ("person", "group", "organization", "location", "abstract", "thing")
+# In the order that decides a tie: an animal with a figurative person sense
+# ("lion") is an animal, a noun with as many person as other senses
+# ("Leiter") a person.
+CLASSES = ("animal", "person", "group", "organization", "location", "abstract", "thing")
 SOURCE_ORDER = {
     "en": ("oewn",),
     "de": ("odenet",),
@@ -56,8 +59,8 @@ def read_classes(path: Path) -> dict[str, Counter]:
 
 
 def one_class(counts: Counter) -> str:
-    """The class with the most senses; on a tie, person, then group, so
-    that the rules that are not for people keep firing."""
+    """The class with the most senses; on a tie, the first in CLASSES:
+    animal, then person, then group."""
     return max(counts, key=lambda name: (counts[name], -CLASSES.index(name)))
 
 

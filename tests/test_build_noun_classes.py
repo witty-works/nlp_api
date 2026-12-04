@@ -4,7 +4,7 @@ from collections import Counter
 
 import pytest
 
-from bin.build_noun_classes import ili_lexfiles, wordnet_classes, write_classes
+from bin.build_noun_classes import ili_lexfiles, named_ilis, wordnet_classes, write_classes
 
 HEAD = (
     '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -302,3 +302,51 @@ def test_an_unknown_value_parent_is_skipped():
         return {"results": {"bindings": []}}
 
     assert wikidata_classes(fetch) == {"juge": Counter({"person": 1})}
+
+
+def test_an_animal_sense_is_an_animal(tmp_path):
+    path = lmf(
+        tmp_path,
+        "oewn.xml",
+        [("lion", "n", ["s1", "s2"])],
+        [("s1", "i1", 'lexfile="noun.animal"'), ("s2", "i2", 'lexfile="noun.person"')],
+    )
+    assert wordnet_classes(path) == {"lion": Counter({"animal": 1, "person": 1})}
+
+
+def plus(tmp_path):
+    """Open English WordNet's plus edition: L. Frank Baum, a named
+    instance, has ILI i7."""
+    path = tmp_path / "oewn-plus.xml"
+    path.write_text(
+        HEAD
+        + '<Synset id="o1" ili="i7" partOfSpeech="n" lexfile="noun.person">'
+        + "<Definition>United States writer of children's books</Definition>"
+        + '<SynsetRelation relType="instance_hypernym" target="o2"/></Synset>\n'
+        + '<Synset id="o2" ili="i8" partOfSpeech="n" lexfile="noun.person"><Definition>writes</Definition></Synset>\n'
+        + TAIL,
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_a_named_instance_is_found_in_the_plus_edition(tmp_path):
+    assert named_ilis(plus(tmp_path)) == {"i7"}
+
+
+def test_a_named_person_sense_is_left_out(tmp_path):
+    # OdeNet lists L. Frank Baum under "Baum", where case cannot tell a
+    # name from the common noun.
+    path = lmf(
+        tmp_path,
+        "odenet.xml",
+        [("Baum", "n", ["s1", "s2"])],
+        [("s1", "i1", 'dc:subject="noun.plant"'), ("s2", "i7", 'dc:subject="noun.person"')],
+    )
+    assert wordnet_classes(path, named=named_ilis(plus(tmp_path))) == {"Baum": Counter({"thing": 1})}
+
+
+def test_a_named_person_sense_is_left_out_by_ili(tmp_path):
+    wolf = lmf(tmp_path, "wolf.xml", [("hugo", "n", ["s1"]), ("écrivain", "n", ["s2"])], [("s1", "i7", ""), ("s2", "i8", "")])
+    lexfiles = ili_lexfiles(plus(tmp_path))
+    assert wordnet_classes(wolf, lexfiles, named_ilis(plus(tmp_path))) == {"écrivain": Counter({"person": 1})}

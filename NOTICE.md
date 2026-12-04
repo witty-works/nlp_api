@@ -43,11 +43,11 @@ The [german-nouns](https://github.com/gambolputty/german-nouns) package supplied
 
 ## Noun classes from Open English WordNet (CC BY 4.0)
 
-[training_data/word_forms/oewn/en.tsv.gz](training_data/word_forms/oewn/en.tsv.gz) holds, for each single-word English noun in [Open English WordNet](https://github.com/globalwordnet/english-wordnet), the number of its senses in each class (person, group, location, abstract, thing). It is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Witty Works derived it with [bin/build_noun_classes.py](bin/build_noun_classes.py) from the lexicographer file of each sense. The file's header names the release and its hash.
+[training_data/word_forms/oewn/en.tsv.gz](training_data/word_forms/oewn/en.tsv.gz) holds, for each single-word English noun in [Open English WordNet](https://github.com/globalwordnet/english-wordnet), the number of its senses in each class (animal, person, group, location, abstract, thing). It is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Witty Works derived it with [bin/build_noun_classes.py](bin/build_noun_classes.py) from the lexicographer file of each sense. The file's header names the release and its hash.
 
 ## Noun classes from OdeNet (CC BY-SA 4.0)
 
-[training_data/word_forms/odenet/de.tsv.gz](training_data/word_forms/odenet/de.tsv.gz) holds the same for German nouns in [OdeNet](https://github.com/hdaSprachtechnologie/odenet), the Offenes Deutsches WordNet by Melanie Siegel and Francis Bond. It is under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Where OdeNet gives a sense no lexicographer file, the file of the Open English WordNet sense with the same interlingual index is used.
+[training_data/word_forms/odenet/de.tsv.gz](training_data/word_forms/odenet/de.tsv.gz) holds the same for German nouns in [OdeNet](https://github.com/hdaSprachtechnologie/odenet), the Offenes Deutsches WordNet by Melanie Siegel and Francis Bond. It is under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Where OdeNet gives a sense no lexicographer file, the file of the Open English WordNet sense with the same interlingual index is used. Senses of persons known by name are left out, as listed in Open English WordNet's plus edition.
 
 ## Noun classes from Wikidata lexemes (CC0)
 
