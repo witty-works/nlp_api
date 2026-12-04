@@ -195,6 +195,21 @@ def french_form(pos: str, text: str, tags: list[str]) -> tuple[str, list[str]] |
     return None
 
 
+def french_markers(pos: str, tags: set[str]) -> set[str]:
+    """The markers French tags give an entry, from the entry or from the
+    table's cell for the word itself: ``invariable`` ("Invariable" in
+    fr-inv; a noun of both numbers, "corps"), and both genders where they
+    come together ("Masculin et féminin"). One gender alone heads a table
+    ("animal") and marks nothing. An adjective of both numbers in one cell
+    ("frais") still changes in the feminine."""
+    markers = tags & {"invariable"}
+    if {"masculine", "feminine"} <= tags:
+        markers |= {"masculine", "feminine"}
+    if pos == "noun" and {"singular", "plural"} <= tags:
+        markers.add("invariable")
+    return markers
+
+
 def is_french_form_of(word: str, form: str) -> bool:
     """Whether ``form`` can be a form of the French ``word``: one word
     (hyphens allowed, "non-binaires"), not text or a suffix, nor a
@@ -218,6 +233,8 @@ def entry_of(entry: dict, lang: str = "en") -> dict:
         # "find") is not a meaning of this one.
         if "form-of" not in tags:
             senses += 1
+    if lang == "fr":
+        markers |= french_markers(entry.get("pos", ""), set(entry.get("tags") or []))
     for head in entry.get("head_templates", []):
         expansion = head.get("expansion", "")
         markers |= {m for text, m in HEAD_MARKERS.items() if text in expansion}
@@ -240,6 +257,10 @@ def entry_of(entry: dict, lang: str = "en") -> dict:
                 forms.setdefault((text, tuple(sorted(tags))), None)
             continue
         if lang == "fr":
+            if text == entry.get("word"):
+                # The cell for the word itself (wiktextract #1753 and later).
+                markers |= french_markers(entry.get("pos", ""), set(tags))
+                continue
             kept = french_form(entry.get("pos", ""), text, tags)
             if (
                 kept
