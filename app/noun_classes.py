@@ -2,12 +2,13 @@
 abstract, thing), merged from the class sources, corrections and Witty's
 data when the word-data cache is built (app/word_forms.py).
 
-The sources are files built by bin/build_noun_classes.py, which count the
-senses per class of each noun: Open English WordNet (English), OdeNet
-(German), and for French Wiktionary's person marker, Wikidata lexemes and
-WOLF, in that order. A source answers only where the ones before it give no
-class; Wikidata answers only person or group, since it does not tell an
-abstract noun from a thing. A correction of a class source sets or removes
+Person and group come from Wiktionary's definitions (definitions/<lang>.tsv.gz,
+built by bin/build_person_classes.py). The other classes come from a WordNet
+(bin/build_noun_classes.py): Open English WordNet (English), OdeNet
+(German), WOLF (French), which count the senses per class of each noun; a
+WordNet no longer answers person or group, since a rare person sense made
+things person words ("computer"). A source answers only where the one
+before it gives no class. A correction of a class source sets or removes
 that source's class of a word, and Witty's class takes precedence over all.
 """
 
@@ -17,28 +18,24 @@ from collections.abc import Iterable
 from pathlib import Path
 
 # In the order that decides a tie: an animal with a figurative person sense
-# ("lion") is an animal, a noun with as many person as other senses
-# ("Leiter") a person.
+# ("lion") is an animal. A WordNet whose senses tie person with another
+# class gives the person, which it does not answer, so the noun is left to
+# the definitions.
 CLASSES = ("animal", "person", "group", "organization", "location", "abstract", "thing")
 SOURCE_ORDER = {
-    "en": ("oewn",),
-    "de": ("odenet",),
-    "fr": ("wiktionary", "wikidata", "wolf"),
+    "en": ("definitions", "oewn"),
+    "de": ("definitions", "odenet"),
+    "fr": ("definitions", "wolf"),
 }
 # Sources that answer only with these classes; another result lets the
 # next source answer.
-ONLY = {"wikidata": {"person", "group"}}
+_OTHER = {"animal", "organization", "location", "abstract", "thing"}
+ONLY = {"definitions": {"person", "group"}, "oewn": _OTHER, "odenet": _OTHER, "wolf": _OTHER}
 
 
 def class_files(lang: str, directory: Path) -> dict[str, Path]:
-    """The class file of each source of ``lang`` built by
-    bin/build_noun_classes.py (Wiktionary's person marker is in its own
-    file)."""
-    return {
-        source: directory / source / f"{lang}.tsv.gz"
-        for source in SOURCE_ORDER.get(lang, ())
-        if source != "wiktionary"
-    }
+    """The class file of each source of ``lang``."""
+    return {source: directory / source / f"{lang}.tsv.gz" for source in SOURCE_ORDER.get(lang, ())}
 
 
 def read_classes(path: Path) -> dict[str, Counter]:

@@ -2,6 +2,8 @@
 Witty's data (app/noun_classes.py, the word-data cache)."""
 
 import gzip
+
+import pytest
 import sqlite3
 from collections import Counter
 
@@ -46,33 +48,41 @@ def data(tmp_path, lang, wiktionary=(), classes=None, corrections=(), witty=()):
     return WordForms(lang, tmp_path)
 
 
-def test_one_source_gives_the_class(tmp_path):
-    forms = data(tmp_path, "en", classes={"oewn": [("teacher", "person:2"), ("idea", "abstract:3;thing:1")]})
+def test_persons_come_from_the_definitions_and_other_classes_from_the_wordnet(tmp_path):
+    forms = data(
+        tmp_path,
+        "en",
+        classes={
+            "definitions": [("teacher", "person:1")],
+            "oewn": [("teacher", "person:2"), ("idea", "abstract:3;thing:1")],
+        },
+    )
     assert forms.noun_class("teacher") == "person"
     assert forms.noun_class("idea") == "abstract"
     assert forms.noun_class("xyzzy") is None
 
 
-def test_french_sources_in_order(tmp_path):
+def test_a_wordnet_person_majority_gives_no_class(tmp_path):
+    # "computer": one person and one thing sense in Open English WordNet;
+    # a rare person sense made things person words.
+    forms = data(tmp_path, "en", classes={"oewn": [("computer", "person:1;thing:1"), ("clerk", "person:3")]})
+    assert forms.noun_class("computer") is None
+    assert forms.noun_class("clerk") is None
+
+
+def test_french_definitions_before_wolf(tmp_path):
     forms = data(
         tmp_path,
         "fr",
-        wiktionary=[("capitaine", "noun", "masculine,person", "capitaines:plural")],
         classes={
-            "wikidata": [("équipe", "group:1")],
-            "wolf": [("capitaine", "thing:3"), ("équipe", "thing:2"), ("idée", "abstract:2")],
+            "definitions": [("capitaine", "person:1"), ("équipe", "group:1")],
+            "wolf": [("capitaine", "thing:3"), ("équipe", "thing:2"), ("idée", "abstract:2"), ("huile", "person:2")],
         },
     )
-    # Wiktionary's person marker before WOLF; Wikidata before WOLF; WOLF
-    # where neither answers.
     assert forms.noun_class("capitaine") == "person"
     assert forms.noun_class("équipe") == "group"
     assert forms.noun_class("idée") == "abstract"
-
-
-def test_wikidata_other_lets_wolf_answer(tmp_path):
-    forms = data(tmp_path, "fr", classes={"wikidata": [("année", "thing:2")], "wolf": [("année", "abstract:3")]})
-    assert forms.noun_class("année") == "abstract"
+    assert forms.noun_class("huile") is None
 
 
 ROW = "{source}\t{word}\tnoun\tclass\t{action}\t{value}\tpending https://github.com/example/issues/1\treason"
@@ -85,11 +95,11 @@ def test_a_correction_sets_a_class(tmp_path):
 
 
 def test_a_correction_removes_a_class_so_the_next_source_answers(tmp_path):
-    row = ROW.format(source="wikidata", word="chien", action="remove", value="person")
+    row = ROW.format(source="definitions", word="chien", action="remove", value="person")
     forms = data(
         tmp_path,
         "fr",
-        classes={"wikidata": [("chien", "person:1")], "wolf": [("chien", "thing:6;person:3")]},
+        classes={"definitions": [("chien", "person:1")], "wolf": [("chien", "thing:6;person:3")]},
         corrections=[row],
     )
     assert forms.noun_class("chien") == "thing"
@@ -112,7 +122,7 @@ def test_a_capitalised_entry_does_not_class_the_lower_case_word(tmp_path):
 
 
 def test_german_classes_are_keyed_in_lower_case(tmp_path):
-    forms = data(tmp_path, "de", classes={"odenet": [("Leiter", "person:2;thing:2"), ("Arzt", "person:1")]})
+    forms = data(tmp_path, "de", classes={"definitions": [("Leiter", "person:1"), ("Arzt", "person:1")]})
     assert forms.noun_classes() == {"leiter": "person", "arzt": "person"}
 
 
@@ -246,3 +256,33 @@ def test_animals_are_not_person_words():
 
 def test_a_named_person_does_not_make_a_common_noun_a_person_word():
     assert "baum" not in loaded_db().person_words["de"]
+
+
+@pytest.mark.parametrize(
+    ("lang", "word"),
+    [
+        ("en", "computer"),
+        ("en", "data"),
+        ("en", "school"),
+        ("de", "flugzeug"),
+        ("de", "schule"),
+        ("fr", "machine"),
+        ("fr", "huile"),
+        # Agent nouns that are mostly a program, a device or a company;
+        # Witty's data classes them.
+        ("en", "browser"),
+        ("en", "receiver"),
+        ("en", "publisher"),
+        ("de", "anbieter"),
+        ("de", "betreiber"),
+        ("de", "veranstalter"),
+    ],
+)
+def test_a_thing_with_a_rare_person_sense_is_no_person_word(lang, word):
+    # These made rules meant for people fire on "The computer is too slow."
+    assert word not in loaded_db().person_words[lang]
+
+
+@pytest.mark.parametrize(("lang", "word"), [("en", "glassblower"), ("de", "abenteurer"), ("fr", "pâtissier")])
+def test_a_person_the_tables_lack_is_a_person_word(lang, word):
+    assert word in loaded_db().person_words[lang]

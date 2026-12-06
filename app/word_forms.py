@@ -22,7 +22,6 @@ import os
 import sqlite3
 import sys
 import tempfile
-from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -162,27 +161,17 @@ def _insert(db: sqlite3.Connection, entries: list[Entry], removed: list[Entry] =
             )
 
 
-def _insert_entries(db: sqlite3.Connection, wiktionary: Path, corrections: list) -> dict[str, Counter]:
+def _insert_entries(db: sqlite3.Connection, wiktionary: Path, corrections: list) -> None:
     """Insert Wiktionary's entries with ``corrections`` applied, and the
-    entries only corrections add; Wiktionary's person marker (French) per
-    noun, as a class source."""
+    entries only corrections add."""
     by_key: dict[tuple[str, str], list] = {}
     for correction in corrections:
         by_key.setdefault((correction.word, correction.pos), []).append(correction)
-    persons: dict[str, Counter] = {}
-
-    def insert(entries: list[Entry], removed: list[Entry] = ()) -> None:
-        _insert(db, entries, removed)
-        for entry in entries:
-            if entry.pos == "noun" and "person" in entry.markers:
-                persons[entry.word] = Counter({"person": 1})
-
     for word, pos, entries in _source_entries(wiktionary):
-        insert(apply_corrections(word, pos, entries, by_key.pop((word, pos), [])), entries)
+        _insert(db, apply_corrections(word, pos, entries, by_key.pop((word, pos), [])), entries)
     # Entries the source does not have.
     for (word, pos), rows in by_key.items():
-        insert(apply_corrections(word, pos, [], rows))
-    return persons
+        _insert(db, apply_corrections(word, pos, [], rows))
 
 
 def _insert_witty(db: sqlite3.Connection, witty: dict) -> None:
@@ -225,12 +214,9 @@ def build(lang: str, directory: Path = DATA_DIR, target: Path | None = None) -> 
         corrections = read_corrections(files["corrections"])
         # Class corrections change a class source, never Wiktionary's entries.
         class_corrections = [c for c in corrections if c.is_class]
-        persons = _insert_entries(db, files["wiktionary"], [c for c in corrections if not c.is_class])
+        _insert_entries(db, files["wiktionary"], [c for c in corrections if not c.is_class])
         witty = read_witty(files["witty"])
-        sources = {"wiktionary": persons}
-        sources.update(
-            {source: read_classes(path) for source, path in class_files(lang, directory).items()}
-        )
+        sources = {source: read_classes(path) for source, path in class_files(lang, directory).items()}
         classes = merge(
             lang,
             sources,
