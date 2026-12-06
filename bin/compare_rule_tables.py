@@ -47,7 +47,8 @@ COLUMNS = {
 NER_CLASSES = {
     "person": {"person"},
     "group": {"group"},
-    "organization": {"organization", "group"},
+    # Not group: a group word is a person word, an organization is not.
+    "organization": {"organization"},
     "location": {"location"},
     "misc": {"abstract"},
     "thing": {"thing"},
@@ -113,7 +114,9 @@ def _kind(table, merged, same: bool) -> str:
 
 def _merged(lang: str) -> tuple[Callable[[str], dict | None], Callable[[str], str | None]]:
     from app.english_forms import noun_plural
-    from app.french_forms import declension as french_declension
+    # As the API (app/db.py): a French noun the table lacks gets a row only
+    # where it names a person.
+    from app.french_forms import person_declension as french_declension
     from app.german_forms import declension as german_declension
     from app.models import BasicWordType
     from app.word_forms import word_forms
