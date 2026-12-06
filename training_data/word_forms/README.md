@@ -23,7 +23,7 @@ At first use the API loads each file into `<lang>.sqlite` next to it, which is n
 
 German Wiktionary writes a verb's forms in its conjugation table with the pronoun ("ich arbeite"). The build cuts the pronoun off and keeps the forms the rule data's German tables have columns for:
 
-- **nouns:** the four cases in both numbers, the genders, and the feminine or masculine form of a person noun ("Kundin" for "Kunde");
+- **nouns:** the four cases in both numbers, the genders, and the feminine or masculine form of a person noun ("Kundin" for "Kunde"). A noun Wiktionary declines like an adjective ("Verdächtiger", "Beamter") is marked `adjectival`: the API gives it the ending for the article before it ("dem Verdächtigen", "ein Verdächtiger") instead of a stored form;
 - **verbs:** the active present and past by person, the subjunctive II, the imperative, the past participle, the helping verb, and the infinitive with "zu" ("zu arbeiten", "aufzustehen"), with separable verbs in main-clause order ("stehe auf");
 - **adjectives:** the comparative and the superlative, without "am" ("schnellsten"). An adjective without either is kept, as one that is not compared ("absolut").
 
