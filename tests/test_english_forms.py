@@ -383,3 +383,13 @@ def test_the_form_of_a_verb_in_a_sentence(text, index, form):
 )
 def test_comparison_of_longer_adjectives(lemma, form, expected):
     assert adjective_form(lemma, form) == expected
+
+
+def test_a_comparative_a_correction_removed_is_still_read_as_one():
+    # The corrections remove "crueler" (a US spelling) so that it is not
+    # suggested; in a user's text it is still the comparative of "cruel".
+    from app.english_forms import adjective_form_of
+
+    assert adjective_form_of("crueler", "cruel") == "comparative"
+    assert adjective_form_of("cruelest", "cruel") == "superlative"
+    assert adjective_form_of("crueller", "cruel") == "comparative"
