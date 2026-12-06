@@ -159,31 +159,50 @@ def _entries(extract: pathlib.Path) -> Iterable[dict]:
                 yield entry
 
 
+def _is_candidate_entry(entry: dict, lang: str) -> bool:
+    """Whether ``entry`` is a word of ``lang`` that is not an affix."""
+    word, pos = entry.get("word"), entry.get("pos")
+    if entry.get("lang_code") != lang or not isinstance(word, str) or not word:
+        return False
+    if not isinstance(pos, str) or pos in AFFIXES:
+        return False
+    return not (word.startswith("-") or word.endswith("-"))
+
+
+def _hits(entry: dict, lang: str) -> list[tuple[dict, set[str]]]:
+    """The senses of ``entry`` that make it a candidate, with their markers;
+    a category on the whole entry counts for the sense ``_entry_sense``
+    picks."""
+    senses = [s for s in entry.get("senses") or [] if isinstance(s, dict)]
+    hits = [(s, sense_markers(s, lang)) for s in senses]
+    hits = [(s, m) for s, m in hits if m]
+    entry_markers = {
+        name
+        for name in _category_names(entry.get("categories"))
+        if is_marking_category(name, lang)
+    }
+    if entry_markers:
+        hits.append((_entry_sense(hits, senses), entry_markers))
+    return hits
+
+
+def _add(row: dict, pos: str, sense: dict, markers: set[str]) -> None:
+    if pos not in row["pos"]:
+        row["pos"].append(pos)
+    row["markers"] |= markers
+    row["form_of"] += [w for w in _form_of(sense) if w not in row["form_of"]]
+
+
 def marked(extract: pathlib.Path, lang: str) -> list[dict[str, str]]:
     """Every word of ``lang`` in ``extract`` with a marked sense or a marked
     entry, sorted."""
     found: dict[str, dict] = {}
     for entry in _entries(extract):
-        word, pos = entry.get("word"), entry.get("pos")
-        if entry.get("lang_code") != lang or not isinstance(word, str):
+        if not _is_candidate_entry(entry, lang):
             continue
-        if not isinstance(pos, str) or pos in AFFIXES:
-            continue
-        if not word or word.startswith("-") or word.endswith("-"):
-            continue
-        senses = [s for s in entry.get("senses") or [] if isinstance(s, dict)]
-        entry_markers = {
-            name
-            for name in _category_names(entry.get("categories"))
-            if is_marking_category(name, lang)
-        }
-        hits = [(s, sense_markers(s, lang)) for s in senses]
-        hits = [(s, m) for s, m in hits if m]
-        if entry_markers:
-            hits.append((_entry_sense(hits, senses), entry_markers))
-        for sense, markers in hits:
+        for sense, markers in _hits(entry, lang):
             row = found.setdefault(
-                word,
+                entry["word"],
                 {
                     "pos": [],
                     "markers": set(),
@@ -191,10 +210,7 @@ def marked(extract: pathlib.Path, lang: str) -> list[dict[str, str]]:
                     "form_of": [],
                 },
             )
-            if pos not in row["pos"]:
-                row["pos"].append(pos)
-            row["markers"] |= markers
-            row["form_of"] += [w for w in _form_of(sense) if w not in row["form_of"]]
+            _add(row, entry["pos"], sense, markers)
     return [
         {
             "word": word,
@@ -246,11 +262,10 @@ def main() -> None:
     parser.add_argument("lang", choices=sorted(TAGS))
     parser.add_argument("extract", type=pathlib.Path)
     parser.add_argument("out", type=pathlib.Path)
-    parser.add_argument("--dump", type=pathlib.Path, default=DUMP)
     args = parser.parse_args()
 
     words = marked(args.extract, args.lang)
-    listed = candidates(words, rule_lemmas(args.dump, args.lang))
+    listed = candidates(words, rule_lemmas(DUMP, args.lang))
     write(listed, args.out)
     print(
         f"{args.lang}: {len(words)} marked words, {len(words) - len(listed)} "
