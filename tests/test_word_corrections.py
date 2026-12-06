@@ -307,3 +307,28 @@ def test_witty_rows_are_sorted_and_unique(tmp_path):
 
 def test_no_witty_file_means_no_rows(tmp_path):
     assert read_witty(tmp_path / "xx.tsv") == {}
+
+
+def test_a_correction_of_a_capitalised_word_the_api_never_reaches_fails():
+    # The API looks a capitalised word up in lower case first: a correction
+    # of "Black" changes nothing while "black" has an entry.
+    black = Entry("black", "noun", frozenset(), (("blacks", frozenset({"plural"})),))
+    capital = Entry("Black", "noun", frozenset(), (("Blacks", frozenset({"plural"})),))
+    row = corr("Black", "noun", "plural", "set", "Black people")
+    assert ("shadowed", "Black people") in kinds([row], [black, capital])
+    assert ("shadowed", "Black people") not in kinds([row], [capital])
+
+
+def test_an_unknown_tag_or_marker_fails():
+    known = {"adj": ({"comparative", "superlative"}, {"not-comparable"})}
+
+    def found(row):
+        return [
+            f.kind
+            for f in check_corrections([row], lambda w, p: [CRUEL] if (w, p) == ("cruel", "adj") else [], known)
+        ]
+
+    assert "unknown" in found(corr(field="comparitive", action="set", value="crueller"))
+    assert "unknown" in found(corr(field="marker", action="set", value="uncountible"))
+    assert "unknown" not in found(corr(field="comparative", action="set", value="crueller"))
+    assert "unknown" not in found(corr(field="marker", action="set", value="not-comparable"))

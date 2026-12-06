@@ -40,17 +40,19 @@ Do not edit `en.tsv.gz` by hand. A wrong form is corrected in Wiktionary, from w
 | source | `wiktionary` |
 | word, pos | the entry, with the word as Wiktionary writes it ("Muslim") and the part of speech as above |
 | field | `marker`, or the tags of the forms changed, sorted and joined with dots as in the forms column (`comparative`, `participle.past`) |
-| action | `remove` takes out that marker or that form; `set` adds the marker, or replaces all forms with exactly those tags by the value (in the place of the first) |
+| action | `remove` takes out that marker, or stops the API from suggesting that form (it still reads the form in a user's text as what it is); `set` adds the marker, or replaces all forms with exactly those tags by the value (in the place of the first) |
 | value | the marker or form |
 | report | the URL where the change was raised with Wiktionary, or `pending` and the URL of our tracking issue while it is not raised yet |
 | reason | why, with a source for the claim where there is one |
 
-A change applies to every entry of the word kept for that part of speech. A `set` on a word Wiktionary does not have adds an entry. A field takes one `set`; to keep a second form, remove the others instead. Cells have no spaces around them; a form of several words is only a "more"/"most" comparison.
+A change applies to every entry of the word kept for that part of speech, so a `set` gives every sense the same form. A `set` on a word Wiktionary does not have adds an entry. The API looks a capitalised word up in lower case first, so a change to "Black" only takes effect where Wiktionary has no "black"; a change to "black" also applies to "Black" written at the start of a sentence. A field takes one `set`; to keep a second form, remove the others instead. Cells have no spaces around them; a form of several words is only a "more"/"most" comparison.
 
 `tests/test_word_data_files.py` checks the file:
 
 - **Every row still changes something.** A row whose change Wiktionary has made in the meantime fails the test; remove it.
 - **A word in another case than Wiktionary's fails**, since it would add a second entry instead of correcting one.
+- **A change the API never reaches fails:** one to a capitalised word that Wiktionary also has in lower case.
+- **Tags and markers Wiktionary never uses for that part of speech fail**, so that a misspelling ("comparitive") does not pass as a change.
 - **Pending rows and added entries are listed** in the warnings at the end of the test run, so that none is forgotten.
 
 Rows are sorted by word, part of speech, field and value, so that changes to the file stay readable.

@@ -14,18 +14,23 @@ LANGUAGES = sorted(path.name.split(".")[0] for path in DATA_DIR.glob("*.tsv.gz")
 
 def source_entries(path, keys):
     """The uncorrected entries of the Wiktionary file at ``path`` for each
-    of ``keys`` (word, part of speech), in one pass over the file."""
+    of ``keys`` (word, part of speech), and the tags and markers the file
+    uses per part of speech, in one pass over the file."""
     entries = {}
+    known = {}
     with gzip.open(path, "rt", encoding="utf-8") as lines:
         for line in lines:
             if line.startswith("#"):
                 continue
             word, pos, markers, forms = line.rstrip("\n").split("\t")
+            entry = Entry(word, pos, frozenset(m for m in markers.split(",") if m), _parse_forms(forms))
+            tags, used = known.setdefault(pos, (set(), set()))
+            used |= entry.markers
+            for _, own in entry.forms:
+                tags |= own
             if (word, pos) in keys:
-                entries.setdefault((word, pos), []).append(
-                    Entry(word, pos, frozenset(m for m in markers.split(",") if m), _parse_forms(forms))
-                )
-    return entries
+                entries.setdefault((word, pos), []).append(entry)
+    return entries, known
 
 
 def findings(lang):
@@ -37,8 +42,8 @@ def findings(lang):
         for c in corrections
         for variant in (c.word, c.word.lower(), c.word[:1].upper() + c.word[1:].lower())
     }
-    entries = source_entries(files["wiktionary"], keys)
-    return check_corrections(corrections, lambda word, pos: entries.get((word, pos), []))
+    entries, known = source_entries(files["wiktionary"], keys)
+    return check_corrections(corrections, lambda word, pos: entries.get((word, pos), []), known)
 
 
 def describe(finding):
@@ -60,7 +65,9 @@ def test_the_hand_edited_files_are_valid(lang):
 @pytest.mark.parametrize("lang", LANGUAGES)
 def test_no_correction_is_stale_or_in_the_wrong_case(lang):
     # A stale correction is one Wiktionary now agrees with: remove the row.
-    problems = [f for f in findings(lang) if f.kind in ("stale", "case")]
+    # A shadowed one corrects a capitalised entry the API never reaches; an
+    # unknown one names tags or a marker the source never uses (a typo).
+    problems = [f for f in findings(lang) if f.kind in ("stale", "case", "shadowed", "unknown")]
     assert problems == [], "\n".join(map(describe, problems))
 
 
