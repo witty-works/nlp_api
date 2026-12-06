@@ -125,7 +125,9 @@ def test_a_correction_changes_the_entry_and_its_forms(tmp_path):
     data = WordForms("xx", tmp_path)
     [entry] = data.entries("child", "noun")
     assert entry.forms == ()
-    assert data.lemmas_of("children", "noun") == []
+    # Removed means "not suggested": in a user's text "children" is still
+    # read as the plural of "child".
+    assert data.lemmas_of("children", "noun") == [("child", frozenset({"plural"}))]
     # Other words are as in the source.
     assert data.lemmas_of("led", "verb")
 
