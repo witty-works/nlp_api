@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
 # Wiktionary gives forms and markers; the others a noun's class
 # (app/noun_classes.py).
-CLASS_SOURCES = frozenset({"oewn", "odenet", "wikidata", "wolf"})
+CLASS_SOURCES = frozenset({"definitions", "oewn", "odenet", "wolf"})
 SOURCES = frozenset({"wiktionary"}) | CLASS_SOURCES
 POS = frozenset({"noun", "verb", "adj"})
 ACTIONS = frozenset({"set", "remove"})
