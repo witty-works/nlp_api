@@ -116,7 +116,20 @@ def _source_entries(path: Path):
             yield word, pos, entries
 
 
-def _insert(db: sqlite3.Connection, entries: list[Entry]) -> None:
+def _insert(db: sqlite3.Connection, entries: list[Entry], removed: list[Entry] = ()) -> None:
+    """Insert ``entries``, and index the forms corrections removed from
+    them (``removed``, the uncorrected entries): a removed form is not
+    suggested, but still read as what it is in a user's text."""
+    kept = {(entry.word, entry.pos, form) for entry in entries for form in entry.forms}
+    db.executemany(
+        "INSERT INTO forms VALUES (?, ?, ?, ?)",
+        [
+            (form, entry.word, entry.pos, ".".join(sorted(tags)))
+            for entry in removed
+            for form, tags in entry.forms
+            if form != entry.word and (entry.word, entry.pos, (form, tags)) not in kept
+        ],
+    )
     for entry in entries:
         forms = _encode_forms(entry.forms)
         db.execute(
@@ -156,7 +169,7 @@ def build(lang: str, directory: Path = DATA_DIR, target: Path | None = None) -> 
         for correction in corrections:
             by_key.setdefault((correction.word, correction.pos), []).append(correction)
         for word, pos, entries in _source_entries(files["wiktionary"]):
-            _insert(db, apply_corrections(word, pos, entries, by_key.pop((word, pos), [])))
+            _insert(db, apply_corrections(word, pos, entries, by_key.pop((word, pos), [])), entries)
         # Entries the source does not have.
         for (word, pos), rows in by_key.items():
             _insert(db, apply_corrections(word, pos, [], rows))
