@@ -232,11 +232,15 @@ def declension(text: str, word_type: BasicWordType) -> dict | None:
 def is_participle_noun(word: str) -> bool:
     """Whether the German noun ``word`` is made from a present participle
     ("Programmierende", "Lehrender"): it ends in "-ende", "-ender" or
-    "-enden", and what comes before "-end" is a verb's stem in the word
-    data ("programmieren"). "Projektende" and "Wochenende" are not."""
+    "-enden", and what comes before "-end" ends in a verb's stem of at
+    least three letters in the word data ("programmieren", "geben" in
+    "Auftraggebende"). "Projektende" and "Wochenende" are not."""
     lower = word.lower()
+    data = word_forms("de")
     for ending in ("ende", "ender", "enden"):
         if lower.endswith(ending) and len(lower) > len(ending) + 2:
             stem = lower[: -len(ending)]
-            return bool(word_forms("de").entries(stem + "en", "verb"))
+            return any(
+                data.entries(stem[start:] + "en", "verb") for start in range(len(stem) - 2)
+            )
     return False
