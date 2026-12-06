@@ -16,9 +16,6 @@ resolution-markers = [
     "python_full_version < '3.13' and sys_platform == 'darwin'",
 ]
 
-[manifest]
-excludes = ["wiktionary-de-parser"]
-
 [[package]]
 name = "accelerate"
 version = "1.16.0"
@@ -1056,15 +1053,6 @@ wheels = [
 [package.optional-dependencies]
 http = [
     { name = "aiohttp" },
-]
-
-[[package]]
-name = "german-nouns"
-version = "1.2.5"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/bc/b9/3d803c566f752b6c64bd5bed6438b78e5ca31305bf33037a257101a7ccbf/german-nouns-1.2.5.tar.gz", hash = "sha256:1258f2917db364d3661a651a47d1089c8ef40bddbe061e43cb529dae5f13ce54", size = 3073277, upload-time = "2022-07-17T16:48:10.333Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/3f/e5/466f9559d9b2a413a1f5de3dac398d36ddafd1abfaa942660277234dc8e1/german_nouns-1.2.5-py3-none-any.whl", hash = "sha256:0f113c59ea331aae750bc03c7b6c7217bae975c6677b4df8d8932093093f509f", size = 3111274, upload-time = "2022-07-17T16:48:15.031Z" },
 ]
 
 [[package]]
@@ -3511,7 +3499,6 @@ dependencies = [
     { name = "fakeredis" },
     { name = "fastapi" },
     { name = "fasttext-predict" },
-    { name = "german-nouns" },
     { name = "gunicorn" },
     { name = "json-repair" },
     { name = "litellm" },
@@ -3570,7 +3557,6 @@ requires-dist = [
     { name = "fakeredis" },
     { name = "fastapi", specifier = ">=0.115.0" },
     { name = "fasttext-predict" },
-    { name = "german-nouns" },
     { name = "gunicorn" },
     { name = "json-repair", specifier = ">=0.28.3" },
     { name = "litellm", specifier = ">=1.60.0" },

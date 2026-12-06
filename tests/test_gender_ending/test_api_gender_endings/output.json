@@ -84,7 +84,12 @@
                     "text": "Kundschaft"
                 },
                 {
-                    "sentence_fit": "rewrite",
+                    "edit": {
+                        "end": 37,
+                        "start": 23,
+                        "text": "unserer Klientel"
+                    },
+                    "sentence_fit": "edit",
                     "text": "Klientel"
                 },
                 {

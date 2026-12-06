@@ -89,9 +89,7 @@ COPY --from=deps /tmp/requirements.txt /tmp/torch.txt /tmp/models.txt \
 # A venv rather than --prefix, so the target environment starts empty and
 # nothing can be skipped as "already satisfied". Every install is --no-deps and
 # checked against hashes: the export already lists every dependency the lock
-# resolved, and a package's own metadata must not add more (german-nouns
-# declares wiktionary-de-parser, which pyproject.toml excludes, and with it an
-# old lxml).
+# resolved, and a package's own metadata must not add more.
 RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install --upgrade pip \
     && /opt/venv/bin/pip install --no-deps --require-hashes \
@@ -172,7 +170,7 @@ USER appuser
 # built here, it is not rebuilt in each container. Built as appuser, which
 # reads it, so that it is readable by its owner only and not copied into a
 # second layer by a chown. A container run as another user cannot read it.
-RUN cd /code && /opt/venv/bin/python -m app.word_forms en
+RUN cd /code && /opt/venv/bin/python -m app.word_forms en de
 
 # Baked in rather than read from .git so /version reports the revision the
 # image actually contains, not whatever the build context happened to be.

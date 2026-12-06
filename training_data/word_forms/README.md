@@ -15,7 +15,19 @@ After the `#` header lines, which name the extract and its SHA-256, one line per
 
 Only single words are kept. Of their forms, those Wiktionary tags as alternative, variant, abbreviation, archaic, obsolete, dated, rare, dialectal, colloquial, nonstandard, proscribed, misspelling, pronunciation spelling or romanization are left out (`DROP_FORM_TAGS` in [bin/build_word_forms.py](../../bin/build_word_forms.py)), and so are entries that are not forms: text ('"Mohawks" in all other senses'), suffixes ("-s"), phrases other than "more"/"most" comparisons, and plurals that start with another letter than the noun ("fathers-to-be" listed for "parent-to-be"). This also leaves out some genuine plurals of loanwords formed with a prefix ("Basotho"); such a word stays as it is. Forms with a regional label (`US`, `Southern-US`) are kept; the API uses one only where no unlabelled form is listed.
 
-At first use the API loads the file into `en.sqlite` next to it, which is not committed; the Docker image builds it at build time (`python -m app.word_forms en`).
+`de.tsv.gz` holds the forms of German nouns, verbs and adjectives, and a noun's genders, for words missing from the rule data's German tables ([app/german_forms.py](../../app/german_forms.py)). It comes from [German Wiktionary](https://de.wiktionary.org/), by its contributors, as extracted by [kaikki.org](https://kaikki.org/dewiktionary/), under the same licences.
+
+At first use the API loads each file into `<lang>.sqlite` next to it, which is not committed; the Docker image builds them at build time (`python -m app.word_forms en de`).
+
+## German forms come from German Wiktionary
+
+German Wiktionary writes a verb's forms in its conjugation table with the pronoun ("ich arbeite"). The build cuts the pronoun off and keeps the forms the rule data's German tables have columns for:
+
+- **nouns:** the four cases in both numbers, the genders, and the feminine or masculine form of a person noun ("Kundin" for "Kunde");
+- **verbs:** the active present and past by person, the subjunctive II, the imperative, the past participle, the helping verb, and the infinitive with "zu" ("zu arbeiten", "aufzustehen"), with separable verbs in main-clause order ("stehe auf");
+- **adjectives:** the comparative and the superlative, without "am" ("schnellsten"). An adjective without either is kept, as one that is not compared ("absolut").
+
+German nouns of the same spelling often differ in gender and kind ("der Kunde", the customer, and "die Kunde", news), so every noun entry is kept, the one with the most senses first; `app/german_forms.py` prefers the person noun.
 
 ## Rebuilding
 
@@ -27,9 +39,11 @@ At first use the API loads the file into `en.sqlite` next to it, which is not co
        --source-url https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl.gz
    ```
 
+   For German: `uv run python -m bin.build_word_forms de path/to/raw-wiktextract-data.jsonl.gz --source-url https://kaikki.org/dewiktionary/raw-wiktextract-data.jsonl.gz` (about 310 MB compressed, from the same address).
+
 3. Review the diff of the forms that changed, and run `tests/test_english_forms.py` and `tests/test_word_data_files.py`. Remove the corrections the second reports as stale.
 
-Do not edit `en.tsv.gz` by hand. A wrong form is corrected in Wiktionary, from where it comes back with the next extract, and overridden in `corrections/` until then.
+Do not edit the `.tsv.gz` files by hand. A wrong form is corrected in Wiktionary, from where it comes back with the next extract, and overridden in `corrections/` until then.
 
 ## Corrections override Wiktionary until the entry is fixed there
 

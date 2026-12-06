@@ -12,6 +12,7 @@ from app.models import (
 )
 from app.helper import is_addon_enabled, is_gender_star_ending, upperfirst
 from app.categories import get_category_name
+from app.german_forms import declension as german_declension
 from app.query_definitions import (
     declensions_config,
     alternative_columns,
@@ -570,6 +571,10 @@ class Db:
         rows = await self.fetch_rows(query, parameters)
 
         forms = None if len(rows) == 0 else dict(zip(columns, rows[0]))
+        if forms is None and lang == LangType.DE:
+            # A word the table lacks takes its forms from German Wiktionary
+            # (training_data/word_forms/de.tsv.gz), in the table's columns.
+            forms = german_declension(text, word_type)
         if token is not None:
             token._.forms = forms
 

@@ -109,3 +109,135 @@ def test_the_letter_check_is_for_noun_plurals_only(tmp_path):
     be = dict(verb(1, [("are", ["plural", "present"]), ("was", ["past"])]), word="be")
     [entry] = collect(extract(tmp_path, be), "en")[("be", "verb")]
     assert [form for form, _ in entry["forms"]] == ["are", "was"]
+
+
+def german(tmp_path, *entries):
+    path = tmp_path / "de.jsonl.gz"
+    with gzip.open(path, "wt", encoding="utf-8") as f:
+        for entry in entries:
+            f.write(json.dumps({"lang_code": "de", "senses": [{"glosses": ["x"]}], **entry}) + "\n")
+    return path
+
+
+def forms(word, pos, rows):
+    return {"word": word, "pos": pos, "forms": [{"form": form, "tags": tags} for form, tags in rows]}
+
+
+def test_german_noun_keeps_cases_gender_and_pair(tmp_path):
+    kunde = dict(
+        forms(
+            "Kunde",
+            "noun",
+            [
+                ("Kundin", ["feminine"]),
+                ("Kunde", ["nominative", "singular"]),
+                ("Kunden", ["genitive", "plural"]),
+                ("Kunden", ["genitive", "singular"]),
+            ],
+        ),
+        tags=["masculine"],
+    )
+    [entry] = collect(german(tmp_path, kunde), "de")[("Kunde", "noun")]
+    assert entry["markers"] == {"masculine"}
+    assert entry["forms"] == [
+        ("Kundin", ("feminine",)),
+        ("Kunde", ("nominative", "singular")),
+        ("Kunden", ("genitive", "plural")),
+        ("Kunden", ("genitive", "singular")),
+    ]
+
+
+def test_german_verb_forms_lose_their_pronoun(tmp_path):
+    arbeiten = forms(
+        "arbeiten",
+        "verb",
+        [
+            ("arbeite", ["present"]),
+            ("gearbeitet", ["participle-2", "perfect"]),
+            ("haben", ["auxiliary", "perfect"]),
+            ("arbeite!", ["imperative", "singular"]),
+            ("arbeitet!", ["imperative", "plural"]),
+            ("zu arbeiten", ["active", "extended", "infinitive"]),
+            ("gearbeitet zu haben", ["active", "extended", "infinitive", "perfect"]),
+            ("arbeiten Sie!", ["imperative", "honorific", "present", "active"]),
+            ("ich arbeite", ["first-person", "singular", "present", "active", "indicative"]),
+            ("ich arbeite", ["first-person", "singular", "present", "active", "subjunctive-i"]),
+            ("es wird gearbeitet", ["third-person", "singular", "present", "processual-passive", "indicative"]),
+            ("er/sie/es arbeitet", ["third-person", "singular", "present", "active", "indicative"]),
+            ("ich arbeitete", ["first-person", "singular", "past", "active", "subjunctive-ii"]),
+            ("ich habe gearbeitet", ["first-person", "singular", "perfect", "active", "indicative"]),
+        ],
+    )
+    [entry] = collect(german(tmp_path, arbeiten), "de")[("arbeiten", "verb")]
+    assert entry["forms"] == [
+        ("gearbeitet", ("participle-2", "perfect")),
+        ("haben", ("auxiliary", "perfect")),
+        ("arbeite", ("imperative", "singular")),
+        ("arbeitet", ("imperative", "plural")),
+        ("zu arbeiten", ("active", "extended", "infinitive")),
+        ("arbeite", ("active", "first-person", "indicative", "present", "singular")),
+        ("arbeitet", ("active", "indicative", "present", "singular", "third-person")),
+        ("arbeitete", ("active", "first-person", "past", "singular", "subjunctive-ii")),
+    ]
+
+
+def test_a_separable_verb_keeps_its_particle(tmp_path):
+    aufstehen = forms(
+        "aufstehen",
+        "verb",
+        [
+            ("sein", ["auxiliary", "perfect"]),
+            ("aufzustehen", ["auxiliary", "auxiliary verb", "active", "extended", "infinitive"]),
+            ("ich stehe auf", ["auxiliary", "first-person", "singular", "present", "active", "main-clause", "indicative"]),
+            ("ich aufstehe", ["auxiliary", "first-person", "singular", "present", "active", "subordinate-clause", "indicative"]),
+        ],
+    )
+    [entry] = collect(german(tmp_path, aufstehen), "de")[("aufstehen", "verb")]
+    texts = [form for form, _ in entry["forms"]]
+    assert texts == ["sein", "aufzustehen", "stehe auf"]
+
+
+def test_german_superlative_without_am(tmp_path):
+    schnell = forms(
+        "schnell",
+        "adj",
+        [
+            ("schnell", ["positive"]),
+            ("schneller", ["comparative"]),
+            ("am schnellsten", ["superlative"]),
+            ("schneller", ["positive", "nominative", "strong", "singular", "masculine"]),
+        ],
+    )
+    [entry] = collect(german(tmp_path, schnell), "de")[("schnell", "adj")]
+    assert entry["forms"] == [("schneller", ("comparative",)), ("schnellsten", ("superlative",))]
+
+
+def test_german_nouns_keep_every_entry_most_senses_first(tmp_path):
+    # "der Kunde" (customer) and "die Kunde" (news): the person must stay.
+    news = dict(forms("Kunde", "noun", [("Kunden", ["nominative", "plural"])]), tags=["feminine"])
+    news["senses"] = [{"glosses": ["x"]}, {"glosses": ["y"]}]
+    customer = dict(
+        forms("Kunde", "noun", [("Kundin", ["feminine"]), ("Kunden", ["nominative", "plural"])]),
+        tags=["masculine"],
+    )
+    entries = collect(german(tmp_path, customer, news), "de")[("Kunde", "noun")]
+    assert [entry["markers"] for entry in entries] == [{"feminine"}, {"masculine"}]
+
+
+def test_a_german_adjective_without_comparison_is_kept(tmp_path):
+    # "absolut" is not compared; the API needs to know it is an adjective.
+    absolut = forms("absolut", "adj", [("absolut", ["positive"])])
+    [entry] = collect(german(tmp_path, absolut), "de")[("absolut", "adj")]
+    assert entry["forms"] == []
+
+
+def test_a_german_noun_form_in_another_case_is_left_out(tmp_path):
+    # German Wiktionary's table for "Stutz" yields "der" as a genitive
+    # plural: an article, not a form.
+    stutz = forms(
+        "Stutz",
+        "noun",
+        [("Stutz", ["nominative", "singular"]), ("der", ["genitive", "plural"])],
+    )
+    [entry] = collect(german(tmp_path, stutz), "de")[("Stutz", "noun")]
+    assert entry["forms"] == [("Stutz", ("nominative", "singular"))]

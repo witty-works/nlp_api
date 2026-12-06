@@ -644,11 +644,11 @@
                     "text": "Key Performance Indicator (KPI)"
                 },
                 {
-                    "sentence_fit": "rewrite",
+                    "sentence_fit": "fits",
                     "text": "Leistungskennzahl"
                 },
                 {
-                    "sentence_fit": "rewrite",
+                    "sentence_fit": "fits",
                     "text": "Kennzahl"
                 }
             ],
