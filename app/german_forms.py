@@ -154,6 +154,17 @@ def _counterpart(entry: Entry, tag: str) -> str | None:
     return form if is_counterpart(masculine, feminine) else None
 
 
+def _collectives(word: str) -> dict:
+    """The collective nouns Witty offers for ``word`` (witty/de.tsv), in the
+    table's two columns."""
+    witty = word_forms("de").witty_noun(word)
+    found = iter(witty.collective if witty else ())
+    return {
+        "collective_noun": next(found, None),
+        "collective_noun_2": next(found, None),
+    }
+
+
 def _noun(entry: Entry) -> dict:
     genders = [gender for gender in GENDERS if gender in entry.markers]
     gender = genders[0] if genders else None
@@ -162,9 +173,7 @@ def _noun(entry: Entry) -> dict:
         "base_form": entry.word,
         "female_form": _counterpart(entry, "feminine") if gender == "masculine" else None,
         "male_form": _counterpart(entry, "masculine") if gender == "feminine" else None,
-        # Witty's own data (witty/de.tsv) fills these in the person/group PR.
-        "collective_noun": None,
-        "collective_noun_2": None,
+        **_collectives(entry.word),
     }
     for number, number_tag in NUMBERS.items():
         for case, case_tag in CASES.items():
