@@ -12,6 +12,7 @@ builds that file at build time:
 
 import gzip
 import hashlib
+import logging
 import os
 import sqlite3
 import sys
@@ -170,6 +171,33 @@ class WordForms:
         return [(word, frozenset(tags.split("."))) for word, tags in rows]
 
 
+class _NoRows:
+    def fetchall(self) -> list:
+        return []
+
+    def fetchone(self) -> None:
+        return None
+
+    def __iter__(self):
+        return iter(())
+
+
+class _NoData:
+    """A connection that has no rows for any query."""
+
+    def execute(self, *args, **kwargs) -> _NoRows:
+        return _NoRows()
+
+
+class _Unavailable(WordForms):
+    """The word forms of a language whose data could not be built or
+    opened: none, so the rule tables and the ending rules answer alone."""
+
+    def __init__(self, lang: str):
+        self.lang = lang
+        self._db = _NoData()
+
+
 _LOADED: dict[str, WordForms] = {}
 
 
@@ -177,7 +205,16 @@ def word_forms(lang: str) -> WordForms:
     """The word forms of ``lang``, opened once per process. Holds only the
     committed data, never text from a request."""
     if lang not in _LOADED:
-        _LOADED[lang] = WordForms(lang)
+        try:
+            _LOADED[lang] = WordForms(lang)
+        except (OSError, sqlite3.Error) as error:
+            # A container run as another user than the image's, or a
+            # read-only data directory. Said once; the process carries on
+            # without the data rather than failing each request.
+            logging.getLogger("nlp_api").error(
+                "word forms for %s unavailable (%s): %s", lang, type(error).__name__, error
+            )
+            _LOADED[lang] = _Unavailable(lang)
     return _LOADED[lang]
 
 

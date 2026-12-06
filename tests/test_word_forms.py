@@ -98,3 +98,25 @@ def test_a_directory_with_uri_characters(tmp_path):
     directory.mkdir()
     write(directory)
     assert WordForms("xx", directory).entries("child", "noun")
+
+
+def test_word_data_that_cannot_be_built_leaves_the_api_without_it(tmp_path, monkeypatch, caplog):
+    # A container run as another user, or a read-only directory: the API
+    # carries on without the word data (the rule tables and the ending
+    # rules still answer) and says so once, instead of failing every
+    # request that needs a form.
+    import app.word_forms as module
+
+    monkeypatch.setattr(module, "_LOADED", {})
+
+    def refuse(*args, **kwargs):
+        raise PermissionError("read-only")
+
+    monkeypatch.setattr(module, "WordForms", refuse)
+    with caplog.at_level("ERROR", logger="nlp_api"):
+        first = module.word_forms("en")
+        second = module.word_forms("en")
+    assert first is second
+    assert first.entries("teacher", "noun") == ()
+    assert first.lemmas_of("teachers", "noun") == []
+    assert len([r for r in caplog.records if "word forms" in r.getMessage()]) == 1
