@@ -269,5 +269,11 @@ def test_is_participle_noun():
 
     assert is_participle_noun("Programmierende")
     assert is_participle_noun("Lehrender")
+    # From a verb with a separable first part ("Auftrag geben", "Kunden
+    # beraten").
+    assert is_participle_noun("Auftraggebende")
+    assert is_participle_noun("Kundenberatende")
     assert not is_participle_noun("Projektende")
     assert not is_participle_noun("Wochenende")
+    assert not is_participle_noun("Lebensende")
+    assert not is_participle_noun("Teamspende")
