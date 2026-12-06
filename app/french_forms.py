@@ -236,3 +236,15 @@ def adjective_plural(text: str) -> str | None:
         return _spelled_like(text, plurals)
     return text if entry.forms else None
 
+
+def plural_as_written(text: str, lemma: str) -> str | None:
+    """The plural of the French adjective ``lemma`` as the text has it:
+    ``text`` itself where Wiktionary lists it as a plural of ``lemma``
+    ("idéaux", though "idéals" comes first), else ``adjective_plural``."""
+    data = word_forms("fr")
+    if text != lemma and any(
+        found == lemma and "plural" in tags and "feminine" not in tags
+        for found, tags in data.lemmas_of(text, "adj")
+    ):
+        return text
+    return adjective_plural(lemma)

@@ -21,6 +21,7 @@ from logging import Logger
 from app.french_forms import (
     FRENCH_ADVERBS,
     adjective_plural,
+    plural_as_written,
     declension as french_declension,
     is_adjective,
 )
@@ -91,6 +92,17 @@ def french_plural(adjective: str) -> str:
     in its gender, from French Wiktionary ("actives"; "lambda", which does
     not change); by pluralizefr's rules for one Wiktionary has no forms of."""
     return adjective_plural(adjective) or pluralize(adjective)
+
+
+def french_plural_as_written(text: str, lemma: str) -> str:
+    """The masculine plural of the French adjective ``lemma`` as ``text``
+    has it: a plural Wiktionary lists ("idéaux", where it lists "idéals"
+    first) or the regular one ("trinationaux", where it lists only
+    "trinationals"); otherwise as french_plural."""
+    lower = text.lower()
+    if lower != lemma and lower == pluralize(lemma):
+        return lower
+    return plural_as_written(lower, lemma) or pluralize(lemma)
 
 
 def french_noun_plural(noun: str) -> str:
