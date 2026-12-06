@@ -207,20 +207,45 @@ class Finding:
     """What the check of a correction found: ``"stale"`` (it changes
     nothing in the source), ``"added"`` (it adds an entry the source does
     not have), ``"case"`` (it adds an entry the source has in another case,
-    which is an error), or ``"pending"`` (its report is still to be raised)."""
+    which is an error), ``"shadowed"`` (it corrects a capitalised entry the
+    API never reaches, as it looks up the lower-case one first; an error),
+    ``"unknown"`` (it sets tags or a marker the source never uses; an
+    error), or ``"pending"`` (its report is still to be raised)."""
 
     kind: str
     correction: Correction
 
 
+def _unknown(correction: Correction, known: dict[str, tuple[set, set]] | None) -> bool:
+    """Whether a ``set`` names tags or a marker the source never uses for
+    the part of speech (``known`` maps it to its tags and markers): a
+    misspelling that would change nothing the API reads."""
+    if known is None or correction.action != "set":
+        return False
+    tags, markers = known.get(correction.pos, (set(), set()))
+    if correction.field == "marker":
+        return correction.value not in markers
+    return not correction.tags <= tags
+
+
 def check_corrections(
-    corrections: list[Correction], source: Callable[[str, str], list["Entry"]]
+    corrections: list[Correction],
+    source: Callable[[str, str], list["Entry"]],
+    known: dict[str, tuple[set, set]] | None = None,
 ) -> list[Finding]:
     """The findings of each correction, checked on its own against the
-    uncorrected entries ``source(word, pos)`` returns."""
+    uncorrected entries ``source(word, pos)`` returns, and, given
+    ``known``, against the tags and markers the source uses per part of
+    speech."""
     findings = []
     for correction in corrections:
         word, pos = correction.word, correction.pos
+        if _unknown(correction, known):
+            findings.append(Finding("unknown", correction))
+        # The API looks a capitalised word up in lower case first.
+        lower = word.lower()
+        if word != lower and word == word[:1].upper() + word[1:].lower() and source(lower, pos):
+            findings.append(Finding("shadowed", correction))
         entries = source(word, pos)
         if not entries and correction.action == "set":
             others = {word.lower(), word[:1].upper() + word[1:].lower()} - {word}
