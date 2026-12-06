@@ -31,7 +31,7 @@ from logging import Logger
 from pluralizefr import pluralize
 from app.alternatives_engine import utils
 from app.german_adjectival import article_type, noun_form
-from app.german_forms import is_adjectival
+from app.german_forms import is_adjectival, is_participle_noun
 from app.alternatives_engine import formatting
 from app.alternatives_engine import inklusivum
 from app.alternatives_engine import sentences
@@ -1400,7 +1400,7 @@ class Alternatives:
         for form in ["collective_noun", "collective_noun_2"]:
             if male_forms[form] is not None:
                 collective = male_forms[form]
-                if is_adjectival(collective):
+                if is_adjectival(collective) or is_participle_noun(collective):
                     # "Mitarbeitende" takes the number and case of what it
                     # replaces, with the ending for the article (#1380).
                     collective = noun_form(
@@ -1409,6 +1409,7 @@ class Alternatives:
                         ),
                         target_form,
                         article_kind,
+                        collective,
                     ) or collective
                 alternatives.append(
                     await self.clone_alternative(
