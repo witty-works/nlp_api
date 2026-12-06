@@ -13,8 +13,8 @@ a sense names a device, company or language ("computer", "Drucker"), or
 the definition covers things too ("one who, or that which"). A frequent
 noun (Zipf 3.5 or more in wordfreq) needs a second source as well: a
 strict person majority of its senses in the WordNet (English, German) or
-in Wikidata (French), its counterpart (German, French), or Open English
-WordNet's first sense in noun.person (English). A group word is a noun
+in WOLF or Wikidata (French), its counterpart (German, French), or Open
+English WordNet's first sense in noun.person (English). A group word is a noun
 whose first sense is a group of people.
 
 The rule and its precision were measured on samples of each language
