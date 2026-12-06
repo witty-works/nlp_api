@@ -77,14 +77,91 @@ def _entries(text: str, pos: str) -> tuple[Entry, ...]:
     return ()
 
 
+_PLAIN = str.maketrans("äöüàâèéêëîïôû", "aouaaeeeeiiou")
+_ADJECTIVE_ENDINGS = ("er", "es", "en", "e")
+# Words that are each other's counterpart, also as the last part of a
+# compound with the same first part ("Großvater", "Großmutter"). Not
+# "Pfleger" and "Schwester": the counterpart of "Pfleger" is "Pflegerin".
+GENDER_PAIRS = {
+    ("mann", "frau"),
+    ("herr", "frau"),
+    ("vater", "mutter"),
+    ("sohn", "tochter"),
+    ("bruder", "schwester"),
+    ("junge", "madchen"),
+    ("knabe", "madchen"),
+    ("knecht", "magd"),
+    ("onkel", "tante"),
+    ("neffe", "nichte"),
+    ("opa", "oma"),
+    ("papa", "mama"),
+    ("vati", "mutti"),
+    ("brautigam", "braut"),
+    ("monch", "nonne"),
+    ("hengst", "stute"),
+    ("hahn", "henne"),
+    ("mannchen", "weibchen"),
+    ("mannlein", "weiblein"),
+    ("boy", "girl"),
+    ("leute", "frauen"),
+}
+
+
+def _stem(word: str) -> str:
+    for ending in _ADJECTIVE_ENDINGS:
+        if word.endswith(ending):
+            return word[: -len(ending)]
+    return word
+
+
+def _derived(m: str, f: str) -> bool:
+    """Whether the feminine ``f`` is derived from the masculine ``m`` (both
+    lower case, without accents and umlauts)."""
+    if f.endswith("in") and m in (f[:-2], f[:-2] + "e", f[:-2] + "er"):
+        return True  # Lehrerin, Kollegin, Beamtin, Ärztin
+    if m.endswith("eur") and f == m[:-3] + "euse":
+        return True  # Friseuse
+    if f.endswith("a") and f[:-1] in (m[:-1], m[:-2], m[:-2] + "r"):
+        return True  # Ballerina, Gondoliera, Bakkalaurea, Magistra
+    if f in (m + "e", m + "ne", m + "essin"):
+        return True  # Bijoutière, Bohémienne, Prinzessin
+    if any(m.endswith(a) and f == m[: -len(a)] + b for a, b in GENDER_PAIRS):
+        return True  # Kauffrau, Großmutter, Freifrau
+    return _stem(m) == _stem(f)  # Angestellte, Witwe
+
+
+def is_counterpart(masculine: str, feminine: str) -> bool:
+    """Whether ``feminine`` is the counterpart of ``masculine`` as a form of
+    the same word: derived from it ("Lehrerin", "Ärztin", "Friseuse",
+    "Ballerina"), the same adjective ("Angestellte"), or the same first part
+    with a word of GENDER_PAIRS ("Kauffrau", "Großmutter"); hyphenated words
+    part by part. Wiktionary also names another word ("Krankenpfleger" for
+    "Krankenschwester", "Entbindungspfleger" for "Hebamme"), which is
+    none."""
+    m = masculine.lower().translate(_PLAIN)
+    f = feminine.lower().translate(_PLAIN)
+    m_parts, f_parts = m.split("-"), f.split("-")
+    if len(m_parts) > 1 and len(m_parts) == len(f_parts):
+        return all(a == b or _derived(a, b) for a, b in zip(m_parts, f_parts))
+    return _derived(m, f)
+
+
+def _counterpart(entry: Entry, tag: str) -> str | None:
+    form = _first(entry, _tags(tag))
+    if form is None:
+        return None
+    masculine, feminine = (entry.word, form) if tag == "feminine" else (form, entry.word)
+    return form if is_counterpart(masculine, feminine) else None
+
+
 def _noun(entry: Entry) -> dict:
     genders = [gender for gender in GENDERS if gender in entry.markers]
     gender = genders[0] if genders else None
     forms = {
         "gender_1": gender,
         "base_form": entry.word,
-        "female_form": _first(entry, _tags("feminine")) if gender == "masculine" else None,
-        "male_form": _first(entry, _tags("masculine")) if gender == "feminine" else None,
+        "female_form": _counterpart(entry, "feminine") if gender == "masculine" else None,
+        "male_form": _counterpart(entry, "masculine") if gender == "feminine" else None,
         # Witty's own data (witty/de.tsv) fills these in the person/group PR.
         "collective_noun": None,
         "collective_noun_2": None,
@@ -150,3 +227,4 @@ def declension(text: str, word_type: BasicWordType) -> dict | None:
         forms = _adjective(entries[0])
     columns = declensions_config[LangType.DE][word_type]["columns"]
     return {column: forms.get(column) for column in columns}
+
