@@ -287,20 +287,38 @@ def test_a_counterpart_is_a_form_of_the_same_word():
         ("acteur", "actrice"),
         ("vieux", "vieille"),
         ("beau", "belle"),
+        ("fou", "folle"),
         ("sec", "sèche"),
         ("malin", "maligne"),
         ("sapeur-pompier", "sapeuse-pompière"),
     ]:
         assert is_counterpart(masculine, feminine_form), (masculine, feminine_form)
-    # Wiktionary also names another word.
-    for masculine, feminine_form in [("transmasc", "transfem"), ("frère", "sœur"), ("cheval", "jument"), ("non-binaire", "femme")]:
+    # Wiktionary also names another word; short words need two letters in
+    # common.
+    for masculine, feminine_form in [
+        ("transmasc", "transfem"),
+        ("frère", "sœur"),
+        ("cheval", "jument"),
+        ("non-binaire", "femme"),
+        ("gay", "lesbienne"),
+        ("lord", "lady"),
+    ]:
         assert not is_counterpart(masculine, feminine_form), (masculine, feminine_form)
 
 
-def test_another_word_is_no_feminine():
+def test_another_word_is_no_feminine_of_an_adjective():
     assert feminine("transmasc") != "transfem"
-    assert (declension("cheval") or {}).get("female_form") != "jument"
     assert adjective_plural("sœur") != "frères"
+
+
+@pytest.mark.parametrize(
+    ("noun", "counterpart"),
+    [("neveu", "nièce"), ("serviteur", "servante"), ("empereur", "impératrice")],
+)
+def test_a_noun_keeps_its_first_listed_feminine_also_another_word(noun, counterpart):
+    # A pair of nouns may be two words ("neveu", "nièce"); a rarer form of
+    # the same word ("neveuse") is not preferred to it.
+    assert declension(noun)["female_form"] == counterpart
 
 
 def test_the_plural_the_text_has_is_kept():
