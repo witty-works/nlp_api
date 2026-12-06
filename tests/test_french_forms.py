@@ -301,3 +301,20 @@ def test_another_word_is_no_feminine():
     assert (declension("cheval") or {}).get("female_form") != "jument"
     assert adjective_plural("sœur") != "frères"
 
+
+def test_the_plural_the_text_has_is_kept():
+    from app.french_forms import plural_as_written
+
+    # "idéaux" is a plural of "idéal"; Wiktionary lists "idéals" first.
+    assert plural_as_written("idéaux", "idéal") == "idéaux"
+    # Not a plural of it: the adjective's own plural.
+    assert plural_as_written("idéal", "idéal") == adjective_plural("idéal")
+
+
+def test_a_regular_plural_the_text_has_is_kept():
+    from app.nouns import french_plural_as_written
+
+    # Wiktionary lists only "trinationals"; "trinationaux" is the regular
+    # plural, and the one the text has.
+    assert french_plural_as_written("trinationaux", "trinational") == "trinationaux"
+    assert french_plural_as_written("idéaux", "idéal") == "idéaux"

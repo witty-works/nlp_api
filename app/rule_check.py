@@ -21,7 +21,7 @@ from app.categories import (
 )
 from app.model import Model
 from app.db import Db
-from app.nouns import Nouns, french_noun_plural, french_plural
+from app.nouns import Nouns, french_noun_plural, french_plural, french_plural_as_written
 from app.verbs import Verbs
 from app.adjectives import Adjectives
 from app.alternatives import Alternatives
@@ -679,7 +679,7 @@ class RuleCheck:
             if self.model.is_token_plural(LangType.FR, token) and token.text.lower().endswith(
                 ("s", "x")
             ):
-                male_form = french_plural(token.lemma_)
+                male_form = french_plural_as_written(token.text, token.lemma_)
                 female_form = french_plural(
                     self.adjectives.get_feminine_form_french(token.lemma_)
                 )
@@ -841,7 +841,7 @@ class RuleCheck:
             and source_noun.text.lower()
             in self.static_rules[LangType.FR]["gender_neutral_nouns"]
         ):
-            male_form = french_plural(token.lemma_)
+            male_form = french_plural_as_written(token.text, token.lemma_)
             # The feminine of the lemma, not of the plural ("sportives", not
             # "sportifse").
             female_form = french_plural(
