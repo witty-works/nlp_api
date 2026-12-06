@@ -1,5 +1,9 @@
 source	word	pos	field	action	value	report	reason
 wiktionary	bi	adj	marker	set	invariable	pending https://github.com/witty-works/nlp_api/issues/1372	Larousse gives "adjectif et nom invariable" for the sense "bisexuel"; Wiktionnaire lists "bie" and "bis"
+wiktionary	enby	noun	feminine	remove	femme	pending https://github.com/witty-works/nlp_api/issues/1372	"femme" is another word, and not the feminine of a non-binary person
+wiktionary	enby	noun	masculine	remove	homme	pending https://github.com/witty-works/nlp_api/issues/1372	"homme" is another word, and not the masculine of a non-binary person
+wiktionary	gay	noun	feminine	remove	lesbienne	pending https://github.com/witty-works/nlp_api/issues/1372	Another word for another identity, not the feminine of this one
+wiktionary	gay	noun	feminine	remove	saphiste	pending https://github.com/witty-works/nlp_api/issues/1372	Another word for another identity, not the feminine of this one
 wiktionary	gendarme	noun	feminine	remove	gendarmette	pending https://github.com/witty-works/nlp_api/issues/1372	A familiar diminutive; the noun is used for both genders
 wiktionary	inter	adj	marker	set	invariable	pending https://github.com/witty-works/nlp_api/issues/1372	No French adjective entry for the sense "intersexe"; used without agreement like "bi" ("des personnes inter")
 wiktionary	juge	noun	feminine	remove	jugesse	pending https://github.com/witty-works/nlp_api/issues/1372	Archaic and ironic; the noun is used for both genders
@@ -7,9 +11,13 @@ wiktionary	lambda	adj	marker	set	invariable	pending https://github.com/witty-wor
 wiktionary	marin	noun	feminine	remove	marinette	pending https://github.com/witty-works/nlp_api/issues/1372	A diminutive, not the feminine of the sailor
 wiktionary	marron	adj	marker	set	invariable	pending https://github.com/witty-works/nlp_api/issues/1372	The colour does not change ("des yeux marron"); the entry with the most senses is "esclave marron"
 wiktionary	membre	noun	feminine	remove	membresse	pending https://github.com/witty-works/nlp_api/issues/1372	Rare; the noun is used for both genders
+wiktionary	non-binaire	noun	feminine	remove	femme	pending https://github.com/witty-works/nlp_api/issues/1372	"femme" is another word, and not the feminine of a non-binary person
+wiktionary	non-binaire	noun	masculine	remove	homme	pending https://github.com/witty-works/nlp_api/issues/1372	"homme" is another word, and not the masculine of a non-binary person
 wiktionary	trans	adj	marker	set	invariable	https://github.com/tatuylonen/wiktextract/issues/1755	Wiktionnaire marks both adjectives invariable with the table Modèle:fr-inv, but the kaikki.org extract drops the marker
 wiktionary	transfem	adj	marker	set	invariable	pending https://github.com/witty-works/nlp_api/issues/1372	An identity word used without agreement; Wiktionary gives "transmasc", another identity, as its masculine
+wiktionary	transfem	noun	masculine	remove	transmasc	pending https://github.com/witty-works/nlp_api/issues/1372	Another identity, not the masculine of this one
 wiktionary	transmasc	adj	marker	set	invariable	pending https://github.com/witty-works/nlp_api/issues/1372	An identity word used without agreement; Wiktionary gives "transfem", another identity, as its feminine
+wiktionary	transmasc	noun	feminine	remove	transfem	pending https://github.com/witty-works/nlp_api/issues/1372	Another identity, not the feminine of this one
 wiktionary	témoin	noun	feminine	remove	témoigne	pending https://github.com/witty-works/nlp_api/issues/1372	Not in use as a feminine; the noun is used for both genders
 wiktionary	témoin	noun	feminine	remove	témoignesse	pending https://github.com/witty-works/nlp_api/issues/1372	Not in use as a feminine; the noun is used for both genders
 wiktionary	témoin	noun	feminine	remove	témointe	pending https://github.com/witty-works/nlp_api/issues/1372	Not in use as a feminine; the noun is used for both genders
