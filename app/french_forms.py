@@ -68,14 +68,15 @@ def _nouns(text: str) -> tuple[Entry, ...]:
 
 def _related(word: str, other: str) -> bool:
     """Whether ``other`` begins as ``word`` does, but for its last three
-    letters at most, accents and case aside: a form of the same word."""
+    letters at most and in two letters at least, accents and case aside: a
+    form of the same word ("fou", "folle"; not "gay", "lesbienne")."""
     a, b = _without_accents(word).lower(), _without_accents(other).lower()
     common = 0
     for x, y in zip(a, b):
         if x != y:
             break
         common += 1
-    return common >= len(a) - 3
+    return common >= max(len(a) - 3, min(len(a), 2))
 
 
 def is_counterpart(masculine: str, feminine: str) -> bool:
@@ -109,12 +110,10 @@ def declension(text: str) -> dict | None:
     plurals = _forms(entry, "plural")
     if "invariable" in entry.markers and not plurals:
         plurals = [entry.word]
-    females = [
-        form for form, own in entry.forms if own == COUNTERPARTS[0] and is_counterpart(entry.word, form)
-    ]
-    males = [
-        form for form, own in entry.forms if own == COUNTERPARTS[1] and is_counterpart(form, entry.word)
-    ]
+    # A pair of nouns may be two words ("neveu", "nièce"); unlike an
+    # adjective's feminine, a noun's counterpart is taken as listed.
+    females = [form for form, own in entry.forms if own == COUNTERPARTS[0]]
+    males = [form for form, own in entry.forms if own == COUNTERPARTS[1]]
     forms = {
         "gender_1": genders[0] if genders else None,
         "gender_2": genders[1] if len(genders) > 1 else None,
