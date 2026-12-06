@@ -195,3 +195,36 @@ def test_a_feminine_plural_or_a_suffix_is_no_noun_of_its_own(word):
     assert forms is None or "inne" not in (forms["sg_nom"] or "").lower()
     assert forms is None or forms["base_form"] not in ("Rinne", "Loge")
     assert forms is None or forms["gender_1"] != "feminine" or word != "Zzyzologe"
+
+
+@pytest.mark.parametrize(
+    ("word", "column", "counterpart"),
+    [
+        ("Lehrerin", "male_form", "Lehrer"),
+        ("Ärztin", "male_form", "Arzt"),
+        ("Kollegin", "male_form", "Kollege"),
+        ("Kauffrau", "male_form", "Kaufmann"),
+        ("Lehrer", "female_form", "Lehrerin"),
+        ("Friseur", "female_form", "Friseurin"),
+        ("Prinz", "female_form", "Prinzessin"),
+        ("Großvater", "female_form", "Großmutter"),
+        # Wiktionary also names a counterpart that is another word: it is
+        # no form of this one ("Krankenpfleger" for "Krankenschwester").
+        ("Krankenschwester", "male_form", None),
+        ("Hebamme", "male_form", None),
+    ],
+)
+def test_a_counterpart_shares_the_stem(word, column, counterpart):
+    assert declension(word, NOUN)[column] == counterpart
+
+
+def test_counterparts_derived_otherwise_or_from_a_pair_of_words():
+    from app.german_forms import is_counterpart
+
+    assert is_counterpart("Friseur", "Friseuse")
+    assert is_counterpart("Ballerino", "Ballerina")
+    assert is_counterpart("Marxist-Leninist", "Marxistin-Leninistin")
+    assert is_counterpart("Schwiegersohn", "Schwiegertochter")
+    assert not is_counterpart("Krankenpfleger", "Krankenschwester")
+    assert not is_counterpart("Entbindungspfleger", "Hebamme")
+
