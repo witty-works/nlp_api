@@ -74,8 +74,9 @@ def test_no_file_means_no_corrections(tmp_path):
     ],
 )
 def test_an_invalid_row_names_its_line(tmp_path, change):
+    path = write(tmp_path, HEADER + ROW.replace(*change, 1))
     with pytest.raises(ValueError, match=r"xx\.tsv:2: "):
-        read_corrections(write(tmp_path, HEADER + ROW.replace(*change, 1)))
+        read_corrections(path)
 
 
 @pytest.mark.parametrize(
@@ -91,8 +92,9 @@ def test_an_invalid_row_names_its_line(tmp_path, change):
     ],
 )
 def test_spaces_around_or_in_a_word_or_value_are_rejected(tmp_path, change):
+    path = write(tmp_path, HEADER + ROW.replace(*change, 1))
     with pytest.raises(ValueError, match=r"xx\.tsv:2: "):
-        read_corrections(write(tmp_path, HEADER + ROW.replace(*change, 1)))
+        read_corrections(path)
 
 
 def test_a_form_of_several_words_is_allowed(tmp_path):
@@ -104,32 +106,37 @@ def test_a_second_set_of_the_same_field_is_rejected(tmp_path):
     # Each set replaces all forms of its tags: only one would remain.
     first = ROW.replace("\tremove\tcrueler", "\tset\tcrueller")
     second = ROW.replace("\tremove\tcrueler", "\tset\tmore cruel")
+    path = write(tmp_path, HEADER + first + second)
     with pytest.raises(ValueError, match=r"xx\.tsv:3: .*set"):
-        read_corrections(write(tmp_path, HEADER + first + second))
+        read_corrections(path)
     # Removing several forms of one field is fine.
     removals = ROW + ROW.replace("crueler", "more cruel")
     assert len(read_corrections(write(tmp_path, HEADER + removals))) == 2
 
 
 def test_a_set_and_a_remove_of_one_form_are_rejected(tmp_path):
+    path = write(tmp_path, HEADER + ROW + ROW.replace("\tremove\t", "\tset\t"))
     with pytest.raises(ValueError, match=r"xx\.tsv:3: "):
-        read_corrections(write(tmp_path, HEADER + ROW + ROW.replace("\tremove\t", "\tset\t")))
+        read_corrections(path)
 
 
 def test_a_wrong_header_is_rejected(tmp_path):
+    path = write(tmp_path, HEADER.replace("reason", "why") + ROW)
     with pytest.raises(ValueError, match=r"xx\.tsv:1: "):
-        read_corrections(write(tmp_path, HEADER.replace("reason", "why") + ROW))
+        read_corrections(path)
 
 
 def test_a_duplicate_row_is_rejected(tmp_path):
+    path = write(tmp_path, HEADER + ROW + ROW)
     with pytest.raises(ValueError, match=r"xx\.tsv:3: "):
-        read_corrections(write(tmp_path, HEADER + ROW + ROW))
+        read_corrections(path)
 
 
 def test_rows_out_of_order_are_rejected(tmp_path):
     later = ROW.replace("crueler", "cruelest").replace("comparative", "superlative")
+    path = write(tmp_path, HEADER + later + ROW)
     with pytest.raises(ValueError, match=r"xx\.tsv:3: "):
-        read_corrections(write(tmp_path, HEADER + later + ROW))
+        read_corrections(path)
 
 
 C = frozenset({"comparative"})
@@ -293,16 +300,19 @@ def test_an_empty_class_leaves_it_to_the_sources(tmp_path):
     ],
 )
 def test_an_invalid_witty_row_names_its_line(tmp_path, row):
+    path = write(tmp_path, W_HEADER + row)
     with pytest.raises(ValueError, match=r"xx\.tsv:2: "):
-        read_witty(write(tmp_path, W_HEADER + row))
+        read_witty(path)
 
 
 def test_witty_rows_are_sorted_and_unique(tmp_path):
     row = "x\tperson\t\t\t\t\tnote\n"
+    path = write(tmp_path, W_HEADER + row + row)
     with pytest.raises(ValueError, match=r"xx\.tsv:3: "):
-        read_witty(write(tmp_path, W_HEADER + row + row))
+        read_witty(path)
+    path = write(tmp_path, W_HEADER + row.replace("x", "y", 1) + row)
     with pytest.raises(ValueError, match=r"xx\.tsv:3: "):
-        read_witty(write(tmp_path, W_HEADER + row.replace("x", "y", 1) + row))
+        read_witty(path)
 
 
 def test_no_witty_file_means_no_rows(tmp_path):
