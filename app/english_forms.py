@@ -439,10 +439,16 @@ def adjective_form_of(word: str, lemma: str) -> str | None:
     if lower == lemma.lower():
         return "singular"
     comparison = _comparison(lemma)
-    if comparison is None:
-        return None
-    if lower == comparison[0].lower():
-        return "comparative"
-    if lower == comparison[1].lower():
-        return "superlative"
+    if comparison is not None:
+        if lower == comparison[0].lower():
+            return "comparative"
+        if lower == comparison[1].lower():
+            return "superlative"
+    # Any other form Wiktionary lists, also one a correction removed so
+    # that it is not suggested ("crueler" of "cruel").
+    for found, tags in _data().lemmas_of(lower, "adj"):
+        if found.lower() == lemma.lower():
+            for degree in ("comparative", "superlative"):
+                if degree in tags:
+                    return degree
     return None
