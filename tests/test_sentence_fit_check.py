@@ -502,3 +502,14 @@ def test_an_english_table_noun_of_either_number_keeps_its_verdict():
             )
         )
     assert verdicts[0].fit == Fit.FITS
+
+
+def test_an_alternative_that_cannot_take_the_comparison_is_an_inspiration(
+    set_redis,  # noqa: F811
+):
+    # "the queerest person": the data has no superlative of "LGBTIQA+", and
+    # "the LGBTIQA+ person" is no superlative; only a rewrite fits.
+    alternatives = alternatives_for("She is the queerest person I know.", "queerest")
+    uninflected = [a for text, a in alternatives.items() if text.lower() == "lgbtiqa+"]
+    assert uninflected, alternatives
+    assert all(a.get("inspiration") is True for a in uninflected)
