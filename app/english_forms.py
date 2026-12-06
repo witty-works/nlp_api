@@ -348,23 +348,33 @@ def _syllables(word: str) -> int:
     return max(1, len(re.findall(r"[aeiouy]+", stem)))
 
 
+# The comparatives and superlatives of "good", "well", "bad", "ill",
+# "much" and "many", which a hyphenated adjective takes in its first part
+# ("better-looking", "worst-hit").
+IRREGULAR_COMPARATIVES = ("better-", "best-", "worse-", "worst-", "more-", "most-")
+
+
 def _comparison_of_entry(entry, lemma: str) -> tuple[str, str] | None:
     """The comparative and superlative of the adjective ``lemma`` in
     ``entry``, chosen among the forms Wiktionary lists. It often lists both a
     one-word and a "more"/"most" form without saying which is usual
     ("fiercer or more fierce", "ambitiouser or more ambitious"). The one-word
     forms are used where they are listed first for both degrees, and the
-    adjective has one syllable, or two and ends in "-y" ("happier"), or no
-    "more"/"most" form is listed. Otherwise "more" and "most", also for an
+    adjective has one syllable, or two and ends in "-y", "-le", "-ow" or
+    "-er" ("happier", "simpler"; not "-ile", "-able", "-ible"), or no
+    "more"/"most" form is listed. A hyphenated adjective compares its first
+    part where Wiktionary lists that first or the part is irregular
+    ("better-looking"). Otherwise "more" and "most", also for an
     adjective Wiktionary lists no comparison for; ``None`` for one it calls
     not comparable ("much")."""
     lower = lemma.lower()
     # Two syllables ending in -y, -le, -ow or -er usually take -er ("happier",
-    # "simpler", "narrower", "cleverer"); not -ile ("more fragile").
+    # "simpler", "narrower", "cleverer"); not -ile, -able or -ible ("more
+    # fragile", "more stable").
     short = _syllables(lower) == 1 or (
         _syllables(lower) == 2
         and lower.endswith(("y", "le", "ow", "er"))
-        and not lower.endswith("ile")
+        and not lower.endswith(("ile", "able", "ible"))
     )
     degrees = [
         [f for f in entry.forms if degree in f[1]]
@@ -374,12 +384,16 @@ def _comparison_of_entry(entry, lemma: str) -> tuple[str, str] | None:
         return None if "not-comparable" in entry.markers else _phrased(lemma)
     if "-" in lower:
         # A hyphenated adjective compares its first part where Wiktionary
-        # lists that ("better-looking", "longest-standing").
+        # lists that first ("longer-standing", "better-known"), or where
+        # that part is irregular ("better-looking"), but not where it lists
+        # "more" first for a regular one ("more old-fashioned").
         inflected = [
             next((form for form, _ in forms if " " not in form and "-" in form), None)
             for forms in degrees
         ]
-        if all(inflected):
+        first = [_pick(forms) for forms in degrees]
+        irregular = inflected[0] is not None and inflected[0].startswith(IRREGULAR_COMPARATIVES)
+        if all(inflected) and (inflected == first or irregular):
             return inflected[0], inflected[1]
     # Decided once for both degrees: Wiktionary may list "commoner" and
     # "most common", and a pair should match.
