@@ -400,3 +400,10 @@ def test_a_french_adjective_singular_and_plural_is_not_invariable(tmp_path):
     )
     [entry] = collect(french(tmp_path, frais), "fr")[("frais", "adj")]
     assert entry["markers"] == set()
+
+
+def test_an_empty_form_of_a_french_entry_without_a_word_is_no_cell_of_its_own():
+    from bin.build_word_forms import entry_of
+
+    kept = entry_of({"pos": "noun", "forms": [{"tags": ["masculine", "feminine"]}]}, "fr")
+    assert kept["markers"] == set()

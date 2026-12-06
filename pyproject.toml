@@ -87,6 +87,11 @@ dev = [
     # The test client; Starlette deprecates httpx for it.
     "httpx2>=2.0.0",
 ]
+# Building the word data (bin/build_person_classes.py): word frequencies,
+# which decide when a frequent noun needs a second source. Not in the image.
+data = [
+    "wordfreq>=3.1.1",
+]
 
 [tool.uv.sources]
 torch = [{ index = "pytorch-cpu" }]
