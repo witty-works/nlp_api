@@ -207,26 +207,6 @@ def french_form(pos: str, text: str, tags: list[str]) -> tuple[str, list[str]] |
     return None
 
 
-# French Wiktionary's categories of nouns that name a person. A gender pair
-# does not: animals have one too ("chien", "chienne"), and "Noms collectifs"
-# also holds collectives of things ("feuillage").
-FRENCH_PERSON_CATEGORIES = {
-    "Mots en français se référant à une personne",
-    "Mots masculins en français pouvant désigner des femmes",
-    "Noms de métiers féminisés en français",
-    "Grades militaires en français",
-    "Mots désignant une personne pouvant aussi désigner une chose en français",
-}
-
-
-def is_french_person_category(category: str) -> bool:
-    """Whether a French Wiktionary category names people: the list above,
-    or a trade ("Métiers de l’éducation en français")."""
-    return category in FRENCH_PERSON_CATEGORIES or (
-        category.startswith("Métiers ") and category.endswith(" en français")
-    )
-
-
 def french_markers(pos: str, tags: set[str]) -> set[str]:
     """The markers French tags give an entry, from the entry or from the
     table's cell for the word itself: ``invariable`` ("Invariable" in
@@ -262,11 +242,6 @@ def _entry_markers(entry: dict, lang: str) -> set[str]:
         markers |= MARKERS_BY_LANG[lang] & set(sense.get("tags", []))
     if lang == "fr":
         markers |= french_markers(entry.get("pos", ""), set(entry.get("tags") or []))
-        categories = set(entry.get("categories") or [])
-        for sense in entry.get("senses", []):
-            categories |= set(sense.get("categories") or [])
-        if entry.get("pos") == "noun" and any(map(is_french_person_category, categories)):
-            markers.add("person")
     for head in entry.get("head_templates", []):
         expansion = head.get("expansion", "")
         markers |= {m for text, m in HEAD_MARKERS.items() if text in expansion}
