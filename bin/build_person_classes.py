@@ -615,9 +615,10 @@ def main() -> None:
         "#   Selected by Witty Works with bin/build_person_classes.py: a noun whose first sense",
         "#   defines a person or a group of people, or whose definition's head noun is a person",
         "#   noun or which is a person noun's regular counterpart (German, French); a frequent",
-        f"#   word (wordfreq {version('wordfreq')}, Zipf >= {FREQUENT}) also a strict person majority in",
-        f"#   {confirming}, a regular counterpart"
-        + (", or Open English WordNet's first sense in noun.person." if args.lang == "en" else "."),
+        f"#   word (wordfreq {version('wordfreq')}, Zipf >= {FREQUENT}) also needs a strict person",
+        f"#   majority in {confirming}"
+        + (", a regular counterpart, or Open English WordNet's first sense in noun.person."
+           if args.lang == "en" else ", or a regular counterpart."),
     ]
     out = DATA_DIR / "definitions" / f"{args.lang}.tsv.gz"
     write_classes(out, {word: Counter({name: 1}) for word, name in classes.items()}, header)
