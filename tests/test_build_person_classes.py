@@ -120,3 +120,63 @@ def test_a_group_of_people():
         entry("bouquet", "en", "A bunch of flowers."),
     )
     assert found == {"staff": "group"}
+
+
+def test_derjenige_needs_a_relative_clause_of_a_person():
+    found = classes(
+        "de",
+        entry("Abbiegespur", "de", "diejenige Spur einer Fahrbahn, die zum Abbiegen dient"),
+        entry("Gönner", "de", "derjenige, der jemanden fördert"),
+    )
+    assert found == {"Gönner": "person"}
+
+
+def test_a_scientific_name_has_no_person_head():
+    # "Nom scientifique du calmar": the head is "nom", not "scientifique".
+    found = classes(
+        "fr",
+        entry("scientifique", "fr", "Personne qui pratique les sciences."),
+        entry("loligo", "fr", "Nom scientifique du calmar."),
+    )
+    assert found == {"scientifique": "person"}
+
+
+def test_individual_and_native_as_adjectives_are_no_person():
+    found = classes(
+        "en",
+        entry("headlamp", "en", "An individual headlight."),
+        entry("halite", "en", "Native salt; rock salt."),
+        entry("Parisian", "en", "A native of Paris."),
+        entry("Mallorcan", "en", "A native or inhabitant of Mallorca."),
+        entry("Cherokee", "en", "A Native American of the Cherokee people."),
+        entry("soloist", "en", "An individual who performs alone."),
+    )
+    assert found == {"Parisian": "person", "Mallorcan": "person", "Cherokee": "person", "soloist": "person"}
+
+
+def test_an_agent_noun_that_is_also_an_object_or_machine_is_no_person():
+    found = classes(
+        "en",
+        entry("eraser", "en", "One who erases.", "An object used to erase something written."),
+        entry("grinder", "en", "One who grinds something.", "Any of various machines or devices that grind things."),
+        entry("filler", "en", "One who fills.", "Something added to fill a space."),
+        entry("baker", "en", "A person who bakes bread."),
+    )
+    assert found == {"baker": "person"}
+
+
+def test_quelqu_un_des_is_one_of_some_things():
+    found = classes("fr", entry("ganglion", "fr", "Quelqu’un des divers organes qui ont l’apparence de petits paquets."))
+    assert found == {}
+
+
+def test_a_head_that_is_also_a_thing_does_not_make_a_person():
+    # "avertisseur", "cuisinière": a person, and a device.
+    found = classes(
+        "fr",
+        entry("avertisseur", "fr", "Celui qui avertit."),
+        entry("cuisinière", "fr", "Celle qui fait la cuisine."),
+        entry("klaxon", "fr", "Avertisseur sonore généralement électrique qui équipe un véhicule."),
+        entry("gazinière", "fr", "Cuisinière fonctionnant au gaz."),
+    )
+    assert found == {"avertisseur": "person", "cuisinière": "person"}

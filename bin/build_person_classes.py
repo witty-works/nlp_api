@@ -40,9 +40,9 @@ from bin.build_noun_classes import sha256, write_classes  # noqa: E402
 DATA_DIR = Path(__file__).resolve().parents[1] / "training_data" / "word_forms"
 DUMP = Path(__file__).resolve().parents[1] / "database" / "dump.sql"
 TABLES = {"en": "rules_englishnoun", "de": "rules_germannoun", "fr": "rules_frenchnoun"}
-# The class source that confirms a frequent word: the WordNet, or for French
-# Wikidata (WOLF's person senses are too noisy).
-CONFIRMING = {"en": "oewn", "de": "odenet", "fr": "wikidata"}
+# The class sources that confirm a frequent word: the WordNet, and for
+# French also Wikidata.
+CONFIRMING = {"en": ("oewn",), "de": ("odenet",), "fr": ("wolf", "wikidata")}
 FREQUENT = 3.5
 
 SKIP_SENSE_TAGS = {
@@ -63,7 +63,10 @@ PERSON_GLOSS = {
         r"^(?:\(.*?\)\s*)?(?:an?|any|the|one|some)?\s*(?:(?:young|old|adult|male|female|elderly|little|small|"
         r"skilled|professional|wealthy|poor|foolish|stupid|contemptible|lazy|annoying|unpleasant|silly|"
         r"rude|dishonest|unskilled|clumsy|naive|inexperienced|obnoxious|despicable)\s+|,\s*)*"
-        r"(?:person|persons|people|man|woman|someone|somebody|individual|inhabitant|native|resident|citizen|"
+        r"(?:person|persons|people|man|woman|someone|somebody|inhabitant|resident|citizen|"
+        # As nouns, not adjectives ("an individual headlight", "native salt").
+        r"individual(?=\s+(?:who|whom|whose|that|of|with|from|in|member)\b|\s*[,.;(]|$)|"
+        r"native(?=\s+(?:of|to|from|or|and|American|people|speaker|inhabitant)\b|\s*[,.;(]|$)|"
         r"child|boy|girl|baby|infant|adherent|follower|supporter|proponent|advocate|practitioner|specialist|"
         r"expert|worker|employee|officer|soldier|fan|lover|enthusiast|believer|student|scholar|"
         r"one\s+who|one\s+whose|those\s+who|he\s+who|she\s+who|guy|fellow|chap|"
@@ -80,14 +83,15 @@ PERSON_GLOSS = {
         r"Wissenschaftler(?:in)?|Handwerker(?:in)?|Sportler(?:in)?|Spieler(?:in)?|Arbeiter(?:in)?|"
         r"Arbeitnehmer(?:in)?|Mitarbeiter(?:in)?|Fachmann|Fachfrau|Experte|Expertin|Künstler(?:in)?|"
         r"Musiker(?:in)?|Schüler(?:in)?|Student(?:in)?|Beamter|Beamtin|Soldat(?:in)?|Offizier(?:in)?|"
-        r"Inhaber(?:in)?|Besitzer(?:in)?|Leute|derjenige|diejenige|Bürger(?:in)?|Gläubige[r]?|"
+        r"Inhaber(?:in)?|Besitzer(?:in)?|Leute|derjenige(?=,\s+(?:der|welcher)\b)|"
+        r"diejenige(?=,\s+(?:die|welche)\b)|Bürger(?:in)?|Gläubige[r]?|"
         r"Kaufmann|Kauffrau|Angestellte[r]?|Bediensteter?|Beschäftigte[r]?|Fan|Liebhaber(?:in)?)\b"
     ),
     "fr": re.compile(
         r"^(?:\(.*?\)\s*)?(?:Un\s+|Une\s+|Le\s+|La\s+|Les\s+|Toute?\s+|Jeune\s+|Petite?\s+|Vieux\s+|Vieille\s+)*"
         r"(?:Personnes?|(?:Celui|Celle|Ceux|Celles)(?=(?:,?\s+(?:ou|et)\s+(?:celle|celui|celles|ceux))?,?\s+"
         r"(?:qui|que|qu’|qu'|dont|à\s+qui|chez\s+qui|pour\s+qui|avec\s+qui))|Homme|Hommes|Femme|Femmes|"
-        r"Individu|Individus|Quelqu’un|Quelqu'un|Habitante?s?|Enfant|Fille|Garçon|Partisane?|Adepte|"
+        r"Individu|Individus|Quelqu[’']un(?!\s+(?:des?|d[’']))|Habitante?s?|Enfant|Fille|Garçon|Partisane?|Adepte|"
         r"Spécialiste|Professionnel(?:le)?|Ouvrière?|Militaire|Soldat|Officier|Religieuse?|Artiste|"
         r"Fonctionnaire|Employée?|Membre\s+d|Natif|Native|Originaire|Citoyenne?|Ressortissante?|Élève|"
         r"Étudiante?|Amateur|Amatrice|Admirat(?:eur|rice)|Fan|Joueu(?:r|se)|Travailleu(?:r|se)|Gens|"
@@ -152,12 +156,14 @@ ANIMAL_TOPICS = {"zoology", "ornithology", "ichthyology", "entomology", "mammalo
 # name a language.
 THING_SENSE = {
     "en": re.compile(
-        r"^(?:an?|the|any)?\s*(?:(?:small|large|electronic|mechanical|electrical|computer|"
-        r"hand-held|portable|software|kind\s+of|type\s+of)\s+)*(?:device|machine|instrument|"
+        r"^(?:something\b|(?:an?|the|any)?\s*(?:of\s+(?:various|several|many)\s+)?"
+        r"(?:(?:small|large|electronic|mechanical|electrical|computer|"
+        r"hand-held|portable|software|kind\s+of|type\s+of)\s+)*(?:devices?|machines?|instruments?|"
+        r"objects?|items?|things?|tools?|"
         r"apparatus|tool|implement|program|application|appliance|equipment|piece\s+of\s+equipment|"
         r"company|business|firm|corporation|organi[sz]ation|vehicle|container|substance|"
         r"mechanism|component|gadget|utensil|screen|display|motor|engine|"
-        r"(?:\w+\s+)?language|dialect)\b",
+        r"(?:\w+\s+)?language|dialect)\b)",
         re.I,
     ),
     "de": re.compile(
@@ -232,6 +238,8 @@ GENERIC_HEADS = {
         "utilisateur", "utilisatrice", "géant", "monstre", "bête", "maître", "maîtresse", "chacun",
         "chacune", "suivant", "suivante", "cinquième", "quatrième", "troisième", "deuxième", "sixième",
         "septième", "huitième", "neuvième", "dixième", "second", "seconde", "littéraire",
+        # Persons that are also devices ("Avertisseur sonore", "Cuisinière à gaz").
+        "avertisseur", "cuisinière", "compteur",
     },
 }
 # Nouns that name a person and nothing else, as definition heads.
@@ -245,7 +253,7 @@ FR_PRE_ADJ = {
     "autre", "premier", "première", "bon", "bonne", "nouveau", "nouvel", "nouvelle", "gros", "grosse",
     "mauvais", "mauvaise", "haut", "haute", "seul", "seule", "simple", "véritable", "vrai", "vraie",
     "faux", "fausse", "pauvre", "sale", "beau", "bel", "belle", "dernier", "dernière", "sorte",
-    "espèce", "genre", "nom", "terme", "titre", "personne", "proche", "plus", "moins", "très",
+    "espèce", "genre", "titre", "personne", "proche", "plus", "moins", "très",
 }
 DE_STOP = {
     "von", "vom", "für", "mit", "in", "im", "aus", "zu", "zum", "zur", "bei", "beim", "an", "am", "auf",
@@ -537,17 +545,18 @@ def non_person_table_nouns(lang: str) -> set[str]:
 
 
 def strict_person(lang: str) -> set[str]:
-    """The lower-cased nouns the confirming source gives a strict person
+    """The lower-cased nouns a confirming source gives a strict person
     majority of their senses."""
     words = set()
-    with gzip.open(DATA_DIR / CONFIRMING[lang] / f"{lang}.tsv.gz", "rt", encoding="utf-8") as lines:
-        for line in lines:
-            if line.startswith("#"):
-                continue
-            word, _, senses = line.rstrip("\n").split("\t")
-            counts = Counter({k: int(v) for k, v in (item.split(":") for item in senses.split(";"))})
-            if counts["person"] * 2 > sum(counts.values()):
-                words.add(word.lower())
+    for source in CONFIRMING[lang]:
+        with gzip.open(DATA_DIR / source / f"{lang}.tsv.gz", "rt", encoding="utf-8") as lines:
+            for line in lines:
+                if line.startswith("#"):
+                    continue
+                word, _, senses = line.rstrip("\n").split("\t")
+                counts = Counter({k: int(v) for k, v in (item.split(":") for item in senses.split(";"))})
+                if counts["person"] * 2 > sum(counts.values()):
+                    words.add(word.lower())
     return words
 
 
@@ -583,8 +592,8 @@ def main() -> None:
     parser.add_argument("--source-url", required=True)
     parser.add_argument("--oewn", type=Path, help="Open English WordNet, for English")
     args = parser.parse_args()
-    if args.lang == "en" and args.oewn is None:
-        parser.error("--oewn is required for en")
+    if (args.lang == "en") != (args.oewn is not None):
+        parser.error("--oewn is required for en, and only for en")
     entries = read_entries(args.extract, args.lang)
     found = signals(args.lang, entries, adjectives_of(args.lang), non_person_table_nouns(args.lang))
 
@@ -596,18 +605,19 @@ def main() -> None:
     classes = classify(args.lang, found, zipf, strict_person(args.lang), first)
     from importlib.metadata import version
 
+    confirming = {"en": "Open English WordNet", "de": "OdeNet", "fr": "WOLF or Wikidata"}[args.lang]
     header = [
         "# Classes of the single-word nouns in Wiktionary's definitions: person or group.",
         "# Source: Wiktionary contributors, extracted by kaikki.org (wiktextract):",
         f"#   {args.source_url}",
         f"#   sha256 {sha256(args.extract)}",
         "# License: CC BY-SA 4.0 and GFDL, as Wiktionary.",
-        "#   Selected by Witty Works with bin/build_person_classes.py: a first sense that defines",
-        "#   a person or a group of people; a frequent word (wordfreq "
-        f"{version('wordfreq')}, Zipf >= {FREQUENT})",
-        f"#   also confirmed by {CONFIRMING[args.lang]}"
-        + (" or Open English WordNet's first sense" if args.lang == "en" else " or a counterpart")
-        + ".",
+        "#   Selected by Witty Works with bin/build_person_classes.py: a noun whose first sense",
+        "#   defines a person or a group of people, or whose definition's head noun is a person",
+        "#   noun or which is a person noun's regular counterpart (German, French); a frequent",
+        f"#   word (wordfreq {version('wordfreq')}, Zipf >= {FREQUENT}) also a strict person majority in",
+        f"#   {confirming}, a regular counterpart"
+        + (", or Open English WordNet's first sense in noun.person." if args.lang == "en" else "."),
     ]
     out = DATA_DIR / "definitions" / f"{args.lang}.tsv.gz"
     write_classes(out, {word: Counter({name: 1}) for word, name in classes.items()}, header)
