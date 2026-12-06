@@ -118,6 +118,9 @@ def test_an_unknown_noun_in_ende_counts_as_one():
     from app.german_forms import is_adjectival
 
     assert is_adjectival("Programmierende")
+    # From a verb with a separable first part ("Auftrag geben").
+    assert is_adjectival("Auftraggebende")
+    assert is_adjectival("Kundenberatende")
     assert not is_adjectival("Dividende")
     # The end of something, or a donation, is no noun made from a
     # participle.
