@@ -19,6 +19,7 @@ from app.categories import is_sub_category_enabled, make_category_advanced
 from spacy.tokens import Token, Doc
 from logging import Logger
 from app.german_compounds import GermanNouns
+from app.german_forms import is_participle_noun
 from pluralizefr import pluralize
 
 # Adjectives that never take a plural ending ("des personnes lambda").
@@ -310,6 +311,10 @@ class Nouns:
                     # A suffix that is also a noun of another gender is not
                     # the head ("Studierendenschaft" is no "Schaft").
                     if words[-1] in SUFFIX_NOUNS:
+                        break
+                    # A noun made from a participle is no compound of "Ende"
+                    # ("Programmierende" is no "Ende").
+                    if words[-1] == "Ende" and is_participle_noun(word):
                         break
 
                     # Konzernverantwortlicher gets split into 'Konzern' + 'Verantwortliche'
