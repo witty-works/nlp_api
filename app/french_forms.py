@@ -66,6 +66,30 @@ def _nouns(text: str) -> tuple[Entry, ...]:
     return ()
 
 
+def _related(word: str, other: str) -> bool:
+    """Whether ``other`` begins as ``word`` does, but for its last three
+    letters at most, accents and case aside: a form of the same word."""
+    a, b = _without_accents(word).lower(), _without_accents(other).lower()
+    common = 0
+    for x, y in zip(a, b):
+        if x != y:
+            break
+        common += 1
+    return common >= len(a) - 3
+
+
+def is_counterpart(masculine: str, feminine: str) -> bool:
+    """Whether ``feminine`` is the feminine of ``masculine`` as a form of
+    the same word ("directrice", "vieille", "belle", "sèche"); hyphenated
+    words part by part ("sapeuse-pompière"). Wiktionary also names another
+    word ("sœur" for "frère", "transfem" for "transmasc", "jument" for
+    "cheval"), which is none."""
+    m_parts, f_parts = masculine.split("-"), feminine.split("-")
+    if len(m_parts) != len(f_parts):
+        return False
+    return all(_related(m, f) for m, f in zip(m_parts, f_parts))
+
+
 def declension(text: str) -> dict | None:
     """The forms of the French noun ``text`` (or its plural) as a row of the
     rule data's noun table, with exactly the columns the API reads; ``None``
@@ -85,8 +109,12 @@ def declension(text: str) -> dict | None:
     plurals = _forms(entry, "plural")
     if "invariable" in entry.markers and not plurals:
         plurals = [entry.word]
-    females = [form for form, own in entry.forms if own == COUNTERPARTS[0]]
-    males = [form for form, own in entry.forms if own == COUNTERPARTS[1]]
+    females = [
+        form for form, own in entry.forms if own == COUNTERPARTS[0] and is_counterpart(entry.word, form)
+    ]
+    males = [
+        form for form, own in entry.forms if own == COUNTERPARTS[1] and is_counterpart(form, entry.word)
+    ]
     forms = {
         "gender_1": genders[0] if genders else None,
         "gender_2": genders[1] if len(genders) > 1 else None,
@@ -179,7 +207,11 @@ def feminine(adjective: str) -> str | None:
     entry, _ = found
     if "invariable" in entry.markers or set(GENDERS) <= entry.markers:
         return adjective
-    forms = [form for form, own in entry.forms if "feminine" in own and "plural" not in own]
+    forms = [
+        form
+        for form, own in entry.forms
+        if "feminine" in own and "plural" not in own and is_counterpart(entry.word, form)
+    ]
     return _spelled_like(adjective, forms)
 
 
@@ -198,8 +230,9 @@ def adjective_plural(text: str) -> str | None:
     plurals = [
         form
         for form, own in entry.forms
-        if "plural" in own and (gender in own or other not in own)
+        if "plural" in own and (gender in own or other not in own) and _related(text, form)
     ]
     if plurals:
         return _spelled_like(text, plurals)
     return text if entry.forms else None
+

@@ -276,3 +276,28 @@ def test_the_feminine_of_an_adjective_is_read_before_its_invariable_homograph(te
     # "financière" will be one too once the extract keeps fr-inv
     # (wiktextract #1753): "garniture financière".
     assert adjective_plural(text) == expected
+
+
+def test_a_counterpart_is_a_form_of_the_same_word():
+    from app.french_forms import is_counterpart
+
+    for masculine, feminine_form in [
+        ("directeur", "directrice"),
+        ("acteur", "actrice"),
+        ("vieux", "vieille"),
+        ("beau", "belle"),
+        ("sec", "sèche"),
+        ("malin", "maligne"),
+        ("sapeur-pompier", "sapeuse-pompière"),
+    ]:
+        assert is_counterpart(masculine, feminine_form), (masculine, feminine_form)
+    # Wiktionary also names another word.
+    for masculine, feminine_form in [("transmasc", "transfem"), ("frère", "sœur"), ("cheval", "jument"), ("non-binaire", "femme")]:
+        assert not is_counterpart(masculine, feminine_form), (masculine, feminine_form)
+
+
+def test_another_word_is_no_feminine():
+    assert feminine("transmasc") != "transfem"
+    assert (declension("cheval") or {}).get("female_form") != "jument"
+    assert adjective_plural("sœur") != "frères"
+
