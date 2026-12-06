@@ -119,28 +119,27 @@ def is_form_of(word: str, pos: str, form: str, tags: list[str]) -> bool:
     return True
 
 
-def german_form(pos: str, text: str, tags: list[str]) -> tuple[str, list[str]] | None:
-    """The form of a German Wiktionary entry as the API uses it, or
-    ``None`` for one it does not use: a noun's cases and its gender pair; a
-    verb's active present and past by person, subjunctive II, imperative,
-    participle, helping verb and infinitive with "zu"; an adjective's
-    comparative and superlative (without "am")."""
+def _german_noun_form(text: str, tags: list[str]) -> tuple[str, list[str]] | None:
     own = set(tags)
-    if pos == "noun":
-        if own in ({"feminine"}, {"masculine"}):
-            return text, tags
-        if len(own & GERMAN_CASES) == 1 and len(own & GERMAN_NUMBERS) == 1:
-            if own <= GERMAN_CASES | GERMAN_NUMBERS:
-                return text, tags
-        return None
-    if pos == "adj":
-        if own == {"comparative"}:
-            return text, tags
-        if own == {"superlative"}:
-            return text.removeprefix("am "), tags
-        return None
-    if pos != "verb":
-        return None
+    if own in ({"feminine"}, {"masculine"}):
+        return text, tags
+    one_case = len(own & GERMAN_CASES) == 1 and len(own & GERMAN_NUMBERS) == 1
+    if one_case and own <= GERMAN_CASES | GERMAN_NUMBERS:
+        return text, tags
+    return None
+
+
+def _german_adjective_form(text: str, tags: list[str]) -> tuple[str, list[str]] | None:
+    own = set(tags)
+    if own == {"comparative"}:
+        return text, tags
+    if own == {"superlative"}:
+        return text.removeprefix("am "), tags
+    return None
+
+
+def _german_verb_form(text: str, tags: list[str]) -> tuple[str, list[str]] | None:
+    own = set(tags)
     if own == {"auxiliary", "perfect"}:
         return (text, tags) if text in ("haben", "sein") else None
     if own == {"participle-2", "perfect"}:
@@ -156,6 +155,19 @@ def german_form(pos: str, text: str, tags: list[str]) -> tuple[str, list[str]] |
     if pronoun is None:
         return None
     return text.removeprefix(pronoun), plain
+
+
+GERMAN_FORMS = {"noun": _german_noun_form, "adj": _german_adjective_form, "verb": _german_verb_form}
+
+
+def german_form(pos: str, text: str, tags: list[str]) -> tuple[str, list[str]] | None:
+    """The form of a German Wiktionary entry as the API uses it, or
+    ``None`` for one it does not use: a noun's cases and its gender pair; a
+    verb's active present and past by person, subjunctive II, imperative,
+    participle, helping verb and infinitive with "zu"; an adjective's
+    comparative and superlative (without "am")."""
+    form = GERMAN_FORMS.get(pos)
+    return form(text, tags) if form else None
 
 
 def is_german_form_of(word: str, pos: str, form: str) -> bool:
@@ -176,50 +188,53 @@ def is_german_form_of(word: str, pos: str, form: str) -> bool:
     return parts == ["zu", word] or word.startswith(parts[1])
 
 
-def entry_of(entry: dict, lang: str = "en") -> dict:
-    """The markers, forms and number of senses of a Wiktionary entry."""
+def _entry_markers(entry: dict, lang: str) -> set[str]:
+    """The markers of an entry from its tags, its senses' tags and the line
+    that heads it."""
     markers = MARKERS_BY_LANG[lang] & set(entry.get("tags") or [])
-    senses = 0
     for sense in entry.get("senses", []):
-        tags = set(sense.get("tags", []))
-        markers |= MARKERS_BY_LANG[lang] & tags
-        # A sense that is a form of another word ("found" as the past of
-        # "find") is not a meaning of this one.
-        if "form-of" not in tags:
-            senses += 1
+        markers |= MARKERS_BY_LANG[lang] & set(sense.get("tags", []))
     for head in entry.get("head_templates", []):
         expansion = head.get("expansion", "")
         markers |= {m for text, m in HEAD_MARKERS.items() if text in expansion}
+    return markers
+
+
+def _kept_form(lang: str, word: str, pos: str, text: str, tags: list[str]) -> tuple[str, list[str]] | None:
+    """The form and tags kept of a form of ``word``, or none."""
+    if lang == "de":
+        kept = german_form(pos, text, tags)
+        if kept is None:
+            return None
+        text, tags = kept
+        of_word = is_german_form_of(word, pos, text)
+    else:
+        of_word = is_form_of(word, pos, text, tags)
+    if of_word and usable(text) and not DROP_FORM_TAGS & set(tags):
+        return text, tags
+    return None
+
+
+def entry_of(entry: dict, lang: str = "en") -> dict:
+    """The markers, forms and number of senses of a Wiktionary entry."""
+    word, pos = entry.get("word", ""), entry.get("pos", "")
+    markers = _entry_markers(entry, lang)
+    # A sense that is a form of another word ("found" as the past of
+    # "find") is not a meaning of this one.
+    senses = sum("form-of" not in set(sense.get("tags", [])) for sense in entry.get("senses", []))
     # Each use of a form keeps its own tags: "chose" is the past, and,
     # colloquially only, the participle. A dict keeps Wiktionary's order.
     forms: dict[tuple[str, tuple[str, ...]], None] = {}
     for form in entry.get("forms", []):
-        text = form.get("form", "")
-        tags = form.get("tags") or []
-        if lang == "de":
-            kept = german_form(entry.get("pos", ""), text, tags)
-            if kept is None:
-                continue
-            text, tags = kept
-            if (
-                usable(text)
-                and not DROP_FORM_TAGS & set(tags)
-                and is_german_form_of(entry.get("word", ""), entry.get("pos", ""), text)
-            ):
-                forms.setdefault((text, tuple(sorted(tags))), None)
-            continue
-        if (
-            usable(text)
-            and not DROP_FORM_TAGS & set(tags)
-            and is_form_of(entry.get("word", ""), entry.get("pos", ""), text, tags)
-        ):
-            forms.setdefault((text, tuple(sorted(tags))), None)
+        kept = _kept_form(lang, word, pos, form.get("form", ""), form.get("tags") or [])
+        if kept:
+            forms.setdefault((kept[0], tuple(sorted(kept[1]))), None)
     return {"senses": senses, "markers": markers, "forms": list(forms)}
 
 
-def collect(path: Path, lang: str) -> dict[tuple[str, str], list[dict]]:
-    """The entries kept per word and part of speech: those with the most
-    senses."""
+def _read_entries(path: Path, lang: str) -> dict[tuple[str, str], list[dict]]:
+    """Every entry of a single word in ``lang`` and a part of speech the
+    API uses, per word and part of speech, in the extract's order."""
     words: dict[tuple[str, str], list[dict]] = {}
     with gzip.open(path, "rt", encoding="utf-8") as source:
         for line in source:
@@ -228,32 +243,38 @@ def collect(path: Path, lang: str) -> dict[tuple[str, str], list[dict]]:
             pos = entry.get("pos")
             if entry.get("lang_code") != lang or pos not in POS:
                 continue
-            if " " in word or not usable(word):
-                continue
-            if "form-of" in (entry.get("tags") or []):
+            if " " in word or not usable(word) or "form-of" in (entry.get("tags") or []):
                 continue
             words.setdefault((word, pos), []).append(entry_of(entry, lang))
+    return words
+
+
+def _kept_entries(lang: str, pos: str, entries: list[dict]) -> list[dict] | None:
+    """The entries kept of one word and part of speech, or none."""
+    if lang == "de" and pos == "noun":
+        # German homonyms differ in gender and in kind ("der Kunde", the
+        # customer, and "die Kunde", news): every entry is kept, the one
+        # with the most senses first, and the API chooses.
+        ordered = sorted(entries, key=lambda item: -item["senses"])
+        return ordered if any(item["markers"] or item["forms"] for item in ordered) else None
+    most = max(item["senses"] for item in entries)
+    top = [item for item in entries if item["senses"] == most]
+    if lang == "de" and pos == "adj":
+        # An adjective without comparison ("absolut") is still one.
+        return top
+    # An entry with only forms of other words, or with nothing the API
+    # uses, leaves the word to the words it is a form of ("is", "be").
+    return top if most and any(item["markers"] or item["forms"] for item in top) else None
+
+
+def collect(path: Path, lang: str) -> dict[tuple[str, str], list[dict]]:
+    """The entries kept per word and part of speech: those with the most
+    senses."""
     kept = {}
-    for key, entries in words.items():
-        if lang == "de" and key[1] == "noun":
-            # German homonyms differ in gender and in kind ("der Kunde", the
-            # customer, and "die Kunde", news): every entry is kept, the one
-            # with the most senses first, and the API chooses.
-            ordered = sorted(entries, key=lambda item: -item["senses"])
-            if any(item["markers"] or item["forms"] for item in ordered):
-                kept[key] = ordered
-            continue
-        if lang == "de" and key[1] == "adj":
-            # An adjective without comparison ("absolut") is still one.
-            most = max(item["senses"] for item in entries)
-            kept[key] = [item for item in entries if item["senses"] == most]
-            continue
-        most = max(item["senses"] for item in entries)
-        top = [item for item in entries if item["senses"] == most]
-        # An entry with only forms of other words, or with nothing the API
-        # uses, leaves the word to the words it is a form of ("is", "be").
-        if most and any(item["markers"] or item["forms"] for item in top):
-            kept[key] = top
+    for key, entries in _read_entries(path, lang).items():
+        chosen = _kept_entries(lang, key[1], entries)
+        if chosen is not None:
+            kept[key] = chosen
     return kept
 
 
