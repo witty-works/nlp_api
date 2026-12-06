@@ -1,7 +1,7 @@
 """The comparison of the rule editor's noun tables with the merged word data
 (bin/compare_rule_tables.py)."""
 
-from bin.compare_rule_tables import Difference, compare
+from bin.compare_rule_tables import Difference, _merged, compare
 
 
 def kinds(differences):
@@ -25,9 +25,10 @@ def test_misc_matches_abstract():
     assert kinds(compare("fr", rows, lambda word: None, lambda word: "abstract")) == {("année", "ner"): "same"}
 
 
-def test_organization_matches_group():
+def test_organization_does_not_match_group():
+    # A group word is a person word; an organization is not.
     rows = [{"base_form": "company", "ner": "organization"}]
-    assert kinds(compare("en", rows, lambda word: None, lambda word: "group")) == {("company", "ner"): "same"}
+    assert kinds(compare("en", rows, lambda word: None, lambda word: "group")) == {("company", "ner"): "different"}
 
 
 def test_a_value_only_one_side_has():
@@ -49,3 +50,15 @@ def test_table_values_are_trimmed():
     rows = [{"base_form": "teacher ", "plural": " teachers", "ner": "person"}]
     found = kinds(compare("en", rows, lambda word: {"plural": "teachers"}, lambda word: "person"))
     assert found == {("teacher", "plural"): "same", ("teacher", "ner"): "same"}
+
+
+def test_a_french_noun_that_names_no_person_gets_no_row():
+    # As in the API: only person nouns the table lacks get a row.
+    row_of, _ = _merged("fr")
+    assert row_of("absence") is None
+    assert row_of("boulanger")["female_form"] == "boulangère"
+
+
+def test_a_class_is_looked_up_in_lower_case():
+    _, class_of = _merged("en")
+    assert class_of("Glassblower") == class_of("glassblower") == "person"
