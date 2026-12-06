@@ -25,6 +25,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import unicodedata
 from pathlib import Path
 
 OUT_DIR = Path(__file__).resolve().parents[1] / "training_data" / "word_forms"
@@ -62,7 +63,15 @@ MARKERS_BY_LANG = {
     "en": MARKERS,
     # German Wiktionary tags the entry with the noun's gender.
     "de": MARKERS | {"masculine", "feminine", "neuter"},
+    # French Wiktionary tags the entry with the noun's gender, or both
+    # genders for a noun or adjective that has one form for both ("élève").
+    "fr": MARKERS | {"masculine", "feminine"},
 }
+# Parts of speech kept per language: the API does not inflect French verbs.
+POS_BY_LANG = {"fr": {"noun", "adj"}}
+# The tags of the French forms kept: number and gender. Neuter forms
+# ("ingéniaire") are proposals the API does not use.
+FRENCH_FORM_TAGS = {"singular", "plural", "masculine", "feminine"}
 # German Wiktionary's conjugation table writes each person with its pronoun
 # ("ich arbeite"); the pronoun is cut off.
 GERMAN_PRONOUNS = ("ich ", "du ", "er/sie/es ", "wir ", "ihr ", "sie ")
@@ -188,12 +197,51 @@ def is_german_form_of(word: str, pos: str, form: str) -> bool:
     return parts == ["zu", word] or word.startswith(parts[1])
 
 
+def french_form(pos: str, text: str, tags: list[str]) -> tuple[str, list[str]] | None:
+    """The form of a French Wiktionary entry as the API uses it, or
+    ``None``: a noun's plural and its feminine or masculine counterpart, an
+    adjective's forms by gender and number."""
+    own = set(tags)
+    if pos in ("noun", "adj") and own and own <= FRENCH_FORM_TAGS:
+        return text, tags
+    return None
+
+
+def french_markers(pos: str, tags: set[str]) -> set[str]:
+    """The markers French tags give an entry, from the entry or from the
+    table's cell for the word itself: ``invariable`` ("Invariable" in
+    fr-inv; a noun of both numbers, "corps"), and both genders where they
+    come together ("Masculin et féminin"). One gender alone heads a table
+    ("animal") and marks nothing. An adjective of both numbers in one cell
+    ("frais") still changes in the feminine."""
+    markers = tags & {"invariable"}
+    if {"masculine", "feminine"} <= tags:
+        markers |= {"masculine", "feminine"}
+    if pos == "noun" and {"singular", "plural"} <= tags:
+        markers.add("invariable")
+    return markers
+
+
+def is_french_form_of(word: str, form: str) -> bool:
+    """Whether ``form`` can be a form of the French ``word``: one word
+    (hyphens allowed, "non-binaires"), not text or a suffix, nor a
+    typographic abbreviation with superscript letters ("1ʳᵉ" of "1er") or a
+    capital the word does not have ("Cᵉ" of "ce")."""
+    if not form or '"' in form or " " in form or form.startswith("-"):
+        return False
+    if any(unicodedata.category(char) == "Lm" for char in form):
+        return False
+    return form[0].isupper() == word[:1].isupper()
+
+
 def _entry_markers(entry: dict, lang: str) -> set[str]:
     """The markers of an entry from its tags, its senses' tags and the line
     that heads it."""
     markers = MARKERS_BY_LANG[lang] & set(entry.get("tags") or [])
     for sense in entry.get("senses", []):
         markers |= MARKERS_BY_LANG[lang] & set(sense.get("tags", []))
+    if lang == "fr":
+        markers |= french_markers(entry.get("pos", ""), set(entry.get("tags") or []))
     for head in entry.get("head_templates", []):
         expansion = head.get("expansion", "")
         markers |= {m for text, m in HEAD_MARKERS.items() if text in expansion}
@@ -208,6 +256,8 @@ def _kept_form(lang: str, word: str, pos: str, text: str, tags: list[str]) -> tu
             return None
         text, tags = kept
         of_word = is_german_form_of(word, pos, text)
+    elif lang == "fr":
+        of_word = bool(french_form(pos, text, tags)) and is_french_form_of(word, text)
     else:
         of_word = is_form_of(word, pos, text, tags)
     if of_word and usable(text) and not DROP_FORM_TAGS & set(tags):
@@ -226,7 +276,12 @@ def entry_of(entry: dict, lang: str = "en") -> dict:
     # colloquially only, the participle. A dict keeps Wiktionary's order.
     forms: dict[tuple[str, tuple[str, ...]], None] = {}
     for form in entry.get("forms", []):
-        kept = _kept_form(lang, word, pos, form.get("form", ""), form.get("tags") or [])
+        text, tags = form.get("form", ""), form.get("tags") or []
+        if lang == "fr" and word and text == word:
+            # The cell for the word itself (wiktextract #1753 and later).
+            markers |= french_markers(pos, set(tags))
+            continue
+        kept = _kept_form(lang, word, pos, text, tags)
         if kept:
             forms.setdefault((kept[0], tuple(sorted(kept[1]))), None)
     return {"senses": senses, "markers": markers, "forms": list(forms)}
@@ -241,7 +296,7 @@ def _read_entries(path: Path, lang: str) -> dict[tuple[str, str], list[dict]]:
             entry = json.loads(line)
             word = entry.get("word", "")
             pos = entry.get("pos")
-            if entry.get("lang_code") != lang or pos not in POS:
+            if entry.get("lang_code") != lang or pos not in POS_BY_LANG.get(lang, POS):
                 continue
             if " " in word or not usable(word) or "form-of" in (entry.get("tags") or []):
                 continue
@@ -251,12 +306,18 @@ def _read_entries(path: Path, lang: str) -> dict[tuple[str, str], list[dict]]:
 
 def _kept_entries(lang: str, pos: str, entries: list[dict]) -> list[dict] | None:
     """The entries kept of one word and part of speech, or none."""
-    if lang == "de" and pos == "noun":
-        # German homonyms differ in gender and in kind ("der Kunde", the
-        # customer, and "die Kunde", news): every entry is kept, the one
-        # with the most senses first, and the API chooses.
+    if (lang == "de" and pos == "noun") or lang == "fr":
+        # Homonyms differ in gender and in kind ("der Kunde", the customer,
+        # and "die Kunde", news; "chef" with and without "cheffe"), and
+        # French adjectives in whether they change ("marron", the colour,
+        # does not): every entry is kept, the one with the most senses
+        # first, and the API chooses.
         ordered = sorted(entries, key=lambda item: -item["senses"])
-        return ordered if any(item["markers"] or item["forms"] for item in ordered) else None
+        # A French adjective without forms or markers ("trans") does not
+        # change, which the API needs to know.
+        if pos == "adj" or any(item["markers"] or item["forms"] for item in ordered):
+            return ordered
+        return None
     most = max(item["senses"] for item in entries)
     top = [item for item in entries if item["senses"] == most]
     if lang == "de" and pos == "adj":
@@ -299,6 +360,12 @@ def main() -> None:
         "#   the entry with the most senses; no forms tagged rare, archaic,",
         "#   dialectal or otherwise not standard (DROP_FORM_TAGS).",
     ]
+    if args.lang == "fr":
+        header[0] = "# Word forms of the fr nouns and adjectives in Wiktionary."
+        header[-2:] = [
+            "#   every entry, most senses first; the forms french_form() keeps,",
+            "#   none tagged rare, archaic or otherwise not standard (DROP_FORM_TAGS).",
+        ]
     if args.lang == "de":
         header[-2:] = [
             "#   the entry with the most senses (every noun entry, most senses",
