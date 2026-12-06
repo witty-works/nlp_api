@@ -117,6 +117,10 @@ def test_an_unknown_noun_in_ende_counts_as_one():
 
     assert is_adjectival("Programmierende")
     assert not is_adjectival("Dividende")
+    # The end of something, or a donation, is no noun made from a
+    # participle.
+    assert not is_adjectival("Projektende")
+    assert not is_adjectival("Teamspende")
 
 
 def test_computed_forms_match_wiktionary_without_article():
