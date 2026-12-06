@@ -98,7 +98,12 @@ def ending(article: str, gender: str | None, case: str, number: str) -> str:
     """The adjective ending for ``article`` (one of ARTICLE_TYPES), the
     noun's ``gender`` (feminine where unknown), ``case`` (nom, acc, dat,
     gen) and ``number`` (sg, pl)."""
-    column = "plural" if number == "pl" else gender if gender in ("masculine", "neuter") else "feminine"
+    if number == "pl":
+        column = "plural"
+    elif gender in ("masculine", "neuter"):
+        column = gender
+    else:
+        column = "feminine"
     return ENDINGS[article][column][CASES.index(case)]
 
 
