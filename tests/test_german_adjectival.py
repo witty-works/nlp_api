@@ -3,6 +3,8 @@ before them (app/german_adjectival.py, #1380)."""
 
 import pytest
 
+from tests.test_api import set_redis  # noqa: F401  (fixture)
+
 from app.german_adjectival import adjectival_form, adjectival_stem, article_type, ending
 
 
@@ -164,3 +166,12 @@ def test_noun_form_gives_a_noun_from_an_adjective_the_ending_for_the_article(row
     assert noun_form(mitarbeitende, "sg_gen", "indefinite") == "Mitarbeitenden"
     assert noun_form(mitarbeitende, "pl_acc", "none") == "Mitarbeitende"
     assert noun_form(mitarbeitende, "sg_dat", "definite") == "Mitarbeitenden"
+
+
+def test_a_participle_noun_no_source_has_takes_the_ending_for_the_article(set_redis):  # noqa: F811
+    # No table or source has "Programmierende"; its stem and ending are
+    # read from the word itself ("der Programmierenden" after "dem").
+    from tests.test_sentence_fit_check import alternatives_for
+
+    texts = set(alternatives_for("Ich spreche mit dem Programmierer.", "dem Programmierer"))
+    assert "der Programmierenden" in texts, texts

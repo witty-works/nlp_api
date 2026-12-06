@@ -544,7 +544,7 @@ class Nouns:
 
         # A noun made from an adjective takes the ending for the article
         # before it (#1380).
-        text = noun_form(target_result, target_form, article)
+        text = noun_form(target_result, target_form, article, target_token.text)
         if text is None:
             if self.settings.log_missing_declension and check_word_case(
                 target_token.text, True

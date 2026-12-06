@@ -10,7 +10,7 @@ import re
 
 from spacy.tokens import Doc, Token
 
-from app.german_forms import adjectival_gender, is_adjectival
+from app.german_forms import adjectival_gender, is_adjectival, is_participle_noun
 from app.helper import get_target_declension_form
 
 ARTICLE_TYPES = ("none", "definite", "indefinite")
@@ -135,11 +135,16 @@ def adjectival_form(forms: dict, column: str, article: str, gender: str | None) 
     return stem + ending(article, gender, parts[1], parts[0])
 
 
-def noun_form(forms: dict | None, column: str, article: str) -> str | None:
+def noun_form(
+    forms: dict | None, column: str, article: str, word: str | None = None
+) -> str | None:
     """The form of a German noun row (app/db.py fetch_declensions) for a
     table ``column`` after an article of type ``article``: a noun made from
     an adjective gets its stem and the ending for the article, any other
-    noun its stored form."""
+    noun its stored form. Without a row, a noun ``word`` made from a
+    participle ("Programmierende") takes its stem from itself."""
+    if not forms and word and is_participle_noun(word):
+        forms = {"base_form": word[:1].upper() + word[1:]}
     if not forms:
         return None
     base_form = forms.get("base_form") or ""
