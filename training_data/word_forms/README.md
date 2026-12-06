@@ -10,7 +10,7 @@ After the `#` header lines, which name the extract and its SHA-256, one line per
 | --- | --- |
 | word | as Wiktionary writes it ("Muslim") |
 | part of speech | `noun`, `verb` or `adj` |
-| markers | comma-separated: `countable`, `uncountable`, `plural-only`, `singular-only`, `indeclinable`, `invariable`, and from the line that heads the entry, `usually-uncountable` and `not-comparable`; in French also the genders and `person` |
+| markers | comma-separated: `countable`, `uncountable`, `plural-only`, `singular-only`, `indeclinable`, `invariable`, and from the line that heads the entry, `usually-uncountable` and `not-comparable`; in French also the genders |
 | forms | `form:tag.tag;form:tag` in Wiktionary's order, with Wiktionary's tags (`plural`, `past`, `participle`, `third-person`, `comparative`, `UK`, `US` …) |
 
 Only single words are kept. Of their forms, those Wiktionary tags as alternative, variant, abbreviation, archaic, obsolete, dated, rare, dialectal, colloquial, nonstandard, proscribed, misspelling, pronunciation spelling or romanization are left out (`DROP_FORM_TAGS` in [bin/build_word_forms.py](../../bin/build_word_forms.py)), and so are entries that are not forms: text ('"Mohawks" in all other senses'), suffixes ("-s"), phrases other than "more"/"most" comparisons, and plurals that start with another letter than the noun ("fathers-to-be" listed for "parent-to-be"). This also leaves out some genuine plurals of loanwords formed with a prefix ("Basotho"); such a word stays as it is. Forms with a regional label (`US`, `Southern-US`) are kept; the API uses one only where no unlabelled form is listed.
@@ -44,26 +44,27 @@ Neuter forms Wiktionary proposes ("ingéniaire") and forms of several words are 
 - **an adjective's feminine and plural.** The entry with the most senses decides. An adjective marked `invariable` does not change; one marked for both genders has one form for both ("disponible", "kaki"), whatever feminine Wiktionary also proposes ("kakie"). An entry without forms is not taken as invariable: the API's ending rules and `pluralizefr` answer for it, as for words Wiktionary lacks. Most such adjectives have no inflection table on Wiktionary ("enseignant"); those with the invariable table lose its marker in extracts made before [wiktextract #1753](https://github.com/tatuylonen/wiktextract/pull/1753) ("trans", [wiktextract #1755](https://github.com/tatuylonen/wiktextract/issues/1755)), and need a correction where an alternative uses them until the data is rebuilt. A word that is also the feminine of another adjective is read as that feminine unless its own entry lists forms: "marine" agrees as the feminine of "marin", not as the invariable colour. Where Wiktionary lists the reformed spelling of 1990 first ("sure" for "sûr"), the form spelled like the word wins ("sûre").
 - Superscript abbreviations ("1ʳᵉ") and forms with a capital the word does not have ("Cᵉ" for "ce") are left out by the build.
 
-## Noun classes come from WordNets, Wiktionary and Wikidata
+## Noun classes come from Wiktionary's definitions and WordNets
 
-The API needs to know whether a noun names a person or a group, so that a rule that is not for people fires when a sentence is about one ("the teacher is a vegetable"), and which nouns are abstract, so that the person check passes over them ([app/db.py](../../app/db.py), `check_person_noun` in [app/rule_check.py](../../app/rule_check.py)). These classes come from the sources below. Each file is built once with [bin/build_noun_classes.py](../../bin/build_noun_classes.py) and lists, per single-word noun, how many of its senses fall into each class (`person:2;thing:1`).
+The API needs to know whether a noun names a person or a group, so that a rule that is not for people fires when a sentence is about one ("the teacher is a vegetable"), and which nouns are abstract, so that the person check passes over them ([app/db.py](../../app/db.py), `check_person_noun` in [app/rule_check.py](../../app/rule_check.py)). A wrong person word makes such a rule fire on a thing ("The computer is too slow."), so person and group come only from a source precise enough for that; the other classes come from a WordNet.
 
-| File | Source | Licence | Corrections go to |
-| --- | --- | --- | --- |
-| `oewn/en.tsv.gz` | [Open English WordNet](https://github.com/globalwordnet/english-wordnet), 2025 edition | CC BY 4.0 | a pull request on GitHub |
-| `odenet/de.tsv.gz` | [OdeNet](https://github.com/hdaSprachtechnologie/odenet) | CC BY-SA 4.0 | an [issue on GitHub](https://github.com/hdaSprachtechnologie/odenet/issues) |
-| `fr.tsv.gz`, marker `person` | French Wiktionary, its person categories | CC BY-SA 4.0 and GFDL | the entry or its discussion page |
-| `wikidata/fr.tsv.gz` | [Wikidata](https://www.wikidata.org/) lexemes | CC0 | an edit of the lexeme or of the item its sense names |
-| `wolf/fr.tsv.gz` | WOLF, as distributed by the [Open Multilingual Wordnet](https://github.com/omwn/omw-data) | CeCILL-C, in `wolf/LICENSE.html` | none |
+| File | Classes | Source | Licence | Corrections go to |
+| --- | --- | --- | --- | --- |
+| `definitions/<lang>.tsv.gz` | person, group | Wiktionary's definitions, with [bin/build_person_classes.py](../../bin/build_person_classes.py) | CC BY-SA 4.0 and GFDL | the entry or its discussion page |
+| `oewn/en.tsv.gz` | the others | [Open English WordNet](https://github.com/globalwordnet/english-wordnet), 2025 edition | CC BY 4.0 | a pull request on GitHub |
+| `odenet/de.tsv.gz` | the others | [OdeNet](https://github.com/hdaSprachtechnologie/odenet) | CC BY-SA 4.0 | an [issue on GitHub](https://github.com/hdaSprachtechnologie/odenet/issues) |
+| `wolf/fr.tsv.gz` | the others | WOLF, as distributed by the [Open Multilingual Wordnet](https://github.com/omwn/omw-data) | CeCILL-C, in `wolf/LICENSE.html` | none |
+| `wikidata/fr.tsv.gz` | none; confirms frequent French person words | [Wikidata](https://www.wikidata.org/) lexemes | CC0 | an edit of the lexeme or of the item its sense names |
 
-WOLF has no correction channel: OMW, which distributes it, declines to maintain it ([omwn/omw-data#28](https://github.com/omwn/omw-data/issues/28)). It is kept because it fills French gaps (capitaine, colonel, fan, several slurs) that Wiktionary and Wikidata miss, until a source with a channel covers them; such a source is wanted. A correction of a WOLF class links a standing tracking issue as its report.
+WOLF has no correction channel: OMW, which distributes it, declines to maintain it ([omwn/omw-data#28](https://github.com/omwn/omw-data/issues/28)). A correction of a WOLF class links a standing tracking issue as its report.
 
-A sense's class:
-- **in the WordNets,** from its lexicographer file: `noun.person` is `person`, `noun.group` `group`, `noun.location` `location`, `noun.animal` `animal`; acts, attributes, cognition, communication, events, feelings, states, time, processes and phenomena are `abstract`; every other noun file is `thing` (`LEXFILE_CLASS`). Open English WordNet gives every synset its file. OdeNet gives about half; WOLF none. A synset without one takes the file of the Open English WordNet synset with the same interlingual index (ILI). A sense of a person or place known by name counts nothing: OdeNet lists L. Frank Baum under "Baum", where case cannot tell the name from the tree. Such senses are the instances of Open English WordNet's plus edition.
-- **in Wikidata,** from the item the sense names: a person (Q215627) or an instance of an occupation (Q12737077) is `person`, a group of humans (Q16334295) is `group`, anything else `thing`. Wikidata does not tell an abstract noun from a thing, so it answers only `person` or `group`; for another result the next source answers.
-- **in French Wiktionary,** a noun in one of its person categories ("Mots en français se référant à une personne", the trades "Métiers … en français", military ranks) has the marker `person`. A gender pair does not count: animals have one too ("chien", "chienne").
+**Person and group words** ([bin/build_person_classes.py](../../bin/build_person_classes.py)). A noun is a person word where Wiktionary's first sense defines a person ("A person who …", "Person, die …", "Celui qui …"), or, in German and French, where the head noun of that definition is a person noun ("ein unwissender Mensch") or the noun is the regular counterpart of a person noun ("Lehrerin"). It is none where its first sense is an animal, another entry of the same spelling means something else ("die Leiter"), a sense names a device, company or language ("Drucker"), or the definition covers things too ("one who, or that which"). A frequent noun (Zipf 3.5 or more in [wordfreq](https://github.com/rspeer/wordfreq)) also needs a second source: a strict person majority of its senses in Open English WordNet or OdeNet, or for French in Wikidata; its regular counterpart; or, in English, Open English WordNet's first sense in `noun.person`. A noun whose first sense is a group of people is a group word. Judged on samples of the added words, weighted by how often they occur, fewer than 5 in 100 are wrong in each language.
 
-One class per noun ([app/noun_classes.py](../../app/noun_classes.py)): the class with the most senses. On a tie, animal comes first, so that an animal with a figurative person sense ("lion") is not a person; then person and group, so that a noun with as many person as other senses ("Leiter", leader and ladder) counts as a person. French sources answer in the order Wiktionary, Wikidata, WOLF, each only where the ones before give no class. Corrections (field `class`) and Witty's rows take precedence, as for forms.
+**The other classes, in the WordNets,** come from a sense's lexicographer file: `noun.location` is `location`, `noun.animal` `animal`; acts, attributes, cognition, communication, events, feelings, states, time, processes and phenomena are `abstract`; every other noun file is `thing` (`LEXFILE_CLASS`). Open English WordNet gives every synset its file. OdeNet gives about half; WOLF none. A synset without one takes the file of the Open English WordNet synset with the same interlingual index (ILI). A sense of a person or place known by name counts nothing: OdeNet lists L. Frank Baum under "Baum", where case cannot tell the name from the tree. Such senses are the instances of Open English WordNet's plus edition. A WordNet's file counts persons and groups too, but they are not used: a rare person sense made things person words ("computer").
+
+**Wikidata,** from the item a sense names: a person (Q215627) or an instance of an occupation (Q12737077) is `person`, a group of humans (Q16334295) is `group`, anything else `thing`.
+
+One class per noun ([app/noun_classes.py](../../app/noun_classes.py)): the definitions answer first, with person or group; the WordNet answers where they do not, with its class with the most senses, but not with person or group. On a tie, animal comes first, so that an animal with a figurative person sense ("lion") is no person word. Corrections (field `class`, source `definitions` or a WordNet) and Witty's rows take precedence, as for forms.
 
 The API keeps reading the rule data's tables first. For a noun the table does not have, a `person` or `group` makes it a person word, and an `abstract` noun a misc word; other classes (animals, places, things) leave it out of both, as the tables do with things and places. A person word also gets the Inklusivum article in German.
 
@@ -94,6 +95,19 @@ The API keeps reading the rule data's tables first. For a noun the table does no
    ```
 
    The Wikidata build sends its fixed queries to the Wikidata query service and keeps each answer in the cache directory, so that a rerun after an error resumes; it writes the file only when every query has succeeded.
+
+   The person and group words, after the files above (they read the WordNet and Wikidata files, the word forms' adjectives and the rule tables in `database/dump.sql`), with the `data` dependency group for wordfreq:
+
+   ```bash
+   uv run --group data python -I bin/build_person_classes.py en path/to/kaikki.org-dictionary-English.jsonl.gz \
+       --source-url https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl.gz --oewn path/to/english-wordnet-2025.xml.gz
+   uv run --group data python -I bin/build_person_classes.py de path/to/raw-wiktextract-data.jsonl.gz \
+       --source-url https://kaikki.org/dewiktionary/raw-wiktextract-data.jsonl.gz
+   uv run --group data python -I bin/build_person_classes.py fr path/to/raw-wiktextract-data.jsonl.gz \
+       --source-url https://kaikki.org/frwiktionary/raw-wiktextract-data.jsonl.gz
+   ```
+
+   Definitions change between extracts, so review the frequent words that a rebuild adds or drops.
 
 3. Review the diff of the forms that changed, and run `tests/test_english_forms.py` and `tests/test_word_data_files.py`. Remove the corrections the second reports as stale.
 
