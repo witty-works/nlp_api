@@ -303,7 +303,8 @@ def test_french_adjective_without_forms_is_kept(tmp_path):
     # "trans" lists no forms; the entry stays, for its markers and for
     # corrections to apply to.
     [entry] = collect(french(tmp_path, forms("trans", "adj", [])), "fr")[("trans", "adj")]
-    assert entry["forms"] == [] and entry["markers"] == set()
+    assert entry["forms"] == []
+    assert entry["markers"] == set()
 
 
 def test_french_nouns_keep_every_entry_most_senses_first(tmp_path):
@@ -360,7 +361,8 @@ def test_a_french_form_that_is_the_word_gives_its_markers(tmp_path):
     witzig = forms("witzig", "adj", [("witzig", ["feminine", "invariable", "masculine"])])
     data = collect(french(tmp_path, trans, witzig), "fr")
     [entry] = data[("trans", "adj")]
-    assert entry["markers"] == {"invariable"} and entry["forms"] == []
+    assert entry["markers"] == {"invariable"}
+    assert entry["forms"] == []
     [entry] = data[("witzig", "adj")]
     assert entry["markers"] == {"feminine", "invariable", "masculine"}
 

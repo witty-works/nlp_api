@@ -43,7 +43,8 @@ def test_a_noun_of_both_genders():
         "feminine",
         "élèves",
     )
-    assert forms["female_form"] is None and forms["male_form"] is None
+    assert forms["female_form"] is None
+    assert forms["male_form"] is None
 
 
 def test_the_person_entry_is_preferred():
