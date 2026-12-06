@@ -359,13 +359,28 @@ def _comparison_of_entry(entry, lemma: str) -> tuple[str, str] | None:
     adjective Wiktionary lists no comparison for; ``None`` for one it calls
     not comparable ("much")."""
     lower = lemma.lower()
-    short = _syllables(lower) == 1 or (_syllables(lower) == 2 and lower.endswith("y"))
+    # Two syllables ending in -y, -le, -ow or -er usually take -er ("happier",
+    # "simpler", "narrower", "cleverer"); not -ile ("more fragile").
+    short = _syllables(lower) == 1 or (
+        _syllables(lower) == 2
+        and lower.endswith(("y", "le", "ow", "er"))
+        and not lower.endswith("ile")
+    )
     degrees = [
         [f for f in entry.forms if degree in f[1]]
         for degree in ("comparative", "superlative")
     ]
     if not any(degrees):
         return None if "not-comparable" in entry.markers else _phrased(lemma)
+    if "-" in lower:
+        # A hyphenated adjective compares its first part where Wiktionary
+        # lists that ("better-looking", "longest-standing").
+        inflected = [
+            next((form for form, _ in forms if " " not in form and "-" in form), None)
+            for forms in degrees
+        ]
+        if all(inflected):
+            return inflected[0], inflected[1]
     # Decided once for both degrees: Wiktionary may list "commoner" and
     # "most common", and a pair should match.
     phrased = any(form.startswith(("more ", "most ")) for form, _ in entry.forms)

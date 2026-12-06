@@ -346,3 +346,26 @@ def test_the_form_of_a_verb_in_a_sentence(text, index, form):
         tokens = context.model.fetch_tokens(LangType.EN, text)
         verbs = context.rule_check.alternatives.verbs
         assert asyncio.run(verbs.find_form_verb_english(index, tokens)) == form
+
+
+@pytest.mark.parametrize(
+    ("lemma", "form", "expected"),
+    [
+        # Two syllables ending in -le, -ow or -er take -er and -est where
+        # Wiktionary lists those first.
+        ("simple", "comparative", "simpler"),
+        ("clever", "comparative", "cleverer"),
+        ("humble", "superlative", "humblest"),
+        ("shallow", "comparative", "shallower"),
+        # Not -ile ("more fragile"), and not where "more" comes first.
+        ("fragile", "comparative", "more fragile"),
+        ("bitter", "comparative", "more bitter"),
+        ("modern", "comparative", "more modern"),
+        # A hyphenated adjective compares its first part where Wiktionary
+        # lists that form.
+        ("good-looking", "comparative", "better-looking"),
+        ("long-standing", "superlative", "longest-standing"),
+    ],
+)
+def test_comparison_of_longer_adjectives(lemma, form, expected):
+    assert adjective_form(lemma, form) == expected
