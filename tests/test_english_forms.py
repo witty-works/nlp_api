@@ -365,6 +365,11 @@ def test_the_form_of_a_verb_in_a_sentence(text, index, form):
         # lists that form.
         ("good-looking", "comparative", "better-looking"),
         ("long-standing", "superlative", "longest-standing"),
+        # Not where "more" comes first and the first part is regular.
+        ("old-fashioned", "comparative", "more old-fashioned"),
+        ("kind-hearted", "comparative", "more kind-hearted"),
+        # Not -able or -ible.
+        ("stable", "comparative", "more stable"),
     ],
 )
 def test_comparison_of_longer_adjectives(lemma, form, expected):
