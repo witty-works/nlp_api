@@ -49,9 +49,15 @@ The [german-nouns](https://github.com/gambolputty/german-nouns) package supplied
 
 [training_data/word_forms/odenet/de.tsv.gz](training_data/word_forms/odenet/de.tsv.gz) holds the same for German nouns in [OdeNet](https://github.com/hdaSprachtechnologie/odenet), the Offenes Deutsches WordNet by Melanie Siegel and Francis Bond. It is under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Where OdeNet gives a sense no lexicographer file, the file of the Open English WordNet sense with the same interlingual index is used. Senses of persons known by name are left out, as listed in Open English WordNet's plus edition.
 
-## Noun classes from Wikidata lexemes (CC0)
+## Wikidata lexemes (CC0)
 
-[training_data/word_forms/wikidata/fr.tsv.gz](training_data/word_forms/wikidata/fr.tsv.gz) holds, for French noun lexemes in [Wikidata](https://www.wikidata.org/), the number of their senses that name a person, a group of humans or something else. Wikidata's data is under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+[training_data/word_forms/wikidata/fr.tsv.gz](training_data/word_forms/wikidata/fr.tsv.gz) holds, for French noun lexemes in [Wikidata](https://www.wikidata.org/), the number of their senses that name a person, a group of humans or something else. It confirms frequent French person words when the person and group words are built. Wikidata's data is under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+## Person and group words from Wiktionary's definitions (CC BY-SA 4.0)
+
+[training_data/word_forms/definitions/](training_data/word_forms/definitions/) holds, per language, the nouns whose Wiktionary definition names a person or a group of people. The data comes from [Wiktionary](https://en.wiktionary.org/), [German Wiktionary](https://de.wiktionary.org/) and [French Wiktionary](https://fr.wiktionary.org/), by their contributors, as extracted by [kaikki.org](https://kaikki.org/) with wiktextract, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and the GFDL. Witty Works selected it with [bin/build_person_classes.py](bin/build_person_classes.py). Each file's header names the extract and its hash.
+
+The selection uses word frequencies from [wordfreq](https://github.com/rspeer/wordfreq) by Robyn Speer (Robyn Speer. (2022). rspeer/wordfreq: v3.0 (v3.0.2). Zenodo. https://doi.org/10.5281/zenodo.7199437), whose code is under the Apache License 2.0 and whose data is under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Its data credits SUBTLEX by Marc Brysbaert and colleagues, which is freely available data, OpenSubtitles and the Google Books Ngram Viewer. No frequency data is part of this repository; the build uses it only to decide which words need a second source.
 
 ## Noun classes from WOLF (CeCILL-C)
 
