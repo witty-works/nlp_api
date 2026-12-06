@@ -158,9 +158,11 @@ def _collectives(word: str) -> dict:
     """The collective nouns Witty offers for ``word`` (witty/de.tsv), in the
     table's two columns."""
     witty = word_forms("de").witty_noun(word)
-    found = list(witty.collective if witty else ())[:2]
-    found += [None] * (2 - len(found))
-    return {"collective_noun": found[0], "collective_noun_2": found[1]}
+    found = iter(witty.collective if witty else ())
+    return {
+        "collective_noun": next(found, None),
+        "collective_noun_2": next(found, None),
+    }
 
 
 def _noun(entry: Entry) -> dict:
