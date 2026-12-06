@@ -228,3 +228,46 @@ def test_counterparts_derived_otherwise_or_from_a_pair_of_words():
     assert not is_counterpart("Krankenpfleger", "Krankenschwester")
     assert not is_counterpart("Entbindungspfleger", "Hebamme")
 
+
+@pytest.mark.parametrize(
+    ("word", "column", "expected"),
+    [
+        ("Gleichstellungsbeauftragte", "male_form", "Gleichstellungsbeauftragter"),
+        ("Hilfsarbeiter", "female_form", "Hilfsarbeiterin"),
+    ],
+)
+def test_a_compound_keeps_its_counterpart(word, column, expected):
+    # Wiktionary's counterpart of the whole word, where it is a form of the
+    # same word.
+    import asyncio
+
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app):
+        forms = asyncio.run(app.state.context.nouns.german_noun_lookup(word))
+    assert forms[column] == expected
+
+
+@pytest.mark.parametrize("word", ["Programmierende", "Lehrende"])
+def test_a_noun_made_from_a_participle_is_no_compound_of_ende(word):
+    # "die Programmierenden" are people, not an "Ende" ("das Projektende").
+    import asyncio
+
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app):
+        forms = asyncio.run(app.state.context.nouns.german_noun_lookup(word))
+    assert forms is None or forms["gender_1"] != "neuter"
+
+
+def test_is_participle_noun():
+    from app.german_forms import is_participle_noun
+
+    assert is_participle_noun("Programmierende")
+    assert is_participle_noun("Lehrender")
+    assert not is_participle_noun("Projektende")
+    assert not is_participle_noun("Wochenende")
