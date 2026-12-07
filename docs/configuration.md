@@ -359,10 +359,10 @@ Enable error and performance telemetry. If `SENTRY_DSN` is empty or `TESTING=tru
 | --------------------------- | ------- | ------------------------------------------ |
 | SENTRY_DSN                  | (empty) | Project DSN.                               |
 | SENTRY_SAMPLE_RATE          | 0.0     | Error event sampling rate (0.0–1.0).       |
-| SENTRY_TRACES_SAMPLE_RATE   | 0.0     | Performance tracing sample rate (0.0–1.0). |
-| SENTRY_PROFILES_SAMPLE_RATE | 0.0     | Profiling sample rate (0.0–1.0).           |
+| SENTRY_TRACES_SAMPLE_RATE   | 0.0     | Share of `/check` requests traced (0.0–1.0); other routes are never traced. |
+| SENTRY_PROFILES_SAMPLE_RATE | 0.0     | Share of server processes that take profiles, each while a traced `/check` request runs (0.0–1.0). |
 
-Sentry uses `ENVIRONMENT` as the environment name and includes FastAPI/Starlette/AIOHTTP integrations. Sensitive request variables and input text are sanitized before send.
+Sentry uses `ENVIRONMENT` as the environment name and includes FastAPI/Starlette/AIOHTTP integrations. It sends no request or response body, query string, cookie, local variable or LLM prompt and reply; API keys are removed, and log and exception messages go through the privacy filter ([app/sentry.py](../app/sentry.py)).
 
 ## LanguageTool
 
