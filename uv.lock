@@ -1280,15 +1280,6 @@ wheels = [
 ]
 
 [[package]]
-name = "inflex"
-version = "1.0.6"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/d9/17/7c39cb63b1e443c974b905777a66938e426be6ed038138d04e86c993009a/inflex-1.0.6.tar.gz", hash = "sha256:1f4a4786c53dd9a06ae9851c689d7d9e5bfcf037c284a035d03c7428980e6a0c", size = 569853, upload-time = "2021-04-21T17:31:30.183Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/ce/e0/a5e963d3f339ce60c5bac27e75963200859f6105edf688e531238b6936b5/inflex-1.0.6-py2.py3-none-any.whl", hash = "sha256:e3fe30ba6c68bff6edd0ddfe08a9bc48e70f74f0748157cc4ba1979a68681e22", size = 591797, upload-time = "2021-04-21T17:31:28.11Z" },
-]
-
-[[package]]
 name = "iniconfig"
 version = "2.3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -3519,7 +3510,6 @@ dependencies = [
     { name = "fasttext-predict" },
     { name = "german-nouns" },
     { name = "gunicorn" },
-    { name = "inflex" },
     { name = "json-repair" },
     { name = "litellm" },
     { name = "markdown-it-py" },
@@ -3579,7 +3569,6 @@ requires-dist = [
     { name = "fasttext-predict" },
     { name = "german-nouns" },
     { name = "gunicorn" },
-    { name = "inflex" },
     { name = "json-repair", specifier = ">=0.28.3" },
     { name = "litellm", specifier = ">=1.60.0" },
     { name = "markdown-it-py", specifier = ">=4.0.0" },

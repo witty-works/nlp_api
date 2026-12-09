@@ -266,6 +266,7 @@ class Alternatives:
         else:
             parts = []
             is_plural_alternative = False
+            uninflected = False
 
             previous = False
             for alternative_index in reversed(range(len(alternative_tokens))):
@@ -358,6 +359,14 @@ class Alternatives:
                                     alternative_token,
                                 )
                             )
+                            # The replaced word is compared ("queerest") and
+                            # the alternative could not be: put in as it is,
+                            # it would read as no comparison at all.
+                            if (
+                                target_form in ("comparative", "superlative")
+                                and alternative_text == alternative_token.text
+                            ):
+                                uninflected = True
 
                 parts.append(alternative_text + alternative_token.whitespace_)
 
@@ -367,6 +376,10 @@ class Alternatives:
         else:
             new_alternative.lemma = "".join(reversed(parts)) if parts else ""
         new_alternative.is_plural = is_plural_alternative
+        if parts is not None and uninflected:
+            # Only a rewrite fits it; shown as an inspiration, not as a
+            # suggestion to apply.
+            new_alternative.is_inspiration = True
 
         if (
             is_singular != False

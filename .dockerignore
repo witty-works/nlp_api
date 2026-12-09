@@ -50,3 +50,7 @@ make-release
 # the pinned release itself, in its editor stage.
 app/static/witty-editor.js
 app/static/witty-editor.js.LICENSE.txt
+
+# Built from training_data/word_forms/*.tsv.gz in the image (see the Dockerfile).
+training_data/word_forms/*.sqlite
+training_data/word_forms/*.sqlite-journal

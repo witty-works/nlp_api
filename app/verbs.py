@@ -1,4 +1,4 @@
-from inflex import Verb
+from app.english_forms import VERB_TAGS, verb_form, verb_form_of
 from spacy.tokens import Token, Doc
 
 from app.db import Db
@@ -206,17 +206,7 @@ class Verbs:
     ) -> str:
         if target_form is None:
             # Fallback code
-            a_verb = Verb(source_text)
-            if a_verb.is_singular():
-                target_form = "third_person_singular"
-            elif a_verb.is_past():
-                target_form = "past_tense"
-            elif a_verb.is_pres_part():
-                target_form = "present_participle"
-            elif a_verb.is_past_part():
-                target_form = "past_participle"
-            else:
-                target_form = None
+            target_form = verb_form_of(source_text)
 
             if self.settings.log_missing_declension and not source_text.isupper():
                 self.logger.debug(
@@ -228,18 +218,11 @@ class Verbs:
             return target_token.lemma_
 
         if target_result is None:
-            b_verb = Verb(target_token.lemma_.lower())
-
-            if target_form == "third_person_singular":
-                text = b_verb.singular()
-            elif target_form == "past_tense":
-                text = b_verb.past()
-            elif target_form == "present_participle":
-                text = b_verb.pres_part()
-            elif target_form == "past_participle":
-                text = b_verb.past_part()
-            else:
-                text = target_token.lemma_
+            text = (
+                verb_form(target_token.lemma_.lower(), target_form)
+                if target_form in VERB_TAGS
+                else target_token.lemma_
+            )
 
             if self.settings.log_missing_declension and not target_token.text.isupper():
                 self.logger.debug(
@@ -324,18 +307,15 @@ class Verbs:
             if target_form is not None:
                 return target_form
 
-        # Fallback code
-        verb = Verb(token.text)
-        if verb.is_singular():
-            target_form = "third_person_singular"
-        elif verb.is_past():
-            target_form = "past_tense"
-        elif verb.is_pres_part():
-            target_form = "present_participle"
-        elif verb.is_past_part():
-            target_form = "past_participle"
-        else:
+        # Fallback code: the parse's tag, else Wiktionary's data. A base form
+        # ("to lay") or a modal verb is none of the forms, though it may look
+        # like a past.
+        if token.tag_ in ("VB", "VBP", "MD"):
             target_form = None
+        else:
+            target_form = next(
+                (form for form, tag in VERB_TAGS.items() if tag == token.tag_), None
+            ) or verb_form_of(token.text)
 
         if (
             target_form is None
