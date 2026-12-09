@@ -10,7 +10,8 @@
         {
             "alternatives": [
                 {
-                    "text": "länderübergreifend"
+                    "sentence_fit": "fits",
+                    "text": "länderübergreifende"
                 }
             ],
             "category": "cultural-diversity",

@@ -34,16 +34,20 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "logische"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "systematische"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "detailorientierte"
                 },
                 {
-                    "text": "lösungsorientiert"
+                    "sentence_fit": "fits",
+                    "text": "lösungsorientierte"
                 }
             ],
             "category": "social-motive",

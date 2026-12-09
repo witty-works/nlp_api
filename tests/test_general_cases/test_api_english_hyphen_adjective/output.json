@@ -50,6 +50,7 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "working-class"
                 }
             ],
