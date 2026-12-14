@@ -339,10 +339,48 @@ def test_fetch_editor_refuses_anything_but_the_pin(tmp_path):
 
 
 def test_fetch_editor_is_pinned():
-    """The pin file names an exact version and its sha512, not a range or tag."""
+    """The pin file names an exact version and its sha512, not a range or tag.
+    A beta, the editor's release candidate, is an exact version too."""
     fetch_editor = load_fetch_editor()
-    assert re.fullmatch(r"\d+\.\d+\.\d+", fetch_editor.VERSION)
+    assert re.fullmatch(r"\d+\.\d+\.\d+(-beta\.\d+)?", fetch_editor.VERSION)
     assert fetch_editor.INTEGRITY.startswith("sha512-")
+
+
+def test_editor_versions_order_betas_before_their_release():
+    """A beta comes before the release it names, which `sort -V` gets wrong."""
+    key = load_fetch_editor().version_key
+    ordered = [
+        "2.8.0",
+        "2.9.0-beta.1",
+        "2.9.0-beta.2",
+        "2.9.0-beta.10",
+        "2.9.0",
+        "2.10.0",
+    ]
+    assert sorted(reversed(ordered), key=key) == ordered
+
+
+@pytest.mark.parametrize("version", ["2.9", "2.9.0-rc.1", "v2.9.0", "2.9.0-beta"])
+def test_editor_version_key_refuses_other_forms(version):
+    with pytest.raises(ValueError):
+        load_fetch_editor().version_key(version)
+
+
+@pytest.mark.parametrize(
+    "candidate, newer",
+    [
+        ("2.9.0", True),
+        ("2.9.0-beta.2", True),
+        ("2.9.0-beta.1", False),
+        ("2.8.0", False),
+    ],
+)
+def test_fetch_editor_newer_compares_with_the_pin(monkeypatch, candidate, newer):
+    """`--newer` exits 0 only for a version after the pinned one, so the editor
+    pin workflow moves from a beta on to its release, and never back."""
+    fetch_editor = load_fetch_editor()
+    monkeypatch.setattr(fetch_editor, "VERSION", "2.9.0-beta.1")
+    assert (fetch_editor.main(["--newer", candidate]) == 0) is newer
 
 
 def audit_result(repository, path, ref, predicate="https://slsa.dev/provenance/v1"):
