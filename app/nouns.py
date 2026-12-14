@@ -1,4 +1,4 @@
-from inflex import Noun
+from app.english_forms import noun_plural
 from app.models import (
     LangType,
     WordType,
@@ -552,7 +552,7 @@ class Nouns:
                     target_result is not None,
                 )
 
-            return Noun(target_token.text).plural()
+            return noun_plural(target_token.text) or target_token.text
 
         return text
 

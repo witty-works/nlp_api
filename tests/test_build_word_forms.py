@@ -1,0 +1,111 @@
+"""Which Wiktionary entries and forms bin/build_word_forms.py keeps."""
+
+import gzip
+import json
+
+from bin.build_word_forms import collect
+
+
+def extract(tmp_path, *entries):
+    path = tmp_path / "extract.jsonl.gz"
+    with gzip.open(path, "wt", encoding="utf-8") as f:
+        for entry in entries:
+            f.write(json.dumps({"lang_code": "en", **entry}) + "\n")
+    return path
+
+
+def verb(senses, forms, **more):
+    return {
+        "word": "lead",
+        "pos": "verb",
+        "senses": [{"glosses": ["x"]}] * senses,
+        "forms": [{"form": form, "tags": tags} for form, tags in forms],
+        **more,
+    }
+
+
+def test_the_entry_with_the_most_senses_is_kept(tmp_path):
+    path = extract(
+        tmp_path,
+        verb(2, [("leaded", ["past"])]),
+        verb(21, [("led", ["past"]), ("leaded", ["archaic", "past"])]),
+    )
+    [entry] = collect(path, "en")[("lead", "verb")]
+    # Archaic forms are left out; the order is Wiktionary's.
+    assert entry["forms"] == [("led", ("past",))]
+
+
+def test_entries_of_as_many_senses_are_all_kept(tmp_path):
+    path = extract(
+        tmp_path, verb(3, [("led", ["past"])]), verb(3, [("leaded", ["past"])])
+    )
+    assert len(collect(path, "en")[("lead", "verb")]) == 2
+
+
+def test_a_sense_that_is_a_form_of_another_word_does_not_count(tmp_path):
+    form_of = {
+        "word": "found",
+        "pos": "verb",
+        "senses": [{"tags": ["form-of"]}] * 5,
+        "forms": [],
+    }
+    own = dict(verb(1, [("founded", ["past"])]), word="found")
+    [entry] = collect(extract(tmp_path, form_of, own), "en")[("found", "verb")]
+    assert entry["forms"] == [("founded", ("past",))]
+
+
+def test_markers_from_the_head_line(tmp_path):
+    noun = {
+        "word": "information",
+        "pos": "noun",
+        "senses": [{"tags": ["uncountable", "usually"]}],
+        "head_templates": [
+            {"expansion": "information (usually uncountable, plural informations)"}
+        ],
+        "forms": [{"form": "informations", "tags": ["plural"]}],
+    }
+    [entry] = collect(extract(tmp_path, noun), "en")[("information", "noun")]
+    assert entry["markers"] == {"uncountable", "usually-uncountable"}
+
+
+def test_an_entry_with_nothing_the_api_uses_is_left_out(tmp_path):
+    # "is" leaves the lookup to "be", whose form it is.
+    path = extract(tmp_path, dict(verb(1, []), word="is"))
+    assert ("is", "verb") not in collect(path, "en")
+
+
+def test_forms_that_are_not_forms_of_the_word_are_left_out(tmp_path):
+    noun = {
+        "word": "parent-to-be",
+        "pos": "noun",
+        "senses": [{"glosses": ["x"]}],
+        "forms": [
+            # Another word's plural, text, a suffix.
+            {"form": "fathers-to-be", "tags": ["plural"]},
+            {"form": '"parents" in all senses', "tags": ["plural"]},
+            {"form": "-s", "tags": ["plural"]},
+            {"form": "parents-to-be", "tags": ["plural"]},
+        ],
+    }
+    [entry] = collect(extract(tmp_path, noun), "en")[("parent-to-be", "noun")]
+    assert entry["forms"] == [("parents-to-be", ("plural",))]
+
+
+def test_comparisons_with_more_and_most_are_kept(tmp_path):
+    adjective = {
+        "word": "fierce",
+        "pos": "adj",
+        "senses": [{"glosses": ["x"]}],
+        "forms": [
+            {"form": "fiercer", "tags": ["comparative"]},
+            {"form": "more fierce", "tags": ["comparative"]},
+        ],
+    }
+    [entry] = collect(extract(tmp_path, adjective), "en")[("fierce", "adj")]
+    assert [form for form, _ in entry["forms"]] == ["fiercer", "more fierce"]
+
+
+def test_the_letter_check_is_for_noun_plurals_only(tmp_path):
+    be = dict(verb(1, [("are", ["plural", "present"]), ("was", ["past"])]), word="be")
+    [entry] = collect(extract(tmp_path, be), "en")[("be", "verb")]
+    assert [form for form, _ in entry["forms"]] == ["are", "was"]
