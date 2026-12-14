@@ -38,6 +38,23 @@ SQLITE_FILE = "./database/db.sqlite3"
 # image.
 BUNDLED_DUMP_SHA256_FILE = "./dump.sql.sha256"
 
+# The endings of a declined German adjective, as in app.adjectives, which
+# imports this module.
+GERMAN_ADJECTIVE_ENDINGS = ("en", "em", "er", "es", "e")
+
+
+def german_adjective_stems(text: str) -> list[str]:
+    """What ``text`` could be without its ending, if it is a declined German
+    adjective: "zielorientierten" may be "zielorientiert", and "leisen"
+    "leise", whose own e the ending absorbs."""
+    stems = []
+    for ending in GERMAN_ADJECTIVE_ENDINGS:
+        if text.endswith(ending) and len(text) > len(ending) + 2:
+            stems.append(text[: -len(ending)])
+            if ending.startswith("e") and len(ending) == 2:
+                stems.append(text[: -len(ending) + 1])
+    return stems
+
 
 class Db:
     sqlite_db: aiosqlite.Connection
@@ -405,6 +422,30 @@ class Db:
                         token.lemma_ = new_text
 
                     return rules
+
+            # The lookup lemmatizer knows only some declined forms of rarer
+            # adjectives: "zielorientierte" is "zielorientiert", but
+            # "zielorientierten" stays itself. An adjective it did not reduce
+            # is looked up again without its ending, for adjective rules only.
+            # `text == token.text` keeps the lookups below from repeating this.
+            if (
+                not suffix_check
+                and len(rows) == 0
+                and token.pos_ == "ADJ"
+                and text == token.text
+                and lemma.lower() == text.lower()
+            ):
+                for stem in german_adjective_stems(text):
+                    rules = [
+                        rule
+                        for rule in await self.fetch_rules(
+                            language, token, stem, stem, addons
+                        )
+                        if rule.word_types and rule.word_types[0]["word_type"] == "a"
+                    ]
+                    if rules:
+                        token.lemma_ = stem
+                        return rules
 
         rules = []
         for row in rows:
