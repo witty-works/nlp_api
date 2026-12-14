@@ -106,8 +106,10 @@ def inclusive_alternative(
             suffix = male_form[len(common_prefix) :]
             gender_prefix = female_form
 
-        # expérimentés / expérimentées => expérimenté·es
-        if gender_prefix.endswith("s"):
+        # expérimentés / expérimentées => expérimenté·es: a final `s` beyond
+        # what both forms share is the plural's. One they share belongs to
+        # the word itself: gros / grosse => gros·se, not gro·se (#1366).
+        if gender_prefix.endswith("s") and len(gender_prefix) > len(common_prefix):
             gender_prefix = gender_prefix[0:-1]
 
         if separate_gender_plural and suffix.endswith("s"):
