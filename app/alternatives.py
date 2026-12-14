@@ -185,6 +185,19 @@ class Alternatives:
 
         return text, start, article, article_index
 
+    def english_head_noun_is_plural(self, alternative: Alternative) -> bool:
+        """Whether the first noun of ``alternative``, its head, is plural.
+        Only for alternatives whose number nothing has set: the declension
+        sets it for a rule of one word, and skips rules of several words
+        ("young team"), whose alternatives can be plural ("energetic groups",
+        "lively groups that love to explore new ideas")."""
+        if alternative.is_plural is not None or not alternative.lemma:
+            return False
+        for token in self.model.fetch_tokens(LangType.EN, alternative.lemma):
+            if token.pos_ in ("NOUN", "PROPN"):
+                return self.model.is_token_plural(LangType.EN, token) is True
+        return False
+
     def alternatives_a_english(
         self,
         rule: Rule,
@@ -210,6 +223,7 @@ class Alternatives:
         for alternative in rule.alternatives:
             if (
                 alternative.is_plural
+                or self.english_head_noun_is_plural(alternative)
                 or alternative.is_remove
                 or alternative.is_inspiration
                 or alternative.lemma == "they"

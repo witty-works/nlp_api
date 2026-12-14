@@ -113,3 +113,22 @@ def test_adjective_declined_from_its_stem(text, lemma, ending, declined):
     assert (
         decline_german_adjective(german_adjective_stem(text, lemma), ending) == declined
     )
+
+
+def test_an_english_plural_alternative_takes_no_singular_article(
+    set_redis,
+):  # noqa: F811
+    """A rule of several words ("young team") gives "a" or "an" only to its
+    singular alternatives: "an energetic group", but "energetic groups"
+    (#1368)."""
+    alternatives = alternatives_for("We are a young team.", "young team")
+    assert "an energetic group" in alternatives
+    assert "an enthusiastic team" in alternatives
+    assert "energetic groups" in alternatives
+    assert "enthusiastic teams" in alternatives
+    assert "lively groups that love to explore new ideas" in alternatives
+    assert not any(
+        alternative.startswith(("an energetic groups", "an enthusiastic teams"))
+        or alternative.startswith("a lively groups")
+        for alternative in alternatives
+    )
