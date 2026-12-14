@@ -25,6 +25,11 @@ from app.helper import is_valid_text
 from app.db import Db
 from app.settings import Settings
 
+# French subject pronouns that only ever stand before a verb, an object
+# pronoun or "ne". "nous" and "vous" are left out: they can stand before a
+# noun in apposition ("nous citoyens").
+FRENCH_SUBJECT_CLITICS = {"je", "j'", "j’", "tu", "il", "elle", "on", "ils", "elles"}
+
 Token.set_extension("word_type", default=None)
 Token.set_extension("text", default=None)
 Token.set_extension("start", default=None)
@@ -280,6 +285,16 @@ class Model:
         # and are handled above; what reaches this point is a plain adverb.
         if token.pos_ == "ADV":
             return self._traced(trace, "adverb", WordType.ADVERB)
+
+        if (
+            lang == LangType.FR
+            and token.pos_ == "NOUN"
+            and token.i > 0
+            and token.doc[token.i - 1].text.lower() in FRENCH_SUBJECT_CLITICS
+        ):
+            # No noun follows a subject clitic directly: "Il analyse les
+            # données." is a verb the model tags as a noun (#1365).
+            return self._traced(trace, "fr-noun-after-subject-is-verb", WordType.VERB)
 
         if lang == LangType.FR and expected_word_type == WordType.NOUN:
             if token.pos_ == "NOUN" or token.tag_ == "NN":

@@ -327,3 +327,33 @@ def test_synthesize_gendered_pair_refuses_weak_er_plurals():
     assert synthesize_gendered_pair("Altbayer", "Altbayerin") is None
     assert synthesize_gendered_pair("Wiener", "Wienerin") is not None
 
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("subject", ["Il", "elle", "On", "ils", "Elles", "je", "tu"])
+async def test_french_noun_after_a_subject_pronoun_is_a_verb(subject):
+    # fr_core_news_lg tags "analyse" in "Il analyse les données." as a noun,
+    # so the noun rule for "analyse" matched the verb (#1365). No noun follows
+    # a subject clitic directly.
+    model = fetch_model()
+    doc = spacy.blank("fr")(f"{subject} analyse")
+    doc[0].pos_ = "PRON"
+    doc[1].pos_ = "NOUN"
+
+    assert (
+        await model._fetch_word_type(LangType.FR, doc[1], WordType.NOUN)
+        == WordType.VERB
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("before", ["la", "une", "Nous", "vous"])
+async def test_french_noun_after_an_article_or_other_pronoun_stays_a_noun(before):
+    # "nous" and "vous" can stand before a noun in apposition ("nous citoyens").
+    model = fetch_model()
+    doc = spacy.blank("fr")(f"{before} analyse")
+    doc[1].pos_ = "NOUN"
+
+    assert (
+        await model._fetch_word_type(LangType.FR, doc[1], WordType.NOUN)
+        == WordType.NOUN
+    )
