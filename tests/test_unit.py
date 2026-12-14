@@ -329,13 +329,17 @@ def test_synthesize_gendered_pair_refuses_weak_er_plurals():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("subject", ["Il", "elle", "On", "ils", "Elles", "je", "tu"])
+@pytest.mark.parametrize(
+    "subject", ["Il", "elle", "On", "ils", "Elles", "je", "j'", "j’", "tu"]
+)
 async def test_french_noun_after_a_subject_pronoun_is_a_verb(subject):
     # fr_core_news_lg tags "analyse" in "Il analyse les données." as a noun,
     # so the noun rule for "analyse" matched the verb (#1365). No noun follows
     # a subject clitic directly.
     model = fetch_model()
-    doc = spacy.blank("fr")(f"{subject} analyse")
+    space = "" if subject.endswith(("'", "’")) else " "
+    doc = spacy.blank("fr")(f"{subject}{space}analyse")
+    assert doc[0].text == subject
     doc[0].pos_ = "PRON"
     doc[1].pos_ = "NOUN"
 
@@ -355,5 +359,22 @@ async def test_french_noun_after_an_article_or_other_pronoun_stays_a_noun(before
 
     assert (
         await model._fetch_word_type(LangType.FR, doc[1], WordType.NOUN)
+        == WordType.NOUN
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("preposition", ["Avec", "selon"])
+@pytest.mark.parametrize("pronoun", ["elle", "elles"])
+async def test_french_noun_after_a_stressed_pronoun_stays_a_noun(preposition, pronoun):
+    # After a preposition, "elle" and "elles" are stressed pronouns, and a noun
+    # can follow them ("Avec elle chef de projet, ...").
+    model = fetch_model()
+    doc = spacy.blank("fr")(f"{preposition} {pronoun} chef")
+    doc[0].pos_ = "ADP"
+    doc[2].pos_ = "NOUN"
+
+    assert (
+        await model._fetch_word_type(LangType.FR, doc[2], WordType.NOUN)
         == WordType.NOUN
     )

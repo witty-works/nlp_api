@@ -25,10 +25,31 @@ from app.helper import is_valid_text
 from app.db import Db
 from app.settings import Settings
 
-# French subject pronouns that only ever stand before a verb, an object
-# pronoun or "ne". "nous" and "vous" are left out: they can stand before a
-# noun in apposition ("nous citoyens").
+# French subject pronouns, which stand before a verb, an object pronoun or
+# "ne", never before a noun. "nous" and "vous" are left out: they can stand
+# before a noun in apposition ("nous citoyens"). "elle" and "elles" are also
+# stressed pronouns, which a noun can follow after a preposition ("avec elle
+# chef de projet"); see FRENCH_STRESSED_PRONOUNS. app/sentence_fit.py keeps
+# its own FRENCH_SUBJECT_PRONOUNS and FRENCH_STRESSED_PRONOUNS for agreement.
 FRENCH_SUBJECT_CLITICS = {"je", "j'", "j’", "tu", "il", "elle", "on", "ils", "elles"}
+FRENCH_STRESSED_PRONOUNS = {"elle", "elles"}
+
+
+def is_after_french_subject_pronoun(token: Token) -> bool:
+    """Whether the word before ``token`` is a subject pronoun: "elle" and
+    "elles" after a preposition are stressed pronouns instead."""
+    if token.i == 0:
+        return False
+    pronoun = token.doc[token.i - 1]
+    lower = pronoun.text.lower()
+    if lower not in FRENCH_SUBJECT_CLITICS:
+        return False
+    return not (
+        lower in FRENCH_STRESSED_PRONOUNS
+        and pronoun.i > 0
+        and token.doc[pronoun.i - 1].pos_ == "ADP"
+    )
+
 
 Token.set_extension("word_type", default=None)
 Token.set_extension("text", default=None)
@@ -289,10 +310,9 @@ class Model:
         if (
             lang == LangType.FR
             and token.pos_ == "NOUN"
-            and token.i > 0
-            and token.doc[token.i - 1].text.lower() in FRENCH_SUBJECT_CLITICS
+            and is_after_french_subject_pronoun(token)
         ):
-            # No noun follows a subject clitic directly: "Il analyse les
+            # No noun follows a subject pronoun directly: "Il analyse les
             # données." is a verb the model tags as a noun (#1365).
             return self._traced(trace, "fr-noun-after-subject-is-verb", WordType.VERB)
 
