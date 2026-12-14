@@ -32,6 +32,19 @@ def point_form(male, female, separate_gender_plural=False):
         ("ancien", "ancienne", "ancien·ne"),
         ("gentil", "gentille", "gentil·le"),
         ("expérimenté", "expérimentée", "expérimenté·e"),
+        ("bas", "basse", "bas·se"),
+        ("précis", "précise", "précis·e"),
+        ("mauvais", "mauvaise", "mauvais·e"),
+        ("français", "française", "français·e"),
+        ("gris", "grise", "gris·e"),
+        ("assis", "assise", "assis·e"),
+        ("bourgeois", "bourgeoise", "bourgeois·e"),
+        ("Chinois", "Chinoise", "Chinois·e"),
+        ("heureux", "heureuse", "heureux·se"),
+        ("sportif", "sportive", "sportif·ve"),
+        ("acteur", "actrice", "acteur·rice"),
+        ("hôte", "hôtesse", "hôte·sse"),
+        ("maire", "mairesse", "maire·sse"),
     ],
 )
 def test_the_singular_point_form_keeps_the_whole_masculine(male, female, expected):
@@ -47,6 +60,18 @@ def test_the_singular_point_form_keeps_the_whole_masculine(male, female, expecte
         ("anciens", "anciennes", "ancien·nes", "ancien·ne·s"),
         ("expérimentés", "expérimentées", "expérimenté·es", "expérimenté·e·s"),
         ("utilisateurs", "utilisatrices", "utilisateur·rices", "utilisateur·rice·s"),
+        ("acteurs", "actrices", "acteur·rices", "acteur·rice·s"),
+        ("vendeurs", "vendeuses", "vendeur·ses", "vendeur·se·s"),
+        ("Français", "Françaises", "Français·es", "Français·e·s"),
+        ("gris", "grises", "gris·es", "gris·e·s"),
+        ("tous", "toutes", "tou·tes", "tou·te·s"),
+        ("abbés", "abbesses", "abbé·esses", "abbé·esse·s"),
+        # A masculine plural in -es: its s is the plural's, even where the
+        # feminine repeats it (#1403 review).
+        ("maires", "mairesses", "maire·sses", "maire·sse·s"),
+        ("hôtes", "hôtesses", "hôte·sses", "hôte·sse·s"),
+        ("princes", "princesses", "prince·sses", "prince·sse·s"),
+        ("maîtres", "maîtresses", "maître·sses", "maître·sse·s"),
     ],
 )
 def test_the_plural_point_form_leaves_out_only_the_plural_s(
@@ -80,3 +105,28 @@ def test_corpulent_gets_gros_se(set_redis):  # noqa: F811
 
     assert "gros·se" in alternatives, alternatives
     assert "gro·se" not in alternatives, alternatives
+
+
+def test_les_maires_get_maire_sses(set_redis):  # noqa: F811
+    with TestClient(app) as client:
+        response = client.post(
+            "/v2.4/check",
+            json={
+                "text": "Les maires sont élus.",
+                "lang": "fr",
+                "config": {
+                    "french_gender_separator": "·",
+                    "gendered_roles_format": "inclusive_gender",
+                },
+            },
+            headers={"X-TESTING-AUTH": "default@gmail.com"},
+        )
+    assert response.status_code == 200
+    alternatives = [
+        alternative.get("text") or ""
+        for result in response.json()["results"]
+        for alternative in result["alternatives"]
+    ]
+
+    assert any("maire·sses" in a for a in alternatives), alternatives
+    assert not any("maires·ses" in a or "maire·ses" in a for a in alternatives)
