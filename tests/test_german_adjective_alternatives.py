@@ -40,6 +40,12 @@ def test_poc_and_bipoc_stay_undeclined(set_redis):  # noqa: F811
     assert "PoC" in alternatives
 
 
+def test_the_second_word_of_of_color_stays_undeclined(set_redis):  # noqa: F811
+    alternatives = alternative_texts("Sie ist eine gelbe Frau.", "gelbe")
+    assert "of Color" in alternatives
+    assert "of Colore" not in alternatives
+
+
 def align(text: str, ending: str, known: dict | None = None) -> str:
     adjectives = Adjectives.__new__(Adjectives)
     return adjectives.align_form_adjective_german(
