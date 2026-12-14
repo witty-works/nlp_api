@@ -250,6 +250,13 @@ class Adjectives:
         if target_result is not None and text != target_result["base_form"]:
             return text
 
+        # German adjectives are written in lower case. A capitalised word the
+        # adjective table does not know is no German adjective but a loanword
+        # or a self-designation ("Deaf", "BIPoC"), and keeps its form, as
+        # "trans" does: "eine Deaf Frau", not "eine Deafe Frau".
+        if target_result is None and text[:1].isupper():
+            return text
+
         if target_form is None:
             ending = ""
         elif target_form in [
