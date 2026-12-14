@@ -113,3 +113,62 @@ def test_adjective_declined_from_its_stem(text, lemma, ending, declined):
     assert (
         decline_german_adjective(german_adjective_stem(text, lemma), ending) == declined
     )
+
+
+@pytest.mark.parametrize(
+    "text, flagged, singular, plural",
+    [
+        (
+            "We are a young team.",
+            "young team",
+            "an energetic group",
+            "energetic groups",
+        ),
+        # In a compound the last noun is the head: "police cars" is plural
+        # however its first noun reads.
+        ("They called a paddy wagon.", "paddy wagon", "a police car", "police cars"),
+        (
+            "We hold a brown-bag session.",
+            "brown-bag session",
+            "a tech talk",
+            "tech talks",
+        ),
+        # A participle before the noun is part of the phrase.
+        ("Enter a first name.", "first name", "a given name", "given names"),
+    ],
+)
+def test_an_english_plural_alternative_takes_no_singular_article(
+    set_redis, text, flagged, singular, plural
+):  # noqa: F811
+    """A rule of several words gives "a" or "an" only to its singular
+    alternatives: "an energetic group", but "energetic groups" (#1368)."""
+    alternatives = alternatives_for(text, flagged)
+    assert singular in alternatives
+    assert plural in alternatives
+    assert not any(alternative.endswith(" " + plural) for alternative in alternatives)
+
+
+def test_an_english_compound_is_plural_by_its_last_noun(set_redis):  # noqa: F811
+    alternatives = alternatives_for(
+        "They have a track record of success.", "track record"
+    )
+    assert "reference cases" in alternatives
+    assert "a reference cases" not in alternatives
+    # A participle before the noun is part of the phrase too.
+    assert "documented results" in alternatives
+
+
+def test_an_english_relative_clause_does_not_decide_the_number(
+    set_redis,
+):  # noqa: F811
+    alternatives = alternatives_for("We are a young team.", "young team")
+    assert "lively groups that love to explore new ideas" in alternatives
+
+
+def test_an_english_coordination_before_the_head_keeps_the_article(
+    set_redis,
+):  # noqa: F811
+    """ "directors and officers insurance" is singular by its head,
+    "insurance", which the English uncountables do not list."""
+    alternatives = alternatives_for("We need a D&O insurance.", "D&O insurance")
+    assert "a directors and officers insurance" in alternatives
