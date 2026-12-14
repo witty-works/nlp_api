@@ -38,23 +38,6 @@ SQLITE_FILE = "./database/db.sqlite3"
 # image.
 BUNDLED_DUMP_SHA256_FILE = "./dump.sql.sha256"
 
-# The endings of a declined German adjective, as in app.adjectives, which
-# imports this module.
-GERMAN_ADJECTIVE_ENDINGS = ("en", "em", "er", "es", "e")
-
-
-def german_adjective_stems(text: str) -> list[str]:
-    """What ``text`` could be without its ending, if it is a declined German
-    adjective: "zielorientierten" may be "zielorientiert", and "leisen"
-    "leise", whose own e the ending absorbs."""
-    stems = []
-    for ending in GERMAN_ADJECTIVE_ENDINGS:
-        if text.endswith(ending) and len(text) > len(ending) + 2:
-            stems.append(text[: -len(ending)])
-            if ending.startswith("e") and len(ending) == 2:
-                stems.append(text[: -len(ending) + 1])
-    return stems
-
 
 class Db:
     sqlite_db: aiosqlite.Connection
@@ -322,6 +305,7 @@ class Db:
         addons: list[str],
         suffix_check: bool = False,
         rewrite_to: str | None = None,
+        retry_declined: bool = True,
     ) -> list[Rule]:
         female_lemma_filter = None
 
@@ -424,28 +408,13 @@ class Db:
                     return rules
 
             # The lookup lemmatizer knows only some declined forms of rarer
-            # adjectives: "zielorientierte" is "zielorientiert", but
-            # "zielorientierten" stays itself. An adjective it did not reduce
-            # is looked up again without its ending, for adjective rules only.
-            # `text == token.text` keeps the lookups below from repeating this.
-            if (
-                not suffix_check
-                and len(rows) == 0
-                and token.pos_ == "ADJ"
-                and text == token.text
-                and lemma.lower() == text.lower()
-            ):
-                for stem in german_adjective_stems(text):
-                    rules = [
-                        rule
-                        for rule in await self.fetch_rules(
-                            language, token, stem, stem, addons
-                        )
-                        if rule.word_types and rule.word_types[0]["word_type"] == "a"
-                    ]
-                    if rules:
-                        token.lemma_ = stem
-                        return rules
+            # adjectives; see `fetch_declined_adjective_rules`.
+            if not suffix_check and len(rows) == 0 and retry_declined:
+                rules = await self.fetch_declined_adjective_rules(
+                    language, token, lemma, addons
+                )
+                if rules:
+                    return rules
 
         rules = []
         for row in rows:
@@ -465,6 +434,53 @@ class Db:
                     rules.append(self.substring_rules[language.lang][substring])
 
         return rules
+
+    async def fetch_declined_adjective_rules(
+        self, language: Language, token: Token, lemma: str, addons: list[str]
+    ) -> list[Rule]:
+        """The adjective rules for a declined German adjective the lookup
+        lemmatizer did not reduce to its rule's lemma.
+
+        It knows only some forms of rarer adjectives: "zielorientierte" is
+        "zielorientiert", but "zielorientierten" stays itself, so its stem is
+        looked up. Or it drops the adjective's own e: "präzisen" is "präzis",
+        where the rule is "präzise", so the lemma with an e is looked up.
+        Like the gender-star lookup above, a rule found sets the token's lemma,
+        so the rule matches and the alternatives decline from it.
+
+        Only adjectives: spaCy tags one at the start of a sentence as a proper
+        noun ("Zielorientiertes Arbeiten"), but so is a surname there, and
+        "Brauner schreibt." would be read as "braun".
+        """
+        if token.pos_ != "ADJ":
+            return []
+
+        # app.adjectives imports this module.
+        from app.adjectives import german_adjective_stem
+
+        text = token.text
+        if lemma.lower() == text.lower():
+            stem = german_adjective_stem(text, "")
+            candidates = [stem, stem + "e"] if stem != text else []
+        else:
+            candidates = [] if lemma.endswith("e") else [lemma + "e"]
+
+        for candidate in candidates:
+            # The word itself was looked up already.
+            if candidate.lower() == text.lower():
+                continue
+            rules = [
+                rule
+                for rule in await self.fetch_rules(
+                    language, token, candidate, candidate, addons, retry_declined=False
+                )
+                if rule.word_types and rule.word_types[0]["word_type"] == "a"
+            ]
+            if rules:
+                token.lemma_ = candidate
+                return rules
+
+        return []
 
     async def fetch_rule_alternatives(
         self,
