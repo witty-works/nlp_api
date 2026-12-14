@@ -336,6 +336,14 @@ class Adjectives:
         if forms is not None and forms["is_absolute"] == False:
             target_form = find_matching_form(forms, token.text)
 
+            # A positive form with a declension ending can be spelled as the
+            # comparative ("ein selbstständiger Projektleiter"); the ending
+            # below decides it then.
+            if target_form in ("comparative", "superlative") and "Pos" in (
+                token.morph.get("Degree")
+            ):
+                target_form = None
+
             if target_form is not None:
                 return target_form
 
