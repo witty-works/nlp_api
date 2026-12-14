@@ -94,6 +94,8 @@ python bin/fetch_editor.py
 
 `--pin` installs that version into a throwaway npm project (with `--ignore-scripts`, so nothing from the package runs) and has `npm audit signatures` verify its registry signature and its provenance. It then requires the provenance to name the browser-extension repository's `.github/workflows/publish-editor.yaml`, run from the tag named after the version, and only then writes the version and the integrity npm verified into `bin/editor-pin.json`. A version published any other way, for instance from a leaked token, is refused. The second command installs it; check the page against it before committing the new pin. An install writes its files under temporary names and moves them into place together, so an interrupted one leaves the previous install whole. The Docker image downloads the editor in a stage of its own, which a change to the app does not invalidate.
 
+A beta, the editor's release candidate (`2.9.0-beta.1`), is pinned by hand the same way, to try the page with an API release candidate. The workflow only pins releases, and replaces a pinned beta with its release once that is out.
+
 The pin is what protects every later install: the download is checked against the integrity in the script, which changes only through a reviewed commit. That is why installs need no npm.
 
 The page uses the component's `mount()` handle (`setApiKey`, `getSettings`, `getText`, `editor`) and its `describedBy` and `maxRequestLength` options and its `onStatus` callback; a release that changes those needs the page changed with it.

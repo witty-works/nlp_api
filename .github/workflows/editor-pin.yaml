@@ -54,9 +54,15 @@ jobs:
           latest=$(npm view @witty-works/editor version --prefer-online)
           echo "pinned $pinned, latest $latest"
           # Only ever forward: a latest tag moved back is for a person to look at.
-          newest=$(printf '%s\n%s\n' "$pinned" "$latest" | sort -V | tail -n1)
-          if [ "$latest" != "$pinned" ] && [ "$newest" = "$latest" ]; then
+          # A beta pinned by hand counts as before its release, so the release
+          # replaces it; `sort -V` would order them the other way round.
+          # Exit 1 means not newer; anything else is a version it cannot read.
+          status=0
+          python bin/fetch_editor.py --newer "$latest" || status=$?
+          if [ "$status" = 0 ]; then
             echo "version=$latest" >> "$GITHUB_OUTPUT"
+          elif [ "$status" != 1 ]; then
+            exit "$status"
           fi
 
       - name: Open pull request already at that version
