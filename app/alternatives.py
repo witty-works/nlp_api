@@ -186,17 +186,33 @@ class Alternatives:
         return text, start, article, article_index
 
     def english_head_noun_is_plural(self, alternative: Alternative) -> bool:
-        """Whether the first noun of ``alternative``, its head, is plural.
-        Only for alternatives whose number nothing has set: the declension
-        sets it for a rule of one word, and skips rules of several words
-        ("young team"), whose alternatives can be plural ("energetic groups",
-        "lively groups that love to explore new ideas")."""
+        """Whether the head noun of ``alternative`` is plural. Only for
+        alternatives whose number nothing has set, such as those of rules of
+        several words ("young team"), which the declension skips; they can be
+        plural ("energetic groups", "lively groups that love to explore new
+        ideas"). The head is the last noun of the phrase the alternative opens
+        with, as in a compound ("police cars", "directors and officers
+        insurance"). Words before the first noun belong to the phrase,
+        participles and adverbs too ("given names", "visually impaired
+        individuals"); after it, a preposition, a clause, an article or
+        brackets end it ("rise in suicides", "groups that love"). The
+        parser's noun chunks would split the coordination and take
+        "directors" as the head."""
         if alternative.is_plural is not None or not alternative.lemma:
             return False
+        head = None
         for token in self.model.fetch_tokens(LangType.EN, alternative.lemma):
             if token.pos_ in ("NOUN", "PROPN"):
-                return self.model.is_token_plural(LangType.EN, token) is True
-        return False
+                head = token
+            elif head is not None and (
+                token.pos_ in ("ADP", "SCONJ", "PRON", "PART", "AUX", "DET")
+                or (token.pos_ == "VERB" and token.dep_ not in ("amod", "compound"))
+                or (token.pos_ == "PUNCT" and token.text not in ("-", "/"))
+            ):
+                break
+        return (
+            head is not None and self.model.is_token_plural(LangType.EN, head) is True
+        )
 
     def alternatives_a_english(
         self,
