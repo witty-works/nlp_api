@@ -8,6 +8,7 @@
 - [Incorrect/Missing German Articles](#incorrectmissing-german-articles)
 - [Model Download Utilities](#model-download-utilities)
 - [Regenerating Rule Data](#regenerating-rule-data)
+- [Slurs Wiktionary marks that no rule covers](#slurs-wiktionary-marks-that-no-rule-covers)
 
 ---
 
@@ -55,6 +56,10 @@ Context checker model helpers:
 ## Regenerating Rule Data
 
 See [database-seed.md](./database-seed.md) for details on regenerating [database/dump.sql](../database/dump.sql) and rebuilding lookup JSONs.
+
+## Slurs Wiktionary marks that no rule covers
+
+[bin/unruled_slurs_report.py](../bin/unruled_slurs_report.py) lists the words Wiktionary marks as slurs or insults that no active rule has as its lemma, for the rule editors to review ([witty-works/rule-editor#217](https://github.com/witty-works/rule-editor/issues/217)). It reads a [kaikki.org](https://kaikki.org/) extract of Wiktionary and `database/dump.sql`, and writes a TSV per language with each word's parts of speech, markers, definition, the word it is a form of, and a link to its Wiktionary page. English counts the markers `slur`, `ethnic` and `offensive` and the slur categories, French `offensive` and the categories "Insultes en français". German counts `derogatory` and usage notes such as "Schimpfwort" or "abwertend"; most German offensive words are only marked as derogatory, so the German list also holds plain negative words. The output is not committed. The script's docstring gives the extracts and how to run it.
 
 ---
 
