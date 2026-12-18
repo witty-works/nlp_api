@@ -6,6 +6,8 @@ from app.models import LangType, WordType
 from app.logger import Logger
 from app.helper import check_word_case, get_target_declension_form, find_matching_form
 from app.db import Db
+from app.nouns import FRENCH_INVARIABLE_ADJECTIVES
+from pluralizefr import pluralize
 
 # Determiner forms without an ending of their own. After them the adjective
 # carries the ending instead ("ein höflicher Mensch", "ein kleines Team"),
@@ -30,6 +32,44 @@ GERMAN_STRONG_PLURAL_ENDINGS = {
     "genitiv": "er",
 }
 GERMAN_ADJECTIVE_ENDINGS = ("en", "em", "er", "es", "e")
+# Adjectives that never take an ending and still stand before a noun ("eine
+# trans Frau"). The table's "absolute" flag says only that an adjective has
+# no comparative, and covers these as well as adjectives that do decline
+# ("einzigartige"). "Transe" is a slur. These lists belong in the rule
+# data (witty-works/rule-editor#212).
+GERMAN_INVARIABLE_ADJECTIVES = {
+    "bi",
+    "cis",
+    "cisgender",
+    "genderqueer",
+    "inter",
+    "lila",
+    "prima",
+    "rosa",
+    "sexy",
+    "trans",
+    "transgender",
+    "unisex",
+}
+# Adverbs in the adjective table: no ending, and not before a noun.
+GERMAN_ADVERBS_AMONG_ADJECTIVES = {"geradeheraus", "on-time"}
+
+
+def german_adjective_stands_without_ending(word: str) -> bool:
+    """Whether ``word`` stands before a noun without an ending ("eine trans
+    Frau", "ein rosa Kleid"). Other adjectives ending in a vowel decline
+    ("neue", "barrierefreie")."""
+    return word.lower() in GERMAN_INVARIABLE_ADJECTIVES
+
+
+def german_adjective_takes_no_ending(word: str) -> bool:
+    """Whether the German adjective ``word`` never declines: one that stands
+    without an ending, or an adverb ("geradeheraus", "typischerweise")."""
+    return (
+        german_adjective_stands_without_ending(word)
+        or word.lower() in GERMAN_ADVERBS_AMONG_ADJECTIVES
+        or word.lower().endswith(("weise", "maßen"))
+    )
 
 
 def german_adjective_ending(
@@ -159,6 +199,115 @@ def french_feminine(word: str) -> str:
     return word + "e"
 
 
+def french_adjective_agreement(token: Token) -> tuple[str | None, str | None]:
+    """The gender and number the French adjective ``token`` takes: those of
+    the noun it describes, before or after it ("une jeune femme") or as a
+    predicate ("Les candidats sont confiants"), else its own. A coordinated
+    adjective ("jeunes et dynamiques") takes those of the first one. The
+    noun comes first: the tagger misreads some adjectives ("homos" as
+    singular)."""
+    first = token
+    while first.dep_ == "conj" and first.head != first:
+        first = first.head
+    nouns = []
+    if first.dep_ == "amod":
+        nouns.append(first.head)
+    # "vous" may address one person or several; the adjective's own form
+    # tells which ("vous serez absent").
+    nouns.extend(
+        child
+        for child in first.children
+        if child.dep_ in ("nsubj", "nsubj:pass") and child.lower_ != "vous"
+    )
+    gender: list[str] = []
+    number: list[str] = []
+    for word in [*nouns, first, token]:
+        gender = gender or word.morph.get("Gender")
+        number = number or word.morph.get("Number")
+
+    return (gender[0] if gender else None, number[0] if number else None)
+
+
+# French words that keep their gender: "transe" is a slur, "enfant" does
+# not change. To move into the rule data (witty-works/rule-editor#212). Adverbs and particles among the alternatives change neither
+# gender nor number.
+FRENCH_GENDER_INVARIABLE = {"bi", "cis", "enfant", "gay", "inter", "queer", "trans"}
+# Words that change neither gender nor number.
+FRENCH_INVARIANT = {"bi", "cis", "inter"}
+# Adjectives with an irregular feminine; they keep their form.
+FRENCH_IRREGULAR_FEMININES = {"beau", "fou", "malin", "mou", "nouveau", "vieux"}
+FRENCH_UNINFLECTED = {
+    "alias",
+    "assez",
+    "aussi",
+    "bien",
+    "moins",
+    "non",
+    "oui",
+    "peu",
+    "plus",
+    "si",
+    "trop",
+    "très",
+}
+# Masculine endings whose feminine follows a regular rule, longest first;
+# any other word keeps its masculine ("long", "public", "fou", "gentil").
+FRENCH_REGULAR_FEMININES = (
+    ("eux", "euse"),
+    ("ain", "aine"),
+    ("ant", "ante"),
+    ("ent", "ente"),
+    ("ard", "arde"),
+    ("and", "ande"),
+    ("ond", "onde"),
+    ("if", "ive"),
+    ("el", "elle"),
+    ("al", "ale"),
+    ("é", "ée"),
+    ("i", "ie"),
+)
+
+
+def is_uninflected_french(word: str) -> bool:
+    """Whether ``word`` changes neither gender nor number: an invariable
+    adjective, an adverb, or an infinitive among an adjective's alternatives
+    ("engager")."""
+    word = word.lower()
+    return (
+        word in FRENCH_INVARIABLE_ADJECTIVES
+        or word in FRENCH_INVARIANT
+        or word in FRENCH_UNINFLECTED
+        or word.endswith(("ment", "er", "ir"))
+    )
+
+
+def regular_french_feminine(word: str) -> str | None:
+    """The feminine of ``word`` where its ending has a regular one, the word
+    itself where it already ends in "e", else ``None``."""
+    if word.endswith("e"):
+        return word
+    for masculine, feminine in FRENCH_REGULAR_FEMININES:
+        if word.endswith(masculine):
+            return word[: -len(masculine)] + feminine
+    return None
+
+
+def agree_french_adjective(word: str, feminine: bool, plural: bool) -> str:
+    """The masculine singular adjective ``word`` in the feminine and the
+    plural as asked, where its ending tells how; otherwise as it is."""
+    if not word or is_uninflected_french(word):
+        return word
+    if (
+        feminine
+        and word.lower() not in FRENCH_GENDER_INVARIABLE
+        and word.lower() not in FRENCH_IRREGULAR_FEMININES
+    ):
+        word = regular_french_feminine(word) or word
+    if plural and not word.endswith(("s", "x")):
+        word = pluralize(word)
+    return word
+
+
 class Adjectives:
     settings: Settings
     logger: Logger
@@ -247,7 +396,11 @@ class Adjectives:
         target_result: dict,
     ) -> str:
         text = target_token.text
-        if target_result is not None and text != target_result["base_form"]:
+        # Already declined; a capitalised form ("Schwarz") is not.
+        if (
+            target_result is not None
+            and text.lower() != target_result["base_form"].lower()
+        ):
             return text
 
         if target_form is None:
@@ -265,11 +418,15 @@ class Adjectives:
         else:
             ending = target_form
 
+        # "Absolute" means the adjective has no comparative or superlative
+        # ("einzigartig"); it still takes an ending ("eine einzigartige Idee"),
+        # unless it never does ("trans").
+        if german_adjective_takes_no_ending(text):
+            return text
         if target_result is not None:
-            if ending != "ste":
+            if ending.startswith("ste"):
                 if target_result["is_absolute"] == True:
                     return text
-            elif target_result is not None:
                 text = target_result["superlative"].removesuffix("sten")
 
         if len(ending) and ending[0] != "e":
@@ -335,6 +492,14 @@ class Adjectives:
 
         if forms is not None and forms["is_absolute"] == False:
             target_form = find_matching_form(forms, token.text)
+            # "selbstständiger" is spelled like the comparative; the parse
+            # tells whether it is one. The parse also calls a declined
+            # comparative ("fairerer") Pos, but that never matches the
+            # table's undeclined comparative exactly.
+            if target_form in ("comparative", "superlative") and token.morph.get(
+                "Degree"
+            ) == ["Pos"]:
+                target_form = None
 
             if target_form is not None:
                 return target_form

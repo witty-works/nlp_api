@@ -1839,7 +1839,7 @@ def test_rule_patterns():
                 "subcategory": "corporate_rules",
                 "start": 23,
                 "end": 30,
-                "alternatives": [{"text": "foo"}],
+                "alternatives": [{"text": "foo", "sentence_fit": "fits"}],
                 "label": "Wörterbuch",
                 "explanation": {
                     "text": "",

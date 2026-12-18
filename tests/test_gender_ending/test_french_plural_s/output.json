@@ -9,30 +9,35 @@
         {
             "alternatives": [
                 {
-                    "text": "efficace"
+                    "sentence_fit": "fits",
+                    "text": "efficaces"
                 },
                 {
                     "female_form": "compétentes",
                     "gender_role": "inclusive_gender",
                     "male_form": "compétents",
+                    "sentence_fit": "rewrite",
                     "text": "compétent·e·s"
                 },
                 {
                     "female_form": "compétentes",
                     "gender_role": "binary_gender",
                     "male_form": "compétents",
+                    "sentence_fit": "rewrite",
                     "text": "compétents et compétentes"
                 },
                 {
                     "female_form": "engagées",
                     "gender_role": "inclusive_gender",
                     "male_form": "engagés",
+                    "sentence_fit": "rewrite",
                     "text": "engagé·e·s"
                 },
                 {
                     "female_form": "engagées",
                     "gender_role": "binary_gender",
                     "male_form": "engagés",
+                    "sentence_fit": "rewrite",
                     "text": "engagés et engagées"
                 }
             ],

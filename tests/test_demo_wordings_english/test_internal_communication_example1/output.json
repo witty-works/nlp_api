@@ -32,12 +32,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "growth-minded"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "inspired"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "resourceful"
                 }
             ],
