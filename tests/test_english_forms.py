@@ -68,6 +68,11 @@ from app.english_forms import (
         # people").
         ("people", "people"),
         ("salespeople", "salespeople"),
+        # Corrected locally until Wiktionary changes the entry (#1374):
+        # "usually uncountable", though "lives" is the usual plural; and
+        # "advices", though uncountable in ordinary use.
+        ("life", "lives"),
+        ("advice", "advice"),
     ],
 )
 def test_noun_plural(word, plural):
@@ -99,7 +104,6 @@ def test_noun_plural(word, plural):
         # "Usually uncountable", says Wiktionary, of nouns with a usual
         # plural ("lives") and of nouns without ("informations").
         "information",
-        "life",
         # Entries of as many senses with different plurals ("scarves or
         # scarfs" for the garment, "scarfs" for the joint).
         "scarf",
@@ -141,6 +145,7 @@ def test_no_plural_where_wiktionary_does_not_decide_one(word):
         ("stamina", None),
         # Uncountable: a singular verb.
         ("courage", "Sing"),
+        ("advice", "Sing"),
         # Plural only in one sense, and countable in another: unknown.
         ("elderly", None),
         ("information", "Sing"),
@@ -281,6 +286,10 @@ def test_verb_form_of(word, form):
         ("unusual", "more unusual", "most unusual"),
         ("focused", "more focused", "most focused"),
         ("state-of-the-art", "more state-of-the-art", "most state-of-the-art"),
+        # Corrected locally until Wiktionary changes the entry (#1374): US
+        # spellings listed without a label, and only "tranquiler".
+        ("cruel", "crueller", "cruellest"),
+        ("tranquil", "more tranquil", "most tranquil"),
     ],
 )
 def test_adjective_form(lemma, comparative, superlative):
@@ -374,3 +383,13 @@ def test_the_form_of_a_verb_in_a_sentence(text, index, form):
 )
 def test_comparison_of_longer_adjectives(lemma, form, expected):
     assert adjective_form(lemma, form) == expected
+
+
+def test_a_comparative_a_correction_removed_is_still_read_as_one():
+    # The corrections remove "crueler" (a US spelling) so that it is not
+    # suggested; in a user's text it is still the comparative of "cruel".
+    from app.english_forms import adjective_form_of
+
+    assert adjective_form_of("crueler", "cruel") == "comparative"
+    assert adjective_form_of("cruelest", "cruel") == "superlative"
+    assert adjective_form_of("crueller", "cruel") == "comparative"
