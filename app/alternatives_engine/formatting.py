@@ -99,16 +99,31 @@ def inclusive_alternative(
         if len(common_prefix) < 3:
             return prefix + male_form + separator + female_form.lower()
 
-        if len(female_form) >= len(male_form):
-            suffix = female_form[len(common_prefix) :]
-            gender_prefix = male_form
+        if (
+            male_form.endswith("es")
+            and female_form.endswith("s")
+            and len(female_form) > len(male_form)
+            and female_form.startswith(male_form[:-1])
+        ):
+            # maires / mairesses => maire·sses: no masculine singular ends in
+            # an unaccented -es, so its s is the plural's even where the
+            # feminine repeats it.
+            gender_prefix = male_form[:-1]
+            suffix = female_form[len(gender_prefix) :]
         else:
-            suffix = male_form[len(common_prefix) :]
-            gender_prefix = female_form
+            if len(female_form) >= len(male_form):
+                suffix = female_form[len(common_prefix) :]
+                gender_prefix = male_form
+            else:
+                suffix = male_form[len(common_prefix) :]
+                gender_prefix = female_form
 
-        # expérimentés / expérimentées => expérimenté·es
-        if gender_prefix.endswith("s"):
-            gender_prefix = gender_prefix[0:-1]
+            # expérimentés / expérimentées => expérimenté·es: a final `s`
+            # beyond what both forms share is the plural's. One they share
+            # belongs to the word itself: gros / grosse => gros·se, not
+            # gro·se (#1366).
+            if gender_prefix.endswith("s") and len(gender_prefix) > len(common_prefix):
+                gender_prefix = gender_prefix[0:-1]
 
         if separate_gender_plural and suffix.endswith("s"):
             suffix = suffix[0:-1] + separator + "s"
