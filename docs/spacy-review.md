@@ -293,7 +293,7 @@ code - the first four are done:
 
 | Tweak | Layer it lives on now |
 |---|---|
-| Tokenizer infix/suffix patches | `tune_tokenizer` mutates the shipped tokenizer in place. Since spaCy 3.8.20 the German default keeps a colon before a gender ending (`Kund:innen`, `jede:r`); `tune_tokenizer` still drops its colon rule, so article and pronoun pairs (`der:die`, `die:den`) stay one form for the gender format switch |
+| Tokenizer infix/suffix patches | `tune_tokenizer` mutates the shipped tokenizer in place. Since spaCy 3.8.20 the German default keeps a colon before a gender ending (`Kund:innen`, `jede:r`); `tune_tokenizer` drops that colon rule, so article and pronoun pairs (`der:die`, `die:den`) stay one form for the gender format switch |
 | Gender-symbol POS fix | `attribute_ruler` pattern - already spaCy's layer; upstreamable into the shipped model |
 | Product lemma pins (`lookup.json`) | Merged into the lemmatizer's own `lemma_lookup` table for de/fr; the override pipe remains only for en (rule-mode lemmatizer has no surface table) and the trained toggle |
 | Salutation surnames | `entity_ruler` before `ner` emits real PER spans, so entity suppression and the LanguageTool name check run on `ents` again instead of a side-channel heuristic |
