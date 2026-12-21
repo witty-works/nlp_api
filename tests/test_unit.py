@@ -378,3 +378,30 @@ async def test_french_noun_after_a_stressed_pronoun_stays_a_noun(preposition, pr
         await model._fetch_word_type(LangType.FR, doc[2], WordType.NOUN)
         == WordType.NOUN
     )
+
+
+@pytest.mark.parametrize(
+    "text,tokens",
+    [
+        # Gender-colon nouns and declined forms stay one word.
+        ("Kund:innen", ["Kund:innen"]),
+        ("Ärzt:in", ["Ärzt:in"]),
+        ("jede:r", ["jede:r"]),
+        ("eine:n", ["eine:n"]),
+        # So do article and pronoun pairs, which the gender format switch
+        # reads as one form: spaCy keeps only colons before a gender ending.
+        ("Der:die", ["Der:die"]),
+        ("die:den", ["die:den"]),
+        ("des:der", ["des:der"]),
+        ("sie:er", ["sie:er"]),
+        # The other infixes between letters still split.
+        ("Kunde<Lieferant", ["Kunde", "<", "Lieferant"]),
+        ("a=b", ["a", "=", "b"]),
+        # A trailing period is always its own token.
+        ("Chef:in.", ["Chef:in", "."]),
+    ],
+)
+def test_german_tokenizer_keeps_gender_colon_forms_whole(text, tokens):
+    nlp = spacy.blank("de")
+    fetch_model().tune_tokenizer(LangType.DE, nlp)
+    assert [token.text for token in nlp(text)] == tokens
