@@ -153,3 +153,13 @@ Rows are sorted by word, part of speech, field and value, so that changes to the
 | note | why the row exists |
 
 Witty's data takes precedence over corrections, and corrections over the sources.
+
+The collective nouns of the rule editor's tables are copied into these files unchanged, with the note "Sammelbegriffe aus der Tabelle des Regeleditors" or "noms collectifs repris de la table de l’éditeur de règles"; the English table has none. While the API still reads the tables, a table row is used for any noun the table has, and these files only fill the rows of nouns it lacks.
+
+## Comparing the rule editor's tables with this data
+
+`bin/compare_rule_tables.py` compares every noun table value the API reads with what this data gives for the same noun: the forms the API would build for a noun the table lacks, and the table's `ner` with the noun's merged class. It writes one TSV per language with each difference to the directory it is given, and prints counts per column. Its output is not committed; it is what the tables' values are sorted by before the API stops reading them.
+
+```sh
+uv run python -m bin.compare_rule_tables OUT_DIR
+```
