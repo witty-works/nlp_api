@@ -321,18 +321,41 @@ def bulk_actions(lang: str, config: Config) -> list[str]:
     return []
 
 
-# A masculine right before a coordinated feminine is the first half of a pair
-# formula the rules did not recognise, most often because of a typo in the
-# second half (`Schüler und Schüllerinnen`): gendering the first half alone
-# would leave `Schüler:innen und Schüllerinnen`.
+# A masculine followed by a conjunction and a feminine of the same word is
+# the first half of a pair formula the rules did not recognise, most often
+# because of a typo in the second half (`Schüler und Schüllerinnen`,
+# `Lehrer und Lehrerinen`): gendering the first half alone would leave
+# `Schüler:innen und Schüllerinnen`.
 # The words that join a pair formula (`Schüler und Schülerinnen`) or two
 # coordinated nouns (`den Lehrer*innen und Kolleg*innen`).
 GERMAN_CONJUNCTIONS = ("und", "oder", "sowie", "bzw.", "&")
 _PAIR_TAIL = re.compile(
     r"\s+(?:"
     + "|".join(re.escape(word) for word in GERMAN_CONJUNCTIONS)
-    + r")\s+[\w-]*?in(?:nen)?\b"
+    + r")\s+([\w-]*?in(?:n?en)?)\b"
 )
+_UMLAUTS = str.maketrans("äöüÄÖÜ", "aouAOU")
+
+
+def _starts_alike(masculine: str, word: str) -> bool:
+    """Whether `word` starts like `masculine`, umlauts aside: `Schüllerinnen`
+    like `Schüler`, `Ärztinnen` like `Arzt`, but not `ein` or `Martin` like
+    `Lehrer`. Three letters tell such words apart and leave room for a typo
+    or an umlaut later in the word; a typo in the first three letters
+    (`Arzt und Ärtzinnen`) is missed, and the masculine then joins the
+    switch."""
+    stem = masculine.translate(_UMLAUTS).lower()[:3]
+    return word.translate(_UMLAUTS).lower().startswith(stem)
+
+
+def _starts_a_pair_formula(masculine: str, text: str, position: int) -> bool:
+    """Whether the text after a masculine is the second half of a pair formula
+    the rules did not recognise: a conjunction and a feminine of the same word
+    (`Schüler und Schüllerinnen`)."""
+    tail = _PAIR_TAIL.match(text, position)
+    return tail is not None and _starts_alike(masculine, tail.group(1))
+
+
 _FEMININE_END = re.compile(r"in(?:nen)?$")
 
 # Roles written in the generic masculine: job titles, functions, leadership.
@@ -396,7 +419,9 @@ def mark_masculines_for_bulk(
             # Right after this alert, not anywhere in the text: one
             # unrecognised pair must not keep every other alert for the same
             # word out of the switch.
-            if _PAIR_TAIL.match(text, from_utf16(offsets, result.end)):
+            if words and _starts_a_pair_formula(
+                words[-1], text, from_utf16(offsets, result.end)
+            ):
                 continue
         if any(start < result.end and result.start < end for start, end in taken):
             continue
