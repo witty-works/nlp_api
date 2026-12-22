@@ -16,7 +16,18 @@ from inflex import Noun
 from app.agreement.english import indefinite_article
 from spacy.tokens import Doc, Token
 
-from app.agreement.german import case_of, noun_takes_case
+from app.adjectives import (
+    FRENCH_GENDER_INVARIABLE,
+    french_adjective_agreement,
+    german_adjective_stands_without_ending,
+    is_uninflected_french,
+)
+from app.agreement.german import (
+    ADJECTIVE_ENDINGS,
+    adjective_stem,
+    case_of,
+    noun_takes_case,
+)
 from app.models import Alternative, BasicWordType, LangType, PluralizationType
 
 
@@ -1390,6 +1401,283 @@ def takes_subject_case(lang: LangType, head: Token) -> bool:
     return head.dep_ in SUBJECT_DEPS[lang]
 
 
+# Words that join adjectives in an alternative ("fokussiert und
+# lösungsorientiert", "curieux et curieuses"); each joined adjective has to
+# agree.
+ADJECTIVE_JOINS = {"und", "oder", "sowie", "bzw", ",", "and", "or", "et", "ou"}
+# French words an alternative for an adjective may start with that never
+# agree: prepositions ("à l'aise").
+FRENCH_PHRASE_STARTS = {
+    "à",
+    "au",
+    "aux",
+    "avec",
+    "d'",
+    "de",
+    "en",
+    "par",
+    "pour",
+    "sans",
+    "sous",
+    "sur",
+}
+FRENCH_DEGREE_ADVERBS = {"très", "plus", "moins", "bien", "peu", "assez", "trop", "si"}
+FRENCH_RELATIVE_PRONOUNS = {"qui", "que", "qu'", "dont"}
+FRENCH_ARTICLES = {"le", "la", "les", "l'", "un", "une"}
+# The start of a noun phrase, which does not follow a noun ("des personnes
+# de même genre").
+FRENCH_PARTITIVES = {"des", "du"}
+# A participle phrase starts with its pronoun or negation ("se déplaçant",
+# "ne connaissant pas").
+FRENCH_PARTICIPLE_STARTS = {"se", "s'", "ne", "n'"}
+# Feminine endings of French adjectives whose masculine differs
+# ("ouverte", "pleine").
+FRENCH_FEMININE_ENDINGS = (
+    "ée",
+    "ive",
+    "euse",
+    "elle",
+    "enne",
+    "ère",
+    "trice",
+    "ante",
+    "ente",
+    "erte",
+    "eine",
+    "aine",
+    "arde",
+    "ande",
+    "onde",
+)
+# Words that may come before an English adjective in front of a noun
+# ("highly independent", "best available").
+ENGLISH_DEGREE_WORDS = {"more", "most", "less", "least", "very", "best", "better"}
+
+
+def adjective_head(lang: LangType, doc: Doc, start: int, end: int) -> Token | None:
+    """The adjective a finding at the character offsets ``start``..``end``
+    is about, or ``None``. German tags a predicative adjective as an adverb
+    ("Er ist fairer"), so the tag decides there and in English."""
+    if start >= end:
+        return None
+    span = doc.char_span(start, end, alignment_mode="expand")
+    if span is None or len(span) == 0:
+        return None
+
+    # A finding of more than the adjective and its article is replaced as a
+    # phrase ("Sehr geehrte" -> "Guten Tag").
+    words = [token for token in span if token.pos_ != "DET"]
+    if len(words) != 1:
+        return None
+    head = words[0]
+    if lang == LangType.DE:
+        return head if head.tag_ in ("ADJA", "ADJD") else None
+    if lang == LangType.EN:
+        return head if head.tag_ in ("JJ", "JJR", "JJS") else None
+    return head if head.pos_ == "ADJ" else None
+
+
+def inflection_ending(head: Token) -> str | None:
+    """The inflection ending of the German attributive adjective ``head``,
+    without a comparative or superlative ("sportlichste" -> "e")."""
+    lemma = head.lemma_
+    if lemma and len(lemma) < len(head.text) and head.text.startswith(lemma):
+        rest = head.text[len(lemma) :]
+    else:
+        stem = adjective_stem(head.text, lemma)
+        if stem is None:
+            return None
+        rest = head.text[len(stem) :]
+    for ending in sorted(ADJECTIVE_ENDINGS, key=len, reverse=True):
+        if rest.endswith(ending):
+            return ending
+    return None
+
+
+def is_compared(head: Token, word: str) -> bool:
+    """Whether a comparison ("than", "als") follows the comparative ``head``
+    in its clause, which only a comparative reads right with. The parse
+    attaches it to the adjective, its noun or the other side of the
+    comparison, so the words up to the next punctuation are read."""
+    for token in head.doc[head.i + 1 : head.sent.end]:
+        if token.is_punct:
+            return False
+        if token.lower_ == word:
+            return True
+    return False
+
+
+def segments(words: list[str]) -> list[list[str]]:
+    """``words`` split at the words that join adjectives."""
+    parts: list[list[str]] = [[]]
+    for word in words:
+        if word.lower() in ADJECTIVE_JOINS:
+            parts.append([])
+        else:
+            parts[-1].append(word)
+    return [part for part in parts if part]
+
+
+def french_adjective_agrees(
+    word: str, feminine: bool, plural: bool, check_gender: bool = True
+) -> bool:
+    """Whether the French adjective ``word`` is in the gender and number
+    asked, as far as its ending tells."""
+    word = word.lower()
+    if is_uninflected_french(word):
+        return True
+    if "·" in word:
+        return not plural or word.endswith(("s", "x"))
+    if plural and not word.endswith(("s", "x")):
+        return False
+    if not check_gender or word in FRENCH_GENDER_INVARIABLE:
+        return True
+    singular = word[:-1] if plural and word.endswith("s") else word
+    if feminine:
+        return singular.endswith("e")
+    return not singular.endswith(FRENCH_FEMININE_ENDINGS)
+
+
+def english_adjective_fit(head: Token, words: list[str]) -> Fit:
+    words = [word for word in words if word.lower() not in ("a", "an", "the")]
+    if not words:
+        return Fit.FITS
+    first = words[0].lower()
+    # A plain adjective reads right where no comparison follows ("a focused
+    # approach") and before a noun ("the focused competitor").
+    if head.tag_ == "JJR" and is_compared(head, "than"):
+        return (
+            Fit.FITS
+            if first in ("more", "less") or (len(words) == 1 and first.endswith("er"))
+            else Fit.REWRITE
+        )
+    if head.tag_ == "JJS" and head.dep_ != "amod":
+        return (
+            Fit.FITS
+            if first in ("most", "least") or (len(words) == 1 and first.endswith("est"))
+            else Fit.REWRITE
+        )
+    # Before a noun only adjectives read right ("highly independent
+    # engineers", not "free of external control engineers").
+    if head.dep_ == "amod" and head.i < head.head.i:
+        return (
+            Fit.FITS
+            if all(
+                word.lower().endswith("ly") or word.lower() in ENGLISH_DEGREE_WORDS
+                for word in words[:-1]
+            )
+            else Fit.REWRITE
+        )
+    return Fit.FITS
+
+
+def german_adjective_fit(head: Token, words: list[str]) -> Fit:
+    degree = head.morph.get("Degree")
+    if head.tag_ == "ADJA":
+        ending = inflection_ending(head)
+        if not ending:
+            return Fit.FITS
+        # The last word before each join carries the ending, unless it
+        # never takes one ("eine trans Frau").
+        return (
+            Fit.FITS
+            if all(
+                german_adjective_stands_without_ending(part[-1])
+                or (part[-1].endswith(ending) and len(part[-1]) > len(ending) + 1)
+                for part in segments(words)
+            )
+            else Fit.REWRITE
+        )
+    if degree == ["Cmp"] and is_compared(head, "als"):
+        return Fit.FITS if words[-1].endswith("er") else Fit.REWRITE
+    # "am" before it is outside the finding.
+    if degree == ["Sup"] and any(child.tag_ == "PTKA" for child in head.children):
+        return Fit.FITS if words[-1].endswith("sten") else Fit.REWRITE
+    return Fit.FITS
+
+
+def french_adjective_fit(head: Token, words: list[str]) -> Fit:
+    gender, number = french_adjective_agreement(head)
+    feminine, plural = gender == "Fem", number == "Plur"
+    words = [word for word in words if word.lower() not in FRENCH_ARTICLES]
+    if not words:
+        return Fit.FITS
+    after_noun = head.dep_ == "amod" and head.i > head.head.i
+    parts = segments(words)
+    first = words[0].lower()
+    if len(words) > 1 and len(parts) == 1:
+        # Before its noun only a single adjective reads right ("une jeune
+        # femme").
+        if head.dep_ == "amod" and not after_noun:
+            return Fit.REWRITE
+        if first in FRENCH_PARTITIVES:
+            return Fit.REWRITE
+        # A relative clause or a participle reads right after the noun, not
+        # after "être" ("Elle est qui a …"); after a plural the verb of the
+        # clause would be singular.
+        if first in FRENCH_RELATIVE_PRONOUNS or first.startswith("qu'"):
+            return Fit.FITS if after_noun and not plural else Fit.REWRITE
+        if first in FRENCH_PARTICIPLE_STARTS or first.endswith("ant"):
+            return Fit.FITS if after_noun else Fit.REWRITE
+        if first in FRENCH_PHRASE_STARTS or first.startswith("d'"):
+            return Fit.FITS
+    # A pair ("curieux et curieuses", "curieux·ses") has both genders: after
+    # a feminine noun the masculine is wrong ("personnes compétents et
+    # compétentes"); otherwise only its number counts.
+    if feminine and (len(parts) > 1 or any("·" in word for word in words)):
+        return Fit.REWRITE
+    # An unknown gender is not judged.
+    check_gender = len(parts) == 1 and gender is not None
+    for part in parts:
+        index = 1 if part[0].lower() in FRENCH_DEGREE_ADVERBS and len(part) > 1 else 0
+        if not french_adjective_agrees(part[index], feminine, plural, check_gender):
+            return Fit.REWRITE
+    return Fit.FITS
+
+
+def adjective_fit(lang: LangType, head: Token, words: list[str]) -> Fit:
+    """Whether the alternative ``words`` takes the form of the adjective
+    ``head``. Only the form is judged: an adjective does not decide the form
+    of any other word."""
+    if lang == LangType.EN:
+        return english_adjective_fit(head, words)
+    if lang == LangType.DE:
+        return german_adjective_fit(head, words)
+    return french_adjective_fit(head, words)
+
+
+def adjective_words(alternative: Alternative) -> list[str]:
+    """The words of ``alternative``, with the commas that join adjectives."""
+    lemma = alternative.lemma if isinstance(alternative.lemma, str) else ""
+    return [word for word in re.findall(r"[\w*·:/'’-]+|,", lemma) if word.strip("-")]
+
+
+def judge_adjective_alternatives(
+    lang: LangType,
+    doc: Doc,
+    start: int,
+    end: int,
+    alternatives: list[Alternative],
+) -> list[Verdict | None]:
+    """A verdict per alternative for a finding about an adjective, as
+    judge_alternatives gives one for a noun; ``None`` for removals,
+    inspirations and alternatives without words, and for all of them when
+    the finding is not about an adjective."""
+    verdicts: list[Verdict | None] = [None] * len(alternatives)
+    head = adjective_head(lang, doc, start, end)
+    if head is None:
+        return verdicts
+
+    for index, alternative in enumerate(alternatives):
+        if alternative.is_remove or alternative.is_inspiration:
+            continue
+        words = adjective_words(alternative)
+        if not any(word != "," for word in words):
+            continue
+        verdicts[index] = Verdict(adjective_fit(lang, head, words))
+    return verdicts
+
+
 async def judge_alternatives(
     lang: LangType,
     doc: Doc,
@@ -1417,7 +1705,7 @@ async def judge_alternatives(
     ]
     head = span_head(doc, start, end)
     if head is None:
-        return verdicts
+        return judge_adjective_alternatives(lang, doc, start, end, alternatives)
 
     span = doc.char_span(start, end, alignment_mode="expand")
     sites = collect_sites(lang, head, range(span.start, span.end))

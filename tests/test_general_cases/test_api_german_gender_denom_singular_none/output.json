@@ -9,18 +9,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "jugendlich"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "unbeschwert"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "lebhaft"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "frisch"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "zierlich"
                 }
             ],

@@ -12,15 +12,19 @@
                     "remove": true
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "produktiven"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "effektiven"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "gelungenen"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "gewinnbringenden"
                 }
             ],
@@ -45,18 +49,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "leichtesten"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "einfachsten"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "mühelosesten"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "wirkungsvollsten"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "erfüllendsten"
                 }
             ],
@@ -84,15 +93,19 @@
                     "remove": true
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "sichtbaren"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "umfassenden"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "intensiven"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "wahrnehmbaren"
                 }
             ],

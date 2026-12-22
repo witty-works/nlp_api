@@ -139,18 +139,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "älter"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "erfahren"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "kundig"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "routiniert"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "unaufgeregt"
                 }
             ],
@@ -175,15 +180,19 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "leichteste"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "einfachste"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "müheloseste"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "wirkungsvollste"
                 },
                 {

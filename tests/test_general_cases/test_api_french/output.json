@@ -82,15 +82,19 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "enthousiaste"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "qui a envie de progresser"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "qui a envie d'apprendre"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "qui cherche à réaliser ses objectifs"
                 }
             ],
@@ -179,18 +183,21 @@
         {
             "alternatives": [
                 {
-                    "text": "efficace"
+                    "sentence_fit": "fits",
+                    "text": "efficaces"
                 },
                 {
                     "female_form": "compétentes",
                     "gender_role": "inclusive_gender",
                     "male_form": "compétents",
+                    "sentence_fit": "rewrite",
                     "text": "compétent·es"
                 },
                 {
                     "female_form": "compétentes",
                     "gender_role": "binary_gender",
                     "male_form": "compétents",
+                    "sentence_fit": "rewrite",
                     "text": "compétents et compétentes"
                 },
                 {
@@ -202,6 +209,7 @@
                     "female_form": "engagées",
                     "gender_role": "inclusive_gender",
                     "male_form": "engagés",
+                    "sentence_fit": "rewrite",
                     "text": "engagé·es"
                 }
             ],
@@ -289,12 +297,14 @@
                     "female_form": "la meilleure",
                     "gender_role": "inclusive_gender",
                     "male_form": "le meilleur",
+                    "sentence_fit": "fits",
                     "text": "la·le meilleur·e"
                 },
                 {
                     "female_form": "la meilleure",
                     "gender_role": "binary_gender",
                     "male_form": "le meilleur",
+                    "sentence_fit": "fits",
                     "text": "le meilleur ou la meilleure"
                 }
             ],
