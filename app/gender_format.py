@@ -67,11 +67,24 @@ PAIR_SEPARATORS = {ending: spec.pair_separator for ending, spec in FORMATS.items
 
 _ENDING_PREFIX = re.compile(r"^(?:/-|[*_:/]|\(-?)")
 _GENDER_PART = re.compile(rf"^({'|'.join(GENDER_ENDING_PARTS)})(.*)$", re.S)
+# The singular the noun lookup knows for a plural gender part: `Lehrer*innen`
+# is looked up as `Lehrerin`, `Sinti*ze` and `Sinti*zze` as `Sintiza`.
+# `Sintizze` is the plural of the spelling `Sintizza`, which the lookup lacks.
+_SINGULAR_PART = {"innen": "in", "ze": "za", "zze": "za"}
+
+
+def singular_part(part: str) -> str:
+    """The gender part of the singular the noun lookup knows: `innen` gives
+    `in`, `zze` gives `za`; other parts stay as they are."""
+    return _SINGULAR_PART.get(part, part)
+
+
 # Compounds with the marker inside, for the formats that keep them in one
-# token: `Mitarbeiter*innengespräch`, `Lehrer:innen-Team`.
+# token: `Mitarbeiter*innengespräch`, `Lehrer:innen-Team`, `Rom*nja-Verband`,
+# `Sinti*zzegruppe`. Only plural endings start a compound.
 COMPOUND_PATTERNS = {
     ending: re.compile(
-        rf"^[A-ZÄÖÜ][a-zäöüß]+{re.escape(spec.noun_separator)}innen"
+        rf"^[A-ZÄÖÜ][a-zäöüß]+{re.escape(spec.noun_separator)}(?:innen|nja|zze|ze)"
         r"(?:[a-zäöüß]+|-\w[\w-]*)$"
     )
     for ending, spec in FORMATS.items()
@@ -107,7 +120,8 @@ def noun_ending(text: str) -> str:
 def feminine_form(check_text: str) -> str | None:
     """The single word a gendered noun stands for, to look it up:
     `Lehrer*innen` and `Lehrer/innengespräch` give `Lehrerin`,
-    `Angestellte(r)` gives `Angestellter`. None when there is no marker."""
+    `Angestellte(r)` gives `Angestellter`, `Sinti*zze` gives `Sintiza`. None
+    when there is no marker."""
     match = re.match(r"^(.+?)(?:/-|[*_:/]|\(-?|(?=I))([A-Za-zäöü]+)", check_text)
     if match is None:
         return None
@@ -117,7 +131,7 @@ def feminine_form(check_text: str) -> str | None:
     if gender is None:
         return None
 
-    return stem + ("in" if gender.group(1).startswith("in") else gender.group(1))
+    return stem + singular_part(gender.group(1))
 
 
 def render_noun_ending(ending: str, target: Ending) -> str | None:
@@ -130,9 +144,9 @@ def render_noun_ending(ending: str, target: Ending) -> str | None:
     if target in NOUN_SEPARATORS:
         return NOUN_SEPARATORS[target] + gender + rest
     if target == Ending.CAPITAL_LETTER:
-        # LehrerInnen; an ending the capital I cannot mark (Angestellte/r) is
-        # written with a slash, as Binnen-I texts do, so it reads back too.
-        if gender.startswith("in"):
+        # LehrerInnen, RomNja, SintiZze; `r` is written with a slash
+        # (Angestellte/r), as Binnen-I texts do, and reads back either way.
+        if gender != "r":
             return gender[:1].upper() + gender[1:] + rest
         return "/" + gender + rest
     if target == Ending.PARENTHESIS:

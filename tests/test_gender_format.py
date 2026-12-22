@@ -58,7 +58,7 @@ def test_noun_ending_reads_every_format(written, ending):
         (Ending.COLON, ":innen", ":r"),
         (Ending.SLASH, "/innen", "/r"),
         (Ending.SLASH_DASH, "/-innen", "/-r"),
-        # The capital I only marks in/innen; other endings take a slash.
+        # The capital marks every ending but `r`, which takes a slash.
         (Ending.CAPITAL_LETTER, "Innen", "/r"),
         (Ending.PARENTHESIS, "(innen)", "(r)"),
         (Ending.PARENTHESIS_DASH, "(-innen)", "(-r)"),
@@ -68,6 +68,14 @@ def test_noun_ending_reads_every_format(written, ending):
 def test_render_noun_ending(target, innen, r):
     assert render_noun_ending("innen", target) == innen
     assert render_noun_ending("r", target) == r
+
+
+def test_render_the_sinti_and_rom_endings_with_a_capital():
+    # The Binnen-I marks these endings with their own capital, which it reads
+    # back (`RomNja`, `SintiZze`).
+    assert render_noun_ending("nja", Ending.CAPITAL_LETTER) == "Nja"
+    assert render_noun_ending("zzegruppe", Ending.CAPITAL_LETTER) == "Zzegruppe"
+    assert render_noun_ending("ze", Ending.CAPITAL_LETTER) == "Ze"
 
 
 def test_pairs_and_word_endings_by_format():
@@ -259,7 +267,8 @@ def test_switching_leaves_look_alikes_alone(set_redis):  # noqa: F811
         results = check(
             client,
             "Bitte und/oder km/h, der Ein/Ausgang, Montag/Dienstag, die Klasse/n, "
-            "unsere Podcasts/in Englisch, der Check:In, das Plug:In, das Login/In.",
+            "unsere Podcasts/in Englisch, der Check:In, das Plug:In, das Login/In, "
+            "LinkedIn, die Frei*zeit, die Arbeits:zeit, PowerR und BlaZe.",
         )
 
     assert [result for result in results if result.get("bulk")] == []
@@ -284,6 +293,27 @@ def test_title_case_pairs_and_compounds_switch_too(set_redis):  # noqa: F811
 
 
 @pytest.mark.parametrize(
+    "source,target",
+    [
+        (
+            "Wir unterstützen Sinti:zze und Rom:nja, auch Sinti:ze.",
+            "Wir unterstützen Sinti*zze und Rom*nja, auch Sinti*ze.",
+        ),
+        (
+            "Wir unterstützen Sinti*zze und Rom*nja, auch Sinti*ze.",
+            "Wir unterstützen Sinti:zze und Rom:nja, auch Sinti:ze.",
+        ),
+    ],
+)
+def test_sinti_and_rom_forms_switch(set_redis, source, target):  # noqa: F811
+    """`Sinti*zze` and `Sinti*ze` switch like `Rom*nja`, although the lookup
+    knows only the singular `Sintiza`."""
+    ending = "*in" if "*" in target else ":in"
+    with TestClient(app) as client:
+        assert accept_all(source, mismatches(client, source, ending)) == target
+
+
+@pytest.mark.parametrize(
     "text,ending,target",
     [
         ("Die Kund:Innen warten.", "*in", "Die Kund*innen warten."),
@@ -304,6 +334,45 @@ def test_capital_i_after_separator(set_redis, text, ending, target):  # noqa: F8
     configured format, also where that format uses the same separator."""
     with TestClient(app) as client:
         assert accept_all(text, mismatches(client, text, ending)) == target
+
+
+@pytest.mark.parametrize(
+    "text,target",
+    [
+        # The Sinti and Rom endings in a compound, as `innen` already is.
+        (
+            "Die Sinti*zzegruppe, der Rom*nja-Verband und die Sinti*ze-Initiative.",
+            "Die Sinti:zzegruppe, der Rom:nja-Verband und die Sinti:ze-Initiative.",
+        ),
+        # The Binnen-I with the Sinti and Rom endings, and with `R`.
+        (
+            "Die SintiZze, SintiZe, RomNja und die AngestellteR.",
+            "Die Sinti:zze, Sinti:ze, Rom:nja und die Angestellte:r.",
+        ),
+    ],
+)
+def test_sinti_rom_compounds_and_capitals_switch(set_redis, text, target):  # noqa: F811
+    with TestClient(app) as client:
+        assert accept_all(text, mismatches(client, text, ":in")) == target
+
+
+def test_binnen_i_reads_and_writes_the_sinti_and_rom_endings(set_redis):  # noqa: F811
+    with TestClient(app) as client:
+        # Written the configured way: no switch.
+        text = "Die SintiZze, RomNja und die AngestellteR."
+        assert mismatches(client, text, "In") == []
+
+        # Into the Binnen-I and back.
+        text = "Die Sinti*zze und Rom*nja."
+        capital = accept_all(text, mismatches(client, text, "In"))
+        assert capital == "Die SintiZze und RomNja."
+        assert accept_all(capital, mismatches(client, capital, "*in")) == text
+
+
+def test_the_inklusivum_skips_sinti_compounds(set_redis):  # noqa: F811
+    text = "Die Sinti*zzegruppe."
+    with TestClient(app) as client:
+        assert accept_all(text, mismatches(client, text, "de-e")) == text
 
 
 def test_feedback_on_a_gendered_stem_covers_the_whole_form(set_redis):  # noqa: F811

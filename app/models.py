@@ -572,8 +572,9 @@ class RuleIn(BaseModel):
 
 
 # What follows the separator in a gendered noun: `Lehrer*innen`, `Kolleg*in`,
-# `Angestellte*r`, `Rom*nja`. One list, so every pattern and set agrees.
-GENDER_ENDING_PARTS = ("innen", "in", "r", "nja", "ze", "iza", "eza")
+# `Angestellte*r`, `Rom*nja`, `Sinti*ze`, `Sinti*zze`. One list, so every
+# pattern and set agrees.
+GENDER_ENDING_PARTS = ("innen", "in", "r", "nja", "ze", "zze", "iza", "eza")
 _GENDER_ENDINGS = "|".join(GENDER_ENDING_PARTS)
 
 
@@ -684,7 +685,7 @@ class Config(BaseModel):
         GermanGenderEndingType.SLASH: _noun_form("/"),
         GermanGenderEndingType.SLASH_DASH: _noun_form("/-"),
         GermanGenderEndingType.CAPITAL_LETTER: re.compile(
-            r"^([A-ZÄÖÜ][a-zäöü]+)(In(nen)?|R|Nja|Ze)$"
+            r"^([A-ZÄÖÜ][a-zäöü]+)(In(nen)?|R|Nja|Ze|Zze)$"
         ),
         GermanGenderEndingType.PARENTHESIS_DASH: _noun_form(r"\(-", r"\)"),
         GermanGenderEndingType.PARENTHESIS: _noun_form(r"\(", r"\)"),

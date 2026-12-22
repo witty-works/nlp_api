@@ -353,7 +353,9 @@ def is_bullet_point(line: str) -> bool:
 # The format tables are pydantic private attributes, so they are read off an
 # instance; they are the same for every config.
 _FORMAT_TABLES = Config()
-_GENDER_MARKER = re.compile("[/():_*I]")
+# A separator, or a Binnen-I capital: `LehrerInnen`, `AngestellteR`, `RomNja`,
+# `SintiZze`.
+_GENDER_MARKER = re.compile(r"[/():_*I]|[a-zäöüß](?:R|Nja|Ze|Zze)\b")
 
 
 @lru_cache(maxsize=None)
