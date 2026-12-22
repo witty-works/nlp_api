@@ -173,6 +173,8 @@ request sent. An organisation turns it on with
 `GET /v2.0/config-options` returns these fields' accepted values and
 defaults, read off the request model, so a client can offer them without
 hard-coding the lists below.
+How the API reads, writes and switches these forms, edge cases included, is
+described in [Gender-inclusive forms in German and French](./gender-forms.md).
 
 | Field                     | Type | Default  |
 | ------------------------- | ---- | -------- |

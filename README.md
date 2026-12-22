@@ -48,6 +48,7 @@ To keep this README scannable, detailed sections have moved to `docs/`. Quick li
 - [Request Configuration & Categories](docs/request-configuration.md)
 - [Tests](docs/tests.md)
 - [Training Data & Lookups](docs/training-data.md)
+- [Gender-inclusive forms in German and French](docs/gender-forms.md)
 - [Inklusivum (de-e)](docs/inklusivum.md) and [Rückfragen dazu](docs/inklusivum-feedback.md)
 
 ---
