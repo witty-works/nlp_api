@@ -208,4 +208,5 @@ from this API's contract:
 
 - [Annahmen aus dem direkten Austausch](./inklusivum-feedback.md), what the association settled outside its pages
 - [Request Configuration](./request-configuration.md#gender-inclusive-formatting)
+- [Gender-inclusive forms in German and French](./gender-forms.md), the separator formats and the switch
 - [Training Data & Lookups](./training-data.md)
