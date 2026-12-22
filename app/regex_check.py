@@ -94,6 +94,16 @@ class RegexCheck:
 
         return None if not form else (form, written, span_start)
 
+    async def is_gendered_noun(self, word: str) -> bool:
+        """Whether the noun lookup knows `word` together with its other
+        gender (`Lehrerin` and `Lehrer`, `Angestellter` and `Angestellte`).
+        The word data also holds nouns that name no person (`Plugin`,
+        `Freizeit`), so knowing the word alone does not make `Plug:In` a
+        gendered form."""
+        forms = await self.nouns.german_noun_lookup(word)
+
+        return bool(forms and (forms.get("male_form") or forms.get("female_form")))
+
     async def handle(
         self,
         config: Config,
@@ -211,7 +221,7 @@ class RegexCheck:
                     else check_text_lower
                 )
                 check_text = check_text_lower
-                if await self.nouns.german_noun_lookup(singular) is None:
+                if not await self.is_gendered_noun(singular):
                     continue
 
             # handle "Kund(-innen)"
@@ -273,9 +283,8 @@ class RegexCheck:
                     # on a word that is a person noun (Lehrerin, Angestellter),
                     # so a switch leaves `Podcasts/in` alone.
                     feminine = feminine_form(check_text)
-                    if (
-                        feminine is not None
-                        and await self.nouns.german_noun_lookup(feminine) is None
+                    if feminine is not None and not await self.is_gendered_noun(
+                        feminine
                     ):
                         continue
 
