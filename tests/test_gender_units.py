@@ -198,6 +198,52 @@ def test_an_unrecognised_pair_only_keeps_its_own_masculine_out():
     assert [r.bulk_alternative for r in results] == [None, 0]
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Der Lehrer und ein Kollege kommen.",
+        "Der Lehrer und kein Kollege kommen.",
+        "Der Lehrer und sein Kollege kommen.",
+        "Der Lehrer oder Martin kommt.",
+    ],
+)
+def test_a_masculine_before_another_word_ending_in_in_joins_the_switch(text):
+    """`und ein`, `und sein` or a name ending in `in` is no pair formula: only
+    a feminine of the same word after the conjunction is one."""
+    results = [
+        result(
+            "Der Lehrer",
+            0,
+            "titles",
+            alternative("Die:der Lehrer:in", "inclusive_gender"),
+        ),
+    ]
+
+    mark_masculines_for_bulk(results, text)
+
+    assert [r.bulk_alternative for r in results] == [0]
+
+
+@pytest.mark.parametrize(
+    "text,masculine",
+    [
+        ("Der Bauer und Bäurinnen kommen.", "Der Bauer"),
+        ("Der Arzt und Ärztinen kommen.", "Der Arzt"),
+        ("Die Lehrer bzw. Lehrerinnen kommen.", "Die Lehrer"),
+    ],
+)
+def test_a_masculine_before_a_misspelt_feminine_stays_out(text, masculine):
+    """A feminine of the same word, umlauts aside and with a typo, after any
+    conjunction: an unrecognised pair formula."""
+    results = [
+        result(masculine, 0, "titles", alternative("x:in", "inclusive_gender")),
+    ]
+
+    mark_masculines_for_bulk(results, text)
+
+    assert [r.bulk_alternative for r in results] == [None]
+
+
 @pytest.mark.parametrize("prefix", ["", "😀 "])
 def test_feedback_on_a_split_form_is_widened_in_the_results_offsets(prefix):
     """Results count in UTF-16 once the text has an emoji; the widening has to
