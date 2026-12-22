@@ -3,10 +3,7 @@ from spacy.lang.en import English
 from spacy.lang.de import German
 from spacy.lang.fr import French
 
-from spacy.lang.char_classes import (
-    ALPHA,
-    HYPHENS,
-)
+from spacy.lang.char_classes import HYPHENS
 
 from spacy.util import compile_infix_regex, compile_suffix_regex
 from spacy.lookups import Lookups
@@ -63,6 +60,12 @@ Token.set_extension("connected_token", default=None)
 
 with open("./training_data/lookup.json", "r") as fp:
     lemma_lookup = json.load(fp)
+
+
+def _splits_colon_between_letters(infix: str) -> bool:
+    """Whether a tokenizer infix pattern splits the colon in 'der:die'."""
+    match = re.search(infix, "der:die")
+    return match is not None and match.group() == ":"
 
 
 class Model:
@@ -423,18 +426,19 @@ class Model:
     def tune_tokenizer(self, lang, nlp):
         """Adjust the shipped tokenizer in place rather than rebuilding it.
 
-        de: keep gender-colon words ('Kund:in') whole; en/fr: keep hyphen
+        de: never split a colon between letters; en/fr: keep hyphen
         compounds whole; all: always split a trailing period
         (https://github.com/explosion/spaCy/discussions/12930)."""
         if lang == LangType.DE:
+            # Since spaCy 3.8.20 German keeps a colon before a gender ending
+            # ('Kund:innen', 'jede:r') but still splits other colons between
+            # letters. The gender format switch reads article and pronoun
+            # pairs ('der:die', 'die:den') as one form too, so the colon rule
+            # goes entirely.
             infixes = [
-                # handle 'Kund:in' as one word
-                (
-                    r"(?<=[{a}])[<>=](?=[{a}])".format(a=ALPHA)
-                    if ":<>=" in infix
-                    else infix
-                )
+                infix
                 for infix in German.Defaults.infixes
+                if not _splits_colon_between_letters(infix)
             ]
             suffixes = German.Defaults.suffixes
         elif lang == LangType.EN:

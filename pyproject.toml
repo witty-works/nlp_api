@@ -12,8 +12,10 @@ dependencies = [
     "uvicorn[standard]",
     "gunicorn",
     # Bounded to the range the pinned models below declare, so spacy cannot
-    # float to a version they were never built against.
-    "spacy>=3.8.14,<3.9.0",
+    # float to a version they were never built against. The floor is the
+    # first release whose German tokenizer has a colon rule of its own,
+    # which app/model.py tune_tokenizer drops.
+    "spacy>=3.8.20,<3.9.0",
     # Floor, not ceiling: fasttext-predict has no numpy coupling, so numpy 1
     # would resolve silently if something else preferred it.
     "numpy>=2.0",

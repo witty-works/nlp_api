@@ -6,13 +6,15 @@ neither the large models nor LanguageTool.
 
 import asyncio
 import logging
+import re
 
 import pytest
 import spacy
+from spacy.lang.de import German
 from spacy.tokens import Token
 
 from app.adjectives import Adjectives
-from app.model import Model
+from app.model import Model, _splits_colon_between_letters
 from app.models import LangType, Rule, WordType
 from app.rule_check import RuleCheck
 from app.settings import Settings
@@ -378,3 +380,50 @@ async def test_french_noun_after_a_stressed_pronoun_stays_a_noun(preposition, pr
         await model._fetch_word_type(LangType.FR, doc[2], WordType.NOUN)
         == WordType.NOUN
     )
+
+
+@pytest.mark.parametrize(
+    "text,tokens",
+    [
+        # Gender-colon nouns and declined forms stay one word.
+        ("Kund:innen", ["Kund:innen"]),
+        ("Ärzt:in", ["Ärzt:in"]),
+        ("jede:r", ["jede:r"]),
+        ("eine:n", ["eine:n"]),
+        # So do article and pronoun pairs, which the gender format switch
+        # reads as one form: spaCy keeps only colons before a gender ending.
+        ("Der:die", ["Der:die"]),
+        ("die:den", ["die:den"]),
+        ("des:der", ["des:der"]),
+        ("sie:er", ["sie:er"]),
+        # Forms spaCy's list of gender endings misses: the gender part inside
+        # a compound, a capitalised ending, other feminine plural endings.
+        ("Lehrer:innenzimmer", ["Lehrer:innenzimmer"]),
+        ("Bürger:innenmeister:innen", ["Bürger:innenmeister:innen"]),
+        ("Kund:Innen", ["Kund:Innen"]),
+        ("Lehrer:In", ["Lehrer:In"]),
+        ("Sinti:zze", ["Sinti:zze"]),
+        ("Sinti:ze", ["Sinti:ze"]),
+        ("Rom:nja", ["Rom:nja"]),
+        # Other colons between letters stay too, also before a capital.
+        ("Achtung:Bitte", ["Achtung:Bitte"]),
+        ("Ort:Berlin", ["Ort:Berlin"]),
+        # The other infixes between letters still split.
+        ("Kunde<Lieferant", ["Kunde", "<", "Lieferant"]),
+        ("a=b", ["a", "=", "b"]),
+        # A trailing period is always its own token.
+        ("Chef:in.", ["Chef:in", "."]),
+    ],
+)
+def test_german_tokenizer_keeps_gender_colon_forms_whole(text, tokens):
+    nlp = spacy.blank("de")
+    fetch_model().tune_tokenizer(LangType.DE, nlp)
+    assert [token.text for token in nlp(text)] == tokens
+
+
+def test_german_tokenizer_drops_only_the_colon_rule():
+    # A default rule that also split other characters would lose them too.
+    dropped = [i for i in German.Defaults.infixes if _splits_colon_between_letters(i)]
+    assert len(dropped) == 1
+    assert re.search(dropped[0], "a<b") is None
+    assert re.search(dropped[0], "a=b") is None
