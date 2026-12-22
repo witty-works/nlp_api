@@ -25,6 +25,7 @@ from app.models import (
 from app.categories import is_sub_category_enabled
 from app.helper import from_utf16, is_valid_text, to_utf16
 from app.gender_format import (
+    CAPITAL_AFTER_SEPARATOR_PATTERNS,
     COMPOUND_PATTERNS,
     FORM_ARTICLE,
     FORM_COMPOUND,
@@ -458,6 +459,23 @@ def _mismatch_rules(target: GermanGenderEndingType) -> tuple[Rule, ...]:
                 )
             )
 
+    # `Kund:Innen` is not written the configured way in any format, so it is
+    # read in the configured format's own separator too.
+    for key, regexp in CAPITAL_AFTER_SEPARATOR_PATTERNS.items():
+        rules.append(
+            _with_kind(
+                Rule(
+                    key + "capital",
+                    LangType.DE,
+                    regexp,
+                    None,
+                    tables._gendereddenom_ending_word_type[key],
+                    MISMATCH_SUBCATEGORY,
+                ),
+                FORM_NOUN,
+            )
+        )
+
     return tuple(rules)
 
 
@@ -485,9 +503,19 @@ async def german_gender_endings(
     # implemented these paths are skipped rather than splicing "d" into words.
     is_inklusivum = config.german_gender_ending == GermanGenderEndingType.INKLUSIVUM
 
+    # In the configured separator, `Kund:Innen` or `Kund*Innen` also has the
+    # shape of the d_and_i article rule (a short word, the separator, a
+    # capitalised word, as in `Der:Die`), but mixes in the Binnen-I: only the
+    # switch below reads it. A slash splits the form into several tokens, so
+    # `Kund/Innen` never reaches the article rule as one.
+    capital = CAPITAL_AFTER_SEPARATOR_PATTERNS.get(config.german_gender_ending)
+    mixed = capital is not None and capital.match(tokens[token_index].text)
+
     subcategory = "d_and_i"
-    if not is_inklusivum and is_sub_category_enabled(
-        config.disabled_categories, subcategory
+    if (
+        not is_inklusivum
+        and not mixed
+        and is_sub_category_enabled(config.disabled_categories, subcategory)
     ):
         endings = list(_d_and_i_rules(config.german_gender_ending))
 

@@ -67,7 +67,6 @@ PAIR_SEPARATORS = {ending: spec.pair_separator for ending, spec in FORMATS.items
 
 _ENDING_PREFIX = re.compile(r"^(?:/-|[*_:/]|\(-?)")
 _GENDER_PART = re.compile(rf"^({'|'.join(GENDER_ENDING_PARTS)})(.*)$", re.S)
-
 # Compounds with the marker inside, for the formats that keep them in one
 # token: `Mitarbeiter*innengespräch`, `Lehrer:innen-Team`.
 COMPOUND_PATTERNS = {
@@ -77,6 +76,19 @@ COMPOUND_PATTERNS = {
     )
     for ending, spec in FORMATS.items()
     if spec.compounds_in_one_token
+}
+
+
+# A Binnen-I after a separator, `Kund:Innen`, also in a compound
+# (`Kund:Innengespräch`): two formats mixed, so it is read in every separator
+# format, the configured one included.
+CAPITAL_AFTER_SEPARATOR_PATTERNS = {
+    ending: re.compile(
+        rf"^([A-ZÄÖÜ][a-zäöü]+){re.escape(spec.noun_separator)}"
+        r"(In|Innen(?:[a-zäöüß]+|-\w[\w-]*)?)$"
+    )
+    for ending, spec in FORMATS.items()
+    if spec.noun_separator is not None
 }
 
 

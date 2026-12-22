@@ -259,7 +259,7 @@ def test_switching_leaves_look_alikes_alone(set_redis):  # noqa: F811
         results = check(
             client,
             "Bitte und/oder km/h, der Ein/Ausgang, Montag/Dienstag, die Klasse/n, "
-            "unsere Podcasts/in Englisch.",
+            "unsere Podcasts/in Englisch, der Check:In, das Plug:In, das Login/In.",
         )
 
     assert [result for result in results if result.get("bulk")] == []
@@ -281,6 +281,29 @@ def test_title_case_pairs_and_compounds_switch_too(set_redis):  # noqa: F811
         bracketed = accept_all(text, mismatches(client, text, "()"))
         assert "Schüler(innen)vertretung" in bracketed
         assert "Lehrer(innen)-Team" in bracketed
+
+
+@pytest.mark.parametrize(
+    "text,ending,target",
+    [
+        ("Die Kund:Innen warten.", "*in", "Die Kund*innen warten."),
+        ("Die Kund:Innen warten.", ":in", "Die Kund:innen warten."),
+        ("Die Kund/Innen warten.", "/in", "Die Kund/innen warten."),
+        ("Die Kund:Innen warten.", "de-e", "Die Kunderne warten."),
+        # Also in a compound, which the Inklusivum cannot form.
+        (
+            "Das Kund*Innengespräch und das Lehrer*Innen-Team.",
+            ":in",
+            "Das Kund:innengespräch und das Lehrer:innen-Team.",
+        ),
+        ("Das Kund*Innengespräch.", "de-e", "Das Kund*Innengespräch."),
+    ],
+)
+def test_capital_i_after_separator(set_redis, text, ending, target):  # noqa: F811
+    """`Kund:Innen` mixes a separator with the Binnen-I: switched into the
+    configured format, also where that format uses the same separator."""
+    with TestClient(app) as client:
+        assert accept_all(text, mismatches(client, text, ending)) == target
 
 
 def test_feedback_on_a_gendered_stem_covers_the_whole_form(set_redis):  # noqa: F811
