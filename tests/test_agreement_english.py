@@ -140,6 +140,13 @@ def judge(text: str, flagged: str, alternative: str):
             "an officer",
             {"a": ""},
         ),
+        # A verb in "-o" takes "-es".
+        (
+            "The firemen veto the plan.",
+            "firemen",
+            "firefighter",
+            {"veto": "vetoes"},
+        ),
         (
             "We thanked the chairman.",
             "chairman",
@@ -250,9 +257,11 @@ def test_english_edits(set_redis, text, flagged, alternative, changes):  # noqa:
         ("The firemen look alike.", "firemen", "firefighter"),
         # An apposition of the noun.
         ("The chairman, a lawyer, decides.", "chairman", "chairs"),
-        # Verbs inflex gets wrong, and modal "need".
-        ("The firemen veto the plan.", "firemen", "firefighter"),
+        # Modal "need".
         ("The firemen need not come.", "firemen", "firefighter"),
+        # A verb neither the verb table nor Wiktionary has: its singular is
+        # unknown ("This firefighter frobulate" would not be English).
+        ("These firemen frobulate early.", "firemen", "firefighter"),
         # Past and present spelled the same ("put").
         ("The firemen put the hose away.", "firemen", "firefighter"),
         # An acronym ("a MP").

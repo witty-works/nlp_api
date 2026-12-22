@@ -11,7 +11,7 @@ from collections import OrderedDict
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-from inflex import Noun
+from app.english_forms import noun_number
 
 from app.agreement.english import indefinite_article
 from spacy.tokens import Doc, Token
@@ -1174,10 +1174,7 @@ class AlternativeFeatures:
                         await self.nouns.german_noun_gender_lookup(word)
                     )
             elif lang == LangType.EN:
-                inflected = Noun(word.lower())
-                singular, plural = inflected.is_singular(), inflected.is_plural()
-                if singular != plural:
-                    number = "Sing" if singular else "Plur"
+                number = noun_number(word)
             # A noun formed from a participle ("Programmierende") is declined
             # like an adjective, as those in the table are.
             adjectival = lang == LangType.DE and word.lower().endswith("ende")
@@ -1287,7 +1284,7 @@ class AlternativeFeatures:
         )
         head = head_word(lang, words)
         # A pair's gender does not matter, and its words are not in the tables.
-        gender, noun_number, adjectival, _ = (
+        gender, noun_number, adjectival, table_row = (
             (None, None, False, None)
             if pair
             else await self.noun(
@@ -1325,6 +1322,11 @@ class AlternativeFeatures:
                 number = None
         elif noun_number is not None:
             number = noun_number
+        elif lang == LangType.EN and table_row is None:
+            # Neither the noun table nor Wiktionary decides the noun's number
+            # (it is missing, or has both: "sheep"), so nothing that depends
+            # on it counts as fitting.
+            number = None
         else:
             number = replaced.number
 
