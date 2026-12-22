@@ -10,8 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from app.alternatives_engine import formatting, inklusivum, utils
-from app.models import INKLUSIVUM_SEPARATOR, LangType
+from app.alternatives_engine import formatting, inklusivum
+from app.gender_format import write_slash_forms
+from app.models import INKLUSIVUM_SEPARATOR, GermanGenderEndingType as Ending, LangType
 
 EXCEPTIONS_CSV = (
     Path(__file__).resolve().parent.parent
@@ -453,15 +454,18 @@ def test_possessive_never_yields_the_sentinel():
 # users once as "ihremDEEseinem", so nothing may splice it into a word.
 
 
-def test_splice_separator_leaves_the_inklusivum_alone():
-    assert utils.splice_separator("ihrem/seinem", INKLUSIVUM_SEPARATOR) == (
+def test_writing_slash_forms_leaves_the_inklusivum_alone():
+    assert write_slash_forms("ihrem/seinem", Ending.INKLUSIVUM, set(), set()) == (
         "ihrem/seinem"
     )
 
 
-@pytest.mark.parametrize("separator", ["*", ":", "_", "/"])
-def test_splice_separator_still_splices_real_separators(separator):
-    assert utils.splice_separator("Lehrer/in", separator) == f"Lehrer{separator}in"
+@pytest.mark.parametrize("ending", ["*in", ":in", "_in", "/in"])
+def test_writing_slash_forms_still_writes_real_separators(ending):
+    separator = ending[0]
+    assert write_slash_forms("Lehrer/in", Ending(ending), set(), set()) == (
+        f"Lehrer{separator}in"
+    )
 
 
 def test_inclusive_alternative_does_not_splice_the_placeholder():
@@ -472,7 +476,6 @@ def test_inclusive_alternative_does_not_splice_the_placeholder():
         "Lehrer",
         "Lehrerin",
         "",
-        INKLUSIVUM_SEPARATOR,
         INKLUSIVUM_SEPARATOR,
         False,
     )
@@ -487,7 +490,7 @@ def test_no_inklusivum_output_contains_the_placeholder():
         inklusivum.noun("Vorgesetzter", "Vorgesetzte", "sg_dat"),
         inklusivum.adjective("nett", "dativ", True),
         inklusivum.possessive_pair("ihrem~seinem"),
-        utils.splice_separator("a/b", INKLUSIVUM_SEPARATOR),
+        write_slash_forms("a/b", Ending.INKLUSIVUM, set(), set()),
     ]
 
     for form in forms:
@@ -719,7 +722,6 @@ def test_surface_form_path_uses_the_same_rules(male, female, expected):
         male,
         female,
         "",
-        INKLUSIVUM_SEPARATOR,
         INKLUSIVUM_SEPARATOR,
         False,
     )

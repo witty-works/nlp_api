@@ -39,7 +39,7 @@ def gender_format(config: Config, lang: LangType) -> GenderFormat | None:
     binary = config.gendered_roles_format == GenderedRolesFormatType.BINARY_GENDER
     if not inclusive and not binary:
         return None
-    separator, _, separate_plural = config.get_gender_separators_from_config(lang)
+    separator, separate_plural = config.get_gender_separators_from_config(lang)
     return GenderFormat(
         inclusive, binary, separator, separate_plural, config.french_gender_suffix
     )

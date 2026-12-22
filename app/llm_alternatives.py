@@ -165,8 +165,8 @@ class LlmAlternatives:
             if isinstance(value, str)
         }
 
-        separator, noun_separator, separate_gender_plural = (
-            Config.get_gender_separators(rephrase_request_in.gender_separator)
+        separator, separate_gender_plural = Config.get_gender_separators(
+            rephrase_request_in.gender_format()
         )
 
         def clean(draft: str) -> str:
@@ -188,7 +188,6 @@ class LlmAlternatives:
                         await self.alternatives.noun_alternatives(
                             rephrase_request_in.lang,
                             separator,
-                            noun_separator,
                             separate_gender_plural,
                             result[alternative.male_form],
                             result[alternative.female_form],

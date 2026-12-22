@@ -24,9 +24,10 @@ from app.gender_format import (
     render_pair,
     render_word_ending,
     split_form,
+    write_slash_forms,
 )
 from app.main import app
-from app.models import GermanGenderEndingType as Ending
+from app.models import Config, GermanGenderEndingType as Ending, RephraseRequestIn
 from tests.test_api import set_redis  # noqa: F401  (fixture)
 
 SUBCATEGORY = "gendered_denominations_ending_advanced"
@@ -384,6 +385,56 @@ def test_nouns_with_sharp_s_switch(set_redis):  # noqa: F811
         converted
         == "Die Großhändler:innen, Fußballspieler:innen und Großhändler:innen."
     )
+
+
+@pytest.mark.parametrize(
+    "ending",
+    [ending for ending in Ending if ending != Ending.INKLUSIVUM],
+)
+def test_suggestions_are_written_as_the_switch_writes_them(
+    set_redis, ending  # noqa: F811
+):
+    """A generic masculine gets its inclusive form written exactly as the
+    switch writes the same form, in every separator format: the noun ending,
+    a pair or two whole words, an article with a short ending."""
+    text = "Der Lehrer und jeder Angestellte treffen einen Arzt."
+    with TestClient(app) as client:
+        results = check(client, text, ending.value)
+
+    suggested = {
+        result["text"]: result["alternatives"][0]["text"] for result in results
+    }
+    assert suggested == {
+        "Der Lehrer": render_pair("Die", "der", ending)
+        + " Lehrer"
+        + render_noun_ending("in", ending),
+        "Angestellte": "Angestellte" + render_noun_ending("r", ending),
+        "einen Arzt": render_word_ending("eine", "n", ending)
+        + " "
+        + render_pair("Ärztin", "Arzt", ending),
+    }
+
+
+@pytest.mark.parametrize(
+    "ending,expected",
+    [
+        ("()", "Die/der Lehrer(in) grüßt. Ein(e) Angestellte(r) kommt."),
+        ("(-)", "Die/der Lehrer(-in) grüßt. Ein(-e) Angestellte(-r) kommt."),
+        ("In", "Die/der LehrerIn grüßt. Ein/e Angestellte/r kommt."),
+    ],
+)
+def test_switched_text_written_by_suggestions_reads_as_the_format(
+    set_redis, ending, expected  # noqa: F811
+):
+    """Accepting the switch on a generic masculine gives a text in the
+    configured format, which a second check leaves alone."""
+    text = "Der Lehrer grüßt. Ein Angestellter kommt."
+    with TestClient(app) as client:
+        switched = accept_all(
+            text, [r for r in check(client, text, ending) if r.get("bulk")]
+        )
+        assert switched == expected
+        assert mismatches(client, switched, ending) == []
 
 
 def test_feedback_on_a_gendered_stem_covers_the_whole_form(set_redis):  # noqa: F811
@@ -822,11 +873,119 @@ def test_an_article_pair_opening_a_sentence_has_one_capital(
     with TestClient(app):
         variants = asyncio.run(
             app.state.context.alternatives.noun_alternatives(
-                "de", "*", "*", False, masculine, feminine
+                "de", Ending.STAR, False, masculine, feminine
             )
         )[2]
 
     assert (variants["inclusive_gender"], variants["binary_gender"]) == expected
+
+
+@pytest.mark.parametrize(
+    "gender_separator,expected",
+    [
+        (None, "Lehrer*in"),
+        ("·", "Lehrer*in"),
+        (":in", "Lehrer:in"),
+        ("()", "Lehrer(in)"),
+    ],
+)
+def test_a_german_rephrasing_is_written_in_a_german_format(gender_separator, expected):
+    """A German rephrase request without a gender format, or with a French
+    one, gets the German default instead of failing."""
+    request = RephraseRequestIn(
+        sentence="Der Lehrer kommt.",
+        text="Lehrer",
+        start=4,
+        alternatives=[],
+        gender_separator=gender_separator,
+        lang="de",
+    )
+    with TestClient(app):
+        variants = asyncio.run(
+            app.state.context.alternatives.noun_alternatives(
+                "de",
+                *Config.get_gender_separators(request.gender_format()),
+                "Lehrer",
+                "Lehrerin",
+            )
+        )[2]
+
+    assert variants["inclusive_gender"] == expected
+
+
+@pytest.mark.parametrize(
+    "ending,written",
+    [
+        ("*in", "Trans*gender,"),
+        ("()", "Trans/gender,"),
+        ("()", "Mitarbeiter(innen)gespräch"),
+        ("()", "IT-Ansprechpartner(in)"),
+        ("()", "eine(n) Kund(in)"),
+        ("In", "IT-AnsprechpartnerIn"),
+    ],
+)
+def test_slash_forms_are_written_inside_longer_text(ending, written):
+    """A form with punctuation after it, a compound, a hyphenated stem: the
+    slash is replaced wherever it joins two parts of one form."""
+    with TestClient(app):
+        rules = app.state.context.static_rules["de"]
+    slashed = (
+        written.replace("(in)", "/in")
+        .replace("(innen)", "/innen")
+        .replace("(n)", "/n")
+        .replace("*", "/")
+        .replace("AnsprechpartnerIn", "Ansprechpartner/in")
+    )
+
+    assert (
+        write_slash_forms(
+            slashed,
+            Ending(ending),
+            rules["inclusive_article_forms"],
+            rules["articles"],
+        )
+        == written
+    )
+
+
+@pytest.mark.parametrize(
+    "text", ["Price-to-Earnings (P/E)", "Trans/inter", "Theater/regie"]
+)
+@pytest.mark.parametrize("ending", ["()", "(-)", "In"])
+def test_slash_words_that_are_no_gendered_form_stay_as_written(text, ending):
+    """Capitals after the slash, or a word that only starts like an ending,
+    are no gendered form: the bracket formats and the Binnen-I leave them."""
+    with TestClient(app):
+        rules = app.state.context.static_rules["de"]
+
+    assert (
+        write_slash_forms(
+            text, Ending(ending), rules["inclusive_article_forms"], rules["articles"]
+        )
+        == text
+    )
+
+
+@pytest.mark.parametrize("gender_separator", [None, ":in", "()"])
+def test_a_french_rephrasing_is_written_in_a_french_format(gender_separator):
+    request = RephraseRequestIn(
+        sentence="Le directeur vient.",
+        text="directeur",
+        start=3,
+        alternatives=[],
+        gender_separator=gender_separator,
+        lang="fr",
+    )
+
+    assert request.gender_format() == "·"
+
+
+def test_a_pronoun_alone_is_written_in_brackets(set_redis):  # noqa: F811
+    with TestClient(app) as client:
+        results = check(client, "Jeder kann kommen.", "()")
+
+    texts = [a["text"] for r in results for a in r["alternatives"]]
+    assert "Jede(r)" in texts
 
 
 def bulk_of(text: str, flagged: str) -> tuple:
