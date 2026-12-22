@@ -37,6 +37,10 @@ The [german-nouns](https://github.com/gambolputty/german-nouns) package supplied
 
 [training_data/word_forms/de.tsv.gz](training_data/word_forms/de.tsv.gz) holds the forms of German nouns, verbs and adjectives and a noun's genders. The API uses them for words missing from the rule data's German tables. The data comes from [German Wiktionary](https://de.wiktionary.org/), by its contributors, as extracted by [kaikki.org](https://kaikki.org/dewiktionary/) with wiktextract. It is under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and the GFDL, as Wiktionary. Witty Works selected it and changed its format with [bin/build_word_forms.py](bin/build_word_forms.py): it keeps single words and the forms the API uses, with the pronoun cut off a verb's forms, and leaves out forms Wiktionary tags as rare, archaic, dialectal or otherwise not standard. The file's header names the extract and its hash.
 
+## French word forms from French Wiktionary (CC BY-SA 4.0)
+
+[training_data/word_forms/fr.tsv.gz](training_data/word_forms/fr.tsv.gz) holds the forms of French nouns and adjectives (plurals, feminine forms) and their genders, and whether an adjective is invariable. The API uses them for nouns missing from the rule data's French table and for the feminine and plural of adjectives. The data comes from [French Wiktionary](https://fr.wiktionary.org/), by its contributors, as extracted by [kaikki.org](https://kaikki.org/frwiktionary/) with wiktextract. It is under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and the GFDL, as Wiktionary. Witty Works selected it and changed its format with [bin/build_word_forms.py](bin/build_word_forms.py): it keeps single words and the forms the API uses, and leaves out forms Wiktionary tags as rare, archaic or otherwise not standard. The file's header names the extract and its hash.
+
 ## Distribution
 
 The Docker image includes this file and [LICENSE](LICENSE) under `/code`.
