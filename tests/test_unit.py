@@ -396,6 +396,15 @@ async def test_french_noun_after_a_stressed_pronoun_stays_a_noun(preposition, pr
         ("die:den", ["die:den"]),
         ("des:der", ["des:der"]),
         ("sie:er", ["sie:er"]),
+        # Forms spaCy's list of gender endings misses: the gender part inside
+        # a compound, a capitalised ending, other feminine plural endings.
+        ("Lehrer:innenzimmer", ["Lehrer:innenzimmer"]),
+        ("Bürger:innenmeister:innen", ["Bürger:innenmeister:innen"]),
+        ("Kund:Innen", ["Kund:Innen"]),
+        ("Lehrer:In", ["Lehrer:In"]),
+        ("Sinti:zze", ["Sinti:zze"]),
+        ("Sinti:ze", ["Sinti:ze"]),
+        ("Rom:nja", ["Rom:nja"]),
         # Other colons between letters stay too, also before a capital.
         ("Achtung:Bitte", ["Achtung:Bitte"]),
         ("Ort:Berlin", ["Ort:Berlin"]),
