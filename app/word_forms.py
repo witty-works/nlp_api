@@ -25,12 +25,13 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from app.noun_classes import CLASSES, class_files, merge, read_classes
 from app.word_corrections import WittyNoun, apply_corrections, read_corrections, read_witty
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "training_data" / "word_forms"
 # Changed whenever the build puts something else into the cache, so that an
 # existing cache is rebuilt.
-SCHEMA = "3"
+SCHEMA = "4"
 
 
 @dataclass(frozen=True)
@@ -64,6 +65,7 @@ def inputs(lang: str, directory: Path = DATA_DIR) -> dict[str, Path]:
     may not exist."""
     return {
         "wiktionary": directory / f"{lang}.tsv.gz",
+        **{f"class {source}": path for source, path in class_files(lang, directory).items()},
         "corrections": directory / "corrections" / f"{lang}.tsv",
         "witty": directory / "witty" / f"{lang}.tsv",
     }
@@ -159,6 +161,36 @@ def _insert(db: sqlite3.Connection, entries: list[Entry], removed: list[Entry] =
             )
 
 
+def _insert_entries(db: sqlite3.Connection, wiktionary: Path, corrections: list) -> None:
+    """Insert Wiktionary's entries with ``corrections`` applied, and the
+    entries only corrections add."""
+    by_key: dict[tuple[str, str], list] = {}
+    for correction in corrections:
+        by_key.setdefault((correction.word, correction.pos), []).append(correction)
+    for word, pos, entries in _source_entries(wiktionary):
+        _insert(db, apply_corrections(word, pos, entries, by_key.pop((word, pos), [])), entries)
+    # Entries the source does not have.
+    for (word, pos), rows in by_key.items():
+        _insert(db, apply_corrections(word, pos, [], rows))
+
+
+def _insert_witty(db: sqlite3.Connection, witty: dict) -> None:
+    """Insert Witty's nouns, each as its JSON data."""
+    for noun in witty.values():
+        data = {
+            "class": noun.noun_class,
+            "collective": list(noun.collective),
+            "feminine": noun.feminine,
+            "masculine": noun.masculine,
+            "genders": sorted(noun.genders),
+            "note": noun.note,
+        }
+        db.execute(
+            "INSERT INTO witty_nouns VALUES (?, ?)",
+            (noun.word, json.dumps(data, ensure_ascii=False)),
+        )
+
+
 def build(lang: str, directory: Path = DATA_DIR, target: Path | None = None) -> Path:
     """Build the SQLite file of ``lang`` from its files (``inputs``),
     atomically: Wiktionary's entries with the corrections applied, and
@@ -176,30 +208,26 @@ def build(lang: str, directory: Path = DATA_DIR, target: Path | None = None) -> 
         db.execute("CREATE TABLE forms (form TEXT, word TEXT, pos TEXT, tags TEXT)")
         db.execute("CREATE TABLE noun_keys (key TEXT, word TEXT)")
         db.execute("CREATE TABLE witty_nouns (word TEXT PRIMARY KEY, data TEXT)")
+        db.execute("CREATE TABLE noun_classes (word TEXT PRIMARY KEY, class TEXT, source TEXT)")
         db.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)")
         db.execute("INSERT INTO meta VALUES ('inputs_sha256', ?)", (_inputs_sha256(files),))
         corrections = read_corrections(files["corrections"])
-        by_key: dict[tuple[str, str], list] = {}
-        for correction in corrections:
-            by_key.setdefault((correction.word, correction.pos), []).append(correction)
-        for word, pos, entries in _source_entries(files["wiktionary"]):
-            _insert(db, apply_corrections(word, pos, entries, by_key.pop((word, pos), [])), entries)
-        # Entries the source does not have.
-        for (word, pos), rows in by_key.items():
-            _insert(db, apply_corrections(word, pos, [], rows))
-        for noun in read_witty(files["witty"]).values():
-            data = {
-                "class": noun.noun_class,
-                "collective": list(noun.collective),
-                "feminine": noun.feminine,
-                "masculine": noun.masculine,
-                "genders": sorted(noun.genders),
-                "note": noun.note,
-            }
-            db.execute(
-                "INSERT INTO witty_nouns VALUES (?, ?)",
-                (noun.word, json.dumps(data, ensure_ascii=False)),
-            )
+        # Class corrections change a class source, never Wiktionary's entries.
+        class_corrections = [c for c in corrections if c.is_class]
+        _insert_entries(db, files["wiktionary"], [c for c in corrections if not c.is_class])
+        witty = read_witty(files["witty"])
+        sources = {source: read_classes(path) for source, path in class_files(lang, directory).items()}
+        classes = merge(
+            lang,
+            sources,
+            class_corrections,
+            {noun.word: noun.noun_class for noun in witty.values() if noun.noun_class},
+        )
+        db.executemany(
+            "INSERT INTO noun_classes VALUES (?, ?, ?)",
+            [(word, name, source) for word, (name, source) in sorted(classes.items())],
+        )
+        _insert_witty(db, witty)
         db.execute("CREATE INDEX words_by_word ON words (word, pos)")
         db.execute("CREATE INDEX forms_by_form ON forms (form)")
         db.execute("CREATE INDEX noun_keys_by_key ON noun_keys (key)")
@@ -222,6 +250,7 @@ class WordForms:
     """Read access to the word forms of one language."""
 
     def __init__(self, lang: str, directory: Path = DATA_DIR):
+        self.lang = lang
         path = directory / f"{lang}.sqlite"
         if not _is_current(path, inputs(lang, directory)):
             build(lang, directory, path)
@@ -279,6 +308,28 @@ class WordForms:
             (key,),
         ).fetchall()
         return [word for (word,) in rows]
+
+    def noun_class(self, word: str) -> str | None:
+        """The class of the noun ``word`` as written (app/noun_classes.py);
+        ``None`` where no source, correction or Witty row gives one."""
+        row = self._db.execute("SELECT class FROM noun_classes WHERE word = ?", (word,)).fetchone()
+        return row[0] if row else None
+
+    def noun_classes(self) -> dict[str, str]:
+        """Every noun's class, keyed as the person check looks nouns up.
+        English and French: the words written in lower case, so that a name
+        ("Bush") does not class a common noun ("bush"). German: every noun,
+        in lower case; where two become the same key, the class first in
+        CLASSES wins, as on a tie."""
+        rows = self._db.execute("SELECT word, class FROM noun_classes").fetchall()
+        if self.lang != "de":
+            return {word: name for word, name in rows if word == word.lower()}
+        classes: dict[str, str] = {}
+        for word, name in rows:
+            key = word.lower()
+            if key not in classes or CLASSES.index(name) < CLASSES.index(classes[key]):
+                classes[key] = name
+        return classes
 
     def witty_noun(self, word: str) -> WittyNoun | None:
         """Witty's own data on the noun ``word``, as written; ``None`` where

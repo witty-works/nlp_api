@@ -14,6 +14,7 @@ from app.helper import is_addon_enabled, is_gender_star_ending, upperfirst
 from app.categories import get_category_name
 from app.french_forms import person_declension as french_declension
 from app.german_forms import declension as german_declension
+from app.word_forms import word_forms
 from app.query_definitions import (
     declensions_config,
     alternative_columns,
@@ -145,8 +146,8 @@ class Db:
                 BasicWordType.VERB: {},
                 BasicWordType.ADJECTIVE: {},
             }
-            self.person_words[lang] = []
-            self.misc_words[lang] = []
+            self.person_words[lang] = set()
+            self.misc_words[lang] = set()
 
             query = f"SELECT {rule_column_list} FROM rules_rule WHERE language = ? and type = ? ORDER BY lemma_length DESC, first_is_word_type_lemmatize ASC"
             parameters = [lang, RuleType.SUBSTRING]
@@ -177,14 +178,28 @@ class Db:
                 rows = await self.fetch_rows(query, parameters)
 
                 for row in rows:
-                    self.person_words[lang].append(row[0])
+                    self.person_words[lang].add(row[0])
 
                 query = f"SELECT LOWER(base_form) FROM {declensions_config[lang][BasicWordType.NOUN]["name"]} WHERE ner = ?"
                 parameters = ["misc"]
                 rows = await self.fetch_rows(query, parameters)
 
                 for row in rows:
-                    self.misc_words[lang].append(row[0])
+                    self.misc_words[lang].add(row[0])
+
+                # Nouns the table does not have, whatever its row's ner,
+                # take their class from the merged word data
+                # (app/noun_classes.py): a person or group is a person word,
+                # an abstract noun a misc word.
+                query = f"SELECT LOWER(base_form) FROM {declensions_config[lang][BasicWordType.NOUN]["name"]}"
+                in_table = {row[0] for row in await self.fetch_rows(query)}
+                for word, noun_class in word_forms(lang).noun_classes().items():
+                    if word in in_table:
+                        continue
+                    if noun_class in ("person", "group"):
+                        self.person_words[lang].add(word)
+                    elif noun_class == "abstract":
+                        self.misc_words[lang].add(word)
 
                 if lang == LangType.DE:
                     query = f"SELECT base_form, female_form FROM {declensions_config[lang][BasicWordType.NOUN]["name"]} WHERE female_form IS NOT NULL"
