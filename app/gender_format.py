@@ -97,7 +97,7 @@ COMPOUND_PATTERNS = {
 # format, the configured one included.
 CAPITAL_AFTER_SEPARATOR_PATTERNS = {
     ending: re.compile(
-        rf"^([A-ZÄÖÜ][a-zäöü]+){re.escape(spec.noun_separator)}"
+        rf"^([A-ZÄÖÜ][a-zäöüß]+){re.escape(spec.noun_separator)}"
         r"(In|Innen(?:[a-zäöüß]+|-\w[\w-]*)?)$"
     )
     for ending, spec in FORMATS.items()

@@ -581,7 +581,7 @@ _GENDER_ENDINGS = "|".join(GENDER_ENDING_PARTS)
 def _noun_form(opening: str, closing: str = "") -> re.Pattern:
     """A noun with a gender ending after `opening` (a separator, or an opening
     bracket that `closing` ends): `Lehrer*innen`, `Lehrer(innen)`."""
-    return re.compile(rf"^([A-ZÄÖÜ][a-zäöü]+){opening}({_GENDER_ENDINGS}){closing}$")
+    return re.compile(rf"^([A-ZÄÖÜ][a-zäöüß]+){opening}({_GENDER_ENDINGS}){closing}$")
 
 
 def _article_form(separator: str) -> re.Pattern:
@@ -685,7 +685,7 @@ class Config(BaseModel):
         GermanGenderEndingType.SLASH: _noun_form("/"),
         GermanGenderEndingType.SLASH_DASH: _noun_form("/-"),
         GermanGenderEndingType.CAPITAL_LETTER: re.compile(
-            r"^([A-ZÄÖÜ][a-zäöü]+)(In(nen)?|R|Nja|Ze|Zze)$"
+            r"^([A-ZÄÖÜ][a-zäöüß]+)(In(nen)?|R|Nja|Ze|Zze)$"
         ),
         GermanGenderEndingType.PARENTHESIS_DASH: _noun_form(r"\(-", r"\)"),
         GermanGenderEndingType.PARENTHESIS: _noun_form(r"\(", r"\)"),

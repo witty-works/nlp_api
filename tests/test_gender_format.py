@@ -375,6 +375,17 @@ def test_the_inklusivum_skips_sinti_compounds(set_redis):  # noqa: F811
         assert accept_all(text, mismatches(client, text, "de-e")) == text
 
 
+def test_nouns_with_sharp_s_switch(set_redis):  # noqa: F811
+    text = "Die Großhändler*innen, Fußballspieler(innen) und GroßhändlerInnen."
+    with TestClient(app) as client:
+        converted = accept_all(text, mismatches(client, text, ":in"))
+
+    assert (
+        converted
+        == "Die Großhändler:innen, Fußballspieler:innen und Großhändler:innen."
+    )
+
+
 def test_feedback_on_a_gendered_stem_covers_the_whole_form(set_redis):  # noqa: F811
     """`Chef/in` is still leadership language: kept, and widened so that
     accepting `Leitungsperson` replaces `Chef/in`, not only `Chef`."""
