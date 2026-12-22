@@ -13,7 +13,6 @@ async def build_sentence_gendered_forms(
     sentence_male_tokens: Doc,
     sentence_female_tokens: Doc,
     separator: str,
-    noun_separator: str,
     separate_gender_plural: bool,
     article: str | None,
 ):
@@ -38,7 +37,6 @@ async def build_sentence_gendered_forms(
                 sentence_female_tokens[token_index].text,
                 "",
                 separator,
-                noun_separator,
                 separate_gender_plural,
             )
             conjunction = (

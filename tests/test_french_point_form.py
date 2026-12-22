@@ -18,7 +18,7 @@ STATIC_RULES = {LangType.FR: {"masculine_articles": {}}}
 
 def point_form(male, female, separate_gender_plural=False):
     return formatting.inclusive_alternative(
-        STATIC_RULES, LangType.FR, male, female, "", "·", "·", separate_gender_plural
+        STATIC_RULES, LangType.FR, male, female, "", "·", separate_gender_plural
     )
 
 

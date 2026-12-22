@@ -247,7 +247,8 @@ class LangVariantType(str, Enum):
 
 # Stands in for a separator where the pipeline expects one, for the Inklusivum,
 # which does not have any. It must never reach a rendered suggestion; anything
-# splicing a separator into a word has to go through utils.splice_separator.
+# writing a gendered form in a German format goes through
+# gender_format.write_slash_forms, which leaves the Inklusivum alone.
 INKLUSIVUM_SEPARATOR = "DEE"
 
 
@@ -793,26 +794,25 @@ class Config(BaseModel):
         ],
     ):
         if gender_separator is None:
-            return "", "", False
+            return "", False
 
         if gender_separator == GermanGenderEndingType.INKLUSIVUM:
             # The Inklusivum is a declension system, not a separator, so this
-            # stands in for one. Nothing may splice it into a word: see
-            # utils.splice_separator.
-            return INKLUSIVUM_SEPARATOR, INKLUSIVUM_SEPARATOR, False
+            # stands in for one. Nothing may write it into a word: see
+            # gender_format.write_slash_forms.
+            return INKLUSIVUM_SEPARATOR, False
 
         if gender_separator in GermanGenderEndingType._member_map_.values():
-            if gender_separator == GermanGenderEndingType.CAPITAL_LETTER:
-                separator = "/"
-                noun_separator = ""
-            else:
-                separator = noun_separator = gender_separator[0:-2]
+            # German formats are more than a character between two parts (the
+            # Binnen-I, the brackets), so the format itself is passed on and
+            # written by app/gender_format.py, as the format switch writes it.
+            separator = GermanGenderEndingType(gender_separator)
             separate_gender_plural = False
         else:
-            separator = noun_separator = gender_separator[0]
+            separator = gender_separator[0]
             separate_gender_plural = gender_separator.endswith("s")
 
-        return separator, noun_separator, separate_gender_plural
+        return separator, separate_gender_plural
 
     @field_validator("preferred_languages", mode="before")
     @classmethod
@@ -1060,6 +1060,25 @@ class RephraseRequestIn(BaseRequestIn):
         GermanGenderEndingType | FrenchGenderSeparatorType | None
     ] = None
     lang: LangType
+
+    def gender_format(
+        self,
+    ) -> GermanGenderEndingType | FrenchGenderSeparatorType | None:
+        """The gender format to write the rephrasing in: `gender_separator`
+        where it is one of `lang`'s formats, otherwise that language's default,
+        so a German request without one, or with a French one, still gets a
+        German form."""
+        defaults = {
+            LangType.DE: (GermanGenderEndingType, "german_gender_ending"),
+            LangType.FR: (FrenchGenderSeparatorType, "french_gender_separator"),
+        }
+        if self.lang not in defaults:
+            return None
+        kind, field = defaults[self.lang]
+        if isinstance(self.gender_separator, kind):
+            return self.gender_separator
+
+        return Config.model_fields[field].default
 
     @model_validator(mode="after")
     def text_is_in_sentence(self):

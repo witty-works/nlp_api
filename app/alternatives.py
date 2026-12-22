@@ -33,6 +33,7 @@ from app.alternatives_engine import utils
 from app.alternatives_engine import formatting
 from app.alternatives_engine import inklusivum
 from app.alternatives_engine import sentences
+from app.gender_format import write_slash_forms
 
 # STTS tags of pronouns, articles and determiners (attributive "-AT" forms).
 GERMAN_PRONOUN_AND_DETERMINER_TAGS = {
@@ -492,14 +493,13 @@ class Alternatives:
                 article = (
                     rule.dynamic.article.inclusive or rule.dynamic.article.fallback
                 )
-                sep = (
-                    separator
-                    if alternative.gender_role
-                    == GenderedRolesFormatType.INCLUSIVE_GENDER
-                    else "/"
-                )
                 if isinstance(article, str):
-                    article = article.replace("~", sep)
+                    article = article.replace("~", "/")
+                    if (
+                        alternative.gender_role
+                        == GenderedRolesFormatType.INCLUSIVE_GENDER
+                    ):
+                        article = self.write_in_format(article, separator)
             else:
                 # The article must agree with what is shown, decided by
                 # grammar rather than by a model reading a word in
@@ -915,8 +915,8 @@ class Alternatives:
         additional_words: list,
         target_form: str,
     ) -> tuple[str | None, int | None]:
-        separator, noun_separator, separate_gender_plural = (
-            config.get_gender_separators_from_config(LangType.DE)
+        separator, separate_gender_plural = config.get_gender_separators_from_config(
+            LangType.DE
         )
 
         binary_case = False
@@ -967,13 +967,13 @@ class Alternatives:
                         tokens, token_index, rule, alternative, separator, is_singular
                     )
 
-                # The Inklusivum has no separator to splice in, so this would
-                # write the sentinel into the suggestion itself.
-                if inclusive and separator not in ("/", INKLUSIVUM_SEPARATOR):
+                # The pairs in the configured format, where that differs from
+                # the slash they were built with. write_in_format leaves the
+                # Inklusivum alone, which has no separator.
+                written = self.write_in_format(alternative.lemma, separator)
+                if inclusive and written != alternative.lemma:
                     new_alternative = deepcopy(alternative)
-                    new_alternative.lemma = new_alternative.lemma.replace(
-                        "/", separator
-                    )
+                    new_alternative.lemma = written
                     new_alternatives.append(new_alternative)
 
                 new_alternatives.append(alternative)
@@ -986,7 +986,6 @@ class Alternatives:
                     inclusive,
                     binary,
                     separator,
-                    noun_separator,
                     separate_gender_plural,
                     additional_words,
                     is_singular,
@@ -1046,6 +1045,17 @@ class Alternatives:
 
         return text, start
 
+    def write_in_format(self, text: str, separator) -> str:
+        """`text`, built with a slash standing in for the gender format
+        (`ein/e`, `die/der`), in the configured German format, written as the
+        format switch writes the same forms. `separator` is the format
+        (Config.get_gender_separators); the Inklusivum is left alone."""
+        rules = self.static_rules[LangType.DE]
+
+        return write_slash_forms(
+            text, separator, rules["inclusive_article_forms"], rules["articles"]
+        )
+
     async def clone_alternative(
         self,
         tokens: Doc,
@@ -1097,7 +1107,6 @@ class Alternatives:
         inclusive: bool,
         binary: bool,
         separator: str,
-        noun_separator: str,
         separate_gender_plural: bool,
         additional_words: list = [],
         is_singular: bool = True,
@@ -1249,7 +1258,6 @@ class Alternatives:
                         female_form,
                         prefix,
                         separator,
-                        noun_separator,
                         separate_gender_plural,
                     )
 
@@ -1272,7 +1280,6 @@ class Alternatives:
                             aw["female_form"],
                             "",
                             separator,
-                            noun_separator,
                             separate_gender_plural,
                         )
                     )
@@ -1288,10 +1295,10 @@ class Alternatives:
                         rule,
                         alternative,
                         text,
-                        utils.splice_separator(alternative_prefix, separator)
+                        self.write_in_format(alternative_prefix, separator)
                         + additional_prefix
                         + lemma
-                        + utils.splice_separator(alternative_suffix, separator),
+                        + self.write_in_format(alternative_suffix, separator),
                         is_singular,
                         False,
                         male_form_with_prefix,
@@ -1349,10 +1356,10 @@ class Alternatives:
                         rule,
                         alternative,
                         text,
-                        utils.splice_separator(alternative_prefix, separator)
+                        self.write_in_format(alternative_prefix, separator)
                         + additional_prefix
                         + lemma
-                        + utils.splice_separator(alternative_suffix, separator),
+                        + self.write_in_format(alternative_suffix, separator),
                         is_singular,
                         False,
                         male_form_with_prefix,
@@ -1393,7 +1400,6 @@ class Alternatives:
         self,
         lang: LangType,
         separator: str,
-        noun_separator: str,
         separate_gender_plural: bool,
         male_form: str,
         female_form: str,
@@ -1414,7 +1420,6 @@ class Alternatives:
             sentence_male_tokens,
             sentence_female_tokens,
             separator,
-            noun_separator,
             separate_gender_plural,
             article,
         )

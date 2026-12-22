@@ -1241,7 +1241,7 @@ class RuleCheck:
         token = tokens[token_index]
         is_plural = self.model.is_token_plural(LangType.FR, token)
 
-        separator, noun_separator, separate_gender_plural = (
+        separator, separate_gender_plural = (
             config.get_gender_separators_from_config(LangType.FR)
         )
 
@@ -1308,7 +1308,6 @@ class RuleCheck:
                 ) = await self.alternatives.noun_alternatives(
                     LangType.FR,
                     separator,
-                    noun_separator,
                     separate_gender_plural,
                     alternative.male_form,
                     alternative.female_form,

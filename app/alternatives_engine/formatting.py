@@ -2,6 +2,7 @@
 
 from app.models import LangType, INKLUSIVUM_SEPARATOR
 from app.helper import upperfirst, find_common_prefix
+from app.gender_format import render_noun_ending, render_pair
 from app.alternatives_engine import inklusivum
 
 
@@ -41,9 +42,11 @@ def inclusive_alternative(
     female_form: str,
     prefix: str,
     separator: str,
-    noun_separator: str,
     separate_gender_plural: bool,
 ):
+    """The inclusive form of a masculine and a feminine. `separator` comes
+    from Config.get_gender_separators: for German the format itself (a
+    GermanGenderEndingType, which is a str), for French the separator."""
     if lang == LangType.DE:
         # Everything below assembles a word around a separator, which the
         # Inklusivum does not have. The main path builds these in
@@ -57,34 +60,31 @@ def inclusive_alternative(
             # first part of the pair keeps it: `Die*der`, not `Die*Der`.
             if female_form[:1].isupper():
                 male_form = male_form[:1].lower() + male_form[1:]
-            return female_form + separator + male_form
+            return render_pair(female_form, male_form, separator)
 
-        short_gender_star = True
         common_prefix = (
             ""
             if male_form.endswith("mann")
             else find_common_prefix(male_form, female_form, False, False)
         )
         if len(male_form) - len(common_prefix) > 2:
-            common_prefix = female_form
-            suffix = _add_german_prefix(male_form, prefix)
-            short_gender_star = False
-        elif len(female_form) >= len(male_form):
-            # Mitarbeiterin + Mitarbeiter = Mitarbeiter
+            # Two whole words: Ärztin*Arzt, Kauffrau/Kaufmann.
+            return _add_german_prefix(
+                render_pair(
+                    female_form, _add_german_prefix(male_form, prefix), separator
+                ),
+                prefix,
+            )
+        if len(female_form) >= len(male_form):
+            # Mitarbeiterin + Mitarbeiter = Mitarbeiter*in
             suffix = female_form[len(common_prefix) :]
         else:
-            # Vorgesetze + Vorgesetzter = Vorgesetze
+            # Vorgesetzte + Vorgesetzter = Vorgesetzte*r
             suffix = male_form[len(common_prefix) :]
 
-        temp_separator = noun_separator
-        # In
-        if separator != noun_separator:
-            if short_gender_star:
-                suffix = upperfirst(suffix)
-            else:
-                temp_separator = "/"
-
-        return _add_german_prefix(common_prefix + temp_separator + suffix, prefix)
+        return _add_german_prefix(
+            common_prefix + render_noun_ending(suffix, separator), prefix
+        )
 
     if lang == LangType.FR:
         male_form_lower = male_form.lower()

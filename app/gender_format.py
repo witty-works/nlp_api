@@ -195,23 +195,81 @@ def convert_form(
     and pronoun forms, to tell `jede~r` (jeder is a word) from `sie~er`. Case
     of the first letter is kept, so a form opening a sentence stays so."""
     parts = split_form(text)
-    if parts is None:
+    if parts is None or not _in_article_table(*parts, inclusive_forms):
         return None
 
-    # Looked up in lowercase; written back as the writer wrote it, so a pair
-    # opening a sentence (`Der/die`) or in title case (`Der*Die`) keeps that.
-    first, second = parts
+    return render_form(*parts, target, inclusive_forms, words)
+
+
+def _in_article_table(first: str, second: str, inclusive_forms: set[str]) -> bool:
+    """Whether the two parts are a pair or short ending of the article table
+    (`die~der`, `jede~r`), in either order."""
     lower_first, lower_second = first.lower(), second.lower()
-    if not (
+    return (
         f"{lower_first}~{lower_second}" in inclusive_forms
         or f"{lower_second}~{lower_first}" in inclusive_forms
-    ):
+    )
+
+
+def render_form(
+    first: str, second: str, target: Ending, inclusive_forms: set[str], words: set[str]
+) -> str | None:
+    """The two parts of a gendered form in the target format, in the
+    writer's order and case: a pair (`die*der`), a word with a short ending
+    (`jede*r`, `ein(e)`), or a noun with its ending (`Lehrer(in)`). The
+    article table decides pairs and short endings; `words` are the plain
+    article and pronoun forms, so `jede~r` is a short ending (jeder is a
+    word) and `sie~er` a pair. None for the Inklusivum, which has no
+    separator."""
+    if target not in FORMATS:
         return None
 
-    if lower_first + lower_second in words:
+    lower_first, lower_second = first.lower(), second.lower()
+    if _in_article_table(first, second, inclusive_forms):
+        if lower_first + lower_second in words:
+            return render_word_ending(first, second, target)
+        return render_pair(first, second, target)
+    if first[:1].isupper() and _NOUN_ENDING.fullmatch(second):
+        # A noun with its ending, also in a compound: `Lehrer/innen`,
+        # `Mitarbeiter/innengespräch` (`Mitarbeiter(innen)gespräch`).
+        return first + render_noun_ending(second, target)
+    if second in WORD_GENDER_ENDINGS:
         return render_word_ending(first, second, target)
 
     return render_pair(first, second, target)
+
+
+# What follows the slash in a noun with its ending: an ending of its own
+# (`innen`, `r`), or a plural ending that starts a compound, as
+# COMPOUND_PATTERNS read it (`innengespräch`, `innen-Team`).
+_NOUN_ENDING = re.compile(
+    rf"(?:{'|'.join(GENDER_ENDING_PARTS)})|(?:innen|nja|zze|ze)(?:[a-zäöüß]+|-\w[\w-]*)"
+)
+
+# Two parts joined by one slash, as a word of its own or a part of one
+# (`ein/e`, `Trans/gender,`, `IT-Ansprechpartner/in`), but not one of several
+# slashes in a row (`a/b/c`) or inside a word.
+_SLASH_FORM = re.compile(rf"(?<![\w/])({_WORD})/({_WORD})(?![\w/])")
+
+
+def write_slash_forms(
+    text: str, target: Ending, inclusive_forms: set[str], words: set[str]
+) -> str:
+    """`text` with each form that a slash splits into two parts (`ein/e`,
+    `die/der`, `Kolleg/in`) written in the target format. Suggestions are
+    built with a slash standing in for the format; this is the one place it
+    is replaced, by the same writers the gender format switch uses. Other
+    words, and every word under the Inklusivum, stay as they are."""
+    if target not in FORMATS:
+        return text
+
+    def write(match: re.Match) -> str:
+        form = render_form(
+            match.group(1), match.group(2), target, inclusive_forms, words
+        )
+        return form or match.group(0)
+
+    return _SLASH_FORM.sub(write, text)
 
 
 # What can follow a slash or bracket in a gendered form. Nouns take the
