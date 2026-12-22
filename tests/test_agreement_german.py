@@ -197,6 +197,24 @@ def judge(text: str, flagged: str, alternative: str):
             "Fachkräfte",
             {"einen": "", "der": "die", "mitbringt": "mitbringen"},
         ),
+        # Forms the rules cannot derive, from German Wiktionary: a stem
+        # vowel that changes ("erhält"), a strong past ("kam"), and verbs
+        # the rules get wrong ("knit", "erlöscht").
+        (
+            "Die Kunden erhalten eine Rechnung.",
+            "Kunden",
+            "Kundschaft",
+            {"erhalten": "erhält"},
+        ),
+        (
+            "Der Chef gibt nach.",
+            "Chef",
+            "Führungskräfte",
+            {"Der": "Die", "gibt": "geben"},
+        ),
+        ("Die Mitarbeiter kamen spät.", "Mitarbeiter", "Belegschaft", {"kamen": "kam"}),
+        ("Die Chefs knien nieder.", "Chefs", "Leitung", {"knien": "kniet"}),
+        ("Die Chefs erlöschen.", "Chefs", "Leitung", {"erlöschen": "erlischt"}),
         # "er" in a coordinated clause.
         (
             "Der Chef kommt, und er bleibt.",
@@ -215,11 +233,6 @@ def test_german_edits(set_redis, text, flagged, alternative, changes):  # noqa: 
 @pytest.mark.parametrize(
     "text, flagged, alternative",
     [
-        # A stem vowel that may change: "erhält", "gibt".
-        ("Die Kunden erhalten eine Rechnung.", "Kunden", "Kundschaft"),
-        ("Der Chef gibt nach.", "Chef", "Führungskräfte"),
-        # A strong past back to the singular ("kamen" -> "kam").
-        ("Die Mitarbeiter kamen spät.", "Mitarbeiter", "Belegschaft"),
         # A noun predicate keeps the old number ("sind Ingenieur").
         ("Der Chef ist Ingenieur.", "Chef", "Führungskräfte"),
         # A pronoun or possessive the rules do not follow.
@@ -242,9 +255,6 @@ def test_german_edits(set_redis, text, flagged, alternative, changes):  # noqa: 
         ("Der Chef arbeitet als Ingenieur.", "Chef", "Führungskräfte"),
         ("Der Bewerber arbeitet als Projektleiter.", "Bewerber", "Person"),
         ("Der Chef ist einer von uns.", "Chef", "Führungskräfte"),
-        # Verbs the rules get wrong: "knit", "erlöscht".
-        ("Die Chefs knien nieder.", "Chefs", "Leitung"),
-        ("Die Chefs erlöschen.", "Chefs", "Leitung"),
         # The Konjunktiv is left alone.
         ("Die Chefs würden kommen.", "Chefs", "Leitung"),
         # A subject "sie" in another clause keeps its verb's number.

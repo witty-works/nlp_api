@@ -269,7 +269,8 @@ def test_switching_leaves_look_alikes_alone(set_redis):  # noqa: F811
             client,
             "Bitte und/oder km/h, der Ein/Ausgang, Montag/Dienstag, die Klasse/n, "
             "unsere Podcasts/in Englisch, der Check:In, das Plug:In, das Login/In, "
-            "LinkedIn, die Frei*zeit, die Arbeits:zeit, PowerR und BlaZe.",
+            "LinkedIn, das PlugIn, das CheckIn, die Frei*zeit, die Arbeits:zeit, PowerR "
+            "und BlaZe.",
         )
 
     assert [result for result in results if result.get("bulk")] == []
