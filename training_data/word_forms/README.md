@@ -27,6 +27,47 @@ At first use the API loads the file into `en.sqlite` next to it, which is not co
        --source-url https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl.gz
    ```
 
-3. Review the diff of the forms that changed, and run `tests/test_english_forms.py`.
+3. Review the diff of the forms that changed, and run `tests/test_english_forms.py` and `tests/test_word_data_files.py`. Remove the corrections the second reports as stale.
 
-A correction to a form belongs in Wiktionary, from where it comes back with the next extract (see #1372), not in this file.
+Do not edit `en.tsv.gz` by hand. A wrong form is corrected in Wiktionary, from where it comes back with the next extract, and overridden in `corrections/` until then.
+
+## Corrections override Wiktionary until the entry is fixed there
+
+`corrections/<lang>.tsv` changes Wiktionary's entries when the API builds its cache ([app/word_corrections.py](../../app/word_corrections.py)). Each row is one change, raised with Wiktionary as well: on the entry or its discussion page, with a source.
+
+| Column | Content |
+| --- | --- |
+| source | `wiktionary` |
+| word, pos | the entry, with the word as Wiktionary writes it ("Muslim") and the part of speech as above |
+| field | `marker`, or the tags of the forms changed, sorted and joined with dots as in the forms column (`comparative`, `participle.past`) |
+| action | `remove` takes out that marker, or stops the API from suggesting that form (it still reads the form in a user's text as what it is); `set` adds the marker, or replaces all forms with exactly those tags by the value (in the place of the first) |
+| value | the marker or form |
+| report | the URL where the change was raised with Wiktionary, or `pending` and the URL of our tracking issue while it is not raised yet |
+| reason | why, with a source for the claim where there is one |
+
+A change applies to every entry of the word kept for that part of speech, so a `set` gives every sense the same form. A `set` on a word Wiktionary does not have adds an entry. The API looks a capitalised word up in lower case first, so a change to "Black" only takes effect where Wiktionary has no "black"; a change to "black" also applies to "Black" written at the start of a sentence. A field takes one `set`; to keep a second form, remove the others instead. Cells have no spaces around them; a form of several words is only a "more"/"most" comparison.
+
+`tests/test_word_data_files.py` checks the file:
+
+- **Every row still changes something.** A row whose change Wiktionary has made in the meantime fails the test; remove it.
+- **A word in another case than Wiktionary's fails**, since it would add a second entry instead of correcting one.
+- **A change the API never reaches fails:** one to a capitalised word that Wiktionary also has in lower case.
+- **Tags and markers Wiktionary never uses for that part of speech fail**, so that a misspelling ("comparitive") does not pass as a change.
+- **Pending rows and added entries are listed** in the warnings at the end of the test run, so that none is forgotten.
+
+Rows are sorted by word, part of speech, field and value, so that changes to the file stay readable.
+
+## Noun data decided by Witty
+
+`witty/<lang>.tsv` holds what Witty decides about a noun itself, one row per noun, sorted by word. An empty cell leaves the value to the sources.
+
+| Column | Content |
+| --- | --- |
+| word | the noun as written |
+| class | `person`, `group`, `organization`, `location` or `thing` |
+| collective | collective or neutral nouns offered for it, separated by `;` |
+| feminine, masculine | its gender pair, where no source has it or Witty chooses another form |
+| genders | its grammatical genders, separated by `;`: `masculine`, `feminine`, `neuter` |
+| note | why the row exists |
+
+Witty's data takes precedence over corrections, and corrections over the sources.
