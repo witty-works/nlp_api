@@ -154,6 +154,12 @@ def _counterpart(entry: Entry, tag: str) -> str | None:
     return form if is_counterpart(masculine, feminine) else None
 
 
+def _chosen_noun(entries: tuple[Entry, ...]) -> Entry:
+    """Of several noun entries, the person noun, else the one with the most
+    senses ("der Kunde", the customer, over "die Kunde", news)."""
+    return next((entry for entry in entries if _is_person(entry)), entries[0])
+
+
 def _noun(entry: Entry) -> dict:
     genders = [gender for gender in GENDERS if gender in entry.markers]
     gender = genders[0] if genders else None
@@ -219,8 +225,7 @@ def declension(text: str, word_type: BasicWordType) -> dict | None:
     if not entries:
         return None
     if word_type == BasicWordType.NOUN:
-        entry = next((entry for entry in entries if _is_person(entry)), entries[0])
-        forms = _noun(entry)
+        forms = _noun(_chosen_noun(entries))
     elif word_type == BasicWordType.VERB:
         forms = _verb(entries[0])
     else:
@@ -244,3 +249,42 @@ def is_participle_noun(word: str) -> bool:
                 data.entries(stem[start:] + "en", "verb") for start in range(len(stem) - 2)
             )
     return False
+
+
+def is_adjectival(word: str) -> bool:
+    """Whether the German noun ``word`` is declined like an adjective
+    ("Angestellter"; #1380): the entry the API takes for it is marked so,
+    or it is a form of a marked noun, or the feminine or masculine of one
+    with the same adjective stem ("Mitarbeitende" of "Mitarbeitender"; not
+    "Beamtin" of "Beamter"). A noun the data lacks is one if it is made
+    from a participle ("Programmierende"; not "Projektende")."""
+    data = word_forms("de")
+    word = upperfirst(word)
+    entries = data.entries(word, "noun")
+    if entries:
+        return "adjectival" in _chosen_noun(entries).markers
+    lemmas = data.lemmas_of(word, "noun")
+    for lemma, tags in lemmas:
+        lemma_entries = data.entries(lemma, "noun")
+        if not lemma_entries or "adjectival" not in _chosen_noun(lemma_entries).markers:
+            continue
+        if tags not in ({"feminine"}, {"masculine"}) or _stem(word.lower()) == _stem(lemma.lower()):
+            return True
+    return not lemmas and is_participle_noun(word)
+
+
+def adjectival_gender(word: str) -> str | None:
+    """The gender of the German noun ``word`` in the word data: its own
+    entry's, or that of the counterpart it is ("Mitarbeitende", the
+    feminine of "Mitarbeitender")."""
+    data = word_forms("de")
+    word = upperfirst(word)
+    for entry in data.entries(word, "noun"):
+        for gender in GENDERS:
+            if gender in entry.markers:
+                return gender
+    for _, tags in data.lemmas_of(word, "noun"):
+        for gender in ("feminine", "masculine"):
+            if tags == {gender}:
+                return gender
+    return None

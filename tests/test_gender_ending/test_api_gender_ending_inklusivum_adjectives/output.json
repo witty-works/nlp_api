@@ -9,37 +9,37 @@
         {
             "alternatives": [
                 {
-                    "female_form": "der Geflüchtetem",
+                    "female_form": "der Geflüchteten",
                     "gender_role": "inclusive_gender",
-                    "male_form": "dem Geflüchtetem",
+                    "male_form": "dem Geflüchteten",
                     "sentence_fit": "fits",
                     "text": "derm Geflüchteten"
                 },
                 {
-                    "female_form": "der Geflüchtetem",
+                    "female_form": "der Geflüchteten",
                     "gender_role": "binary_gender",
-                    "male_form": "dem Geflüchtetem",
+                    "male_form": "dem Geflüchteten",
                     "sentence_fit": "fits",
-                    "text": "der/dem Geflüchtetem"
+                    "text": "der/dem Geflüchteten"
                 },
                 {
-                    "female_form": "der Schutzsuchender",
+                    "female_form": "der Schutzsuchenden",
                     "gender_role": "inclusive_gender",
-                    "male_form": "dem Schutzsuchender",
+                    "male_form": "dem Schutzsuchenden",
                     "sentence_fit": "fits",
                     "text": "derm Schutzsuchenden"
                 },
                 {
-                    "female_form": "der Schutzsuchender",
+                    "female_form": "der Schutzsuchenden",
                     "gender_role": "binary_gender",
-                    "male_form": "dem Schutzsuchender",
+                    "male_form": "dem Schutzsuchenden",
                     "sentence_fit": "fits",
-                    "text": "der/dem Schutzsuchender"
+                    "text": "der/dem Schutzsuchenden"
                 },
                 {
-                    "female_form": "der Vertriebener",
+                    "female_form": "der Vertriebenen",
                     "gender_role": "inclusive_gender",
-                    "male_form": "dem Vertriebenem",
+                    "male_form": "dem Vertriebenen",
                     "sentence_fit": "fits",
                     "text": "derm Vertriebenen"
                 }
