@@ -1,4 +1,11 @@
-from pydantic import field_validator, model_validator, BaseModel, ConfigDict, Field
+from pydantic import (
+    field_validator,
+    model_validator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    PrivateAttr,
+)
 from app.utf16 import utf16_units
 from typing import Union, Optional, Annotated, Any, Literal
 from annotated_types import Len
@@ -240,7 +247,8 @@ class LangVariantType(str, Enum):
 
 # Stands in for a separator where the pipeline expects one, for the Inklusivum,
 # which does not have any. It must never reach a rendered suggestion; anything
-# splicing a separator into a word has to go through utils.splice_separator.
+# writing a gendered form in a German format goes through
+# gender_format.write_slash_forms, which leaves the Inklusivum alone.
 INKLUSIVUM_SEPARATOR = "DEE"
 
 
@@ -565,15 +573,16 @@ class RuleIn(BaseModel):
 
 
 # What follows the separator in a gendered noun: `Lehrer*innen`, `Kolleg*in`,
-# `Angestellte*r`, `Rom*nja`. One list, so every pattern and set agrees.
-GENDER_ENDING_PARTS = ("innen", "in", "r", "nja", "ze", "iza", "eza")
+# `Angestellte*r`, `Rom*nja`, `Sinti*ze`, `Sinti*zze`. One list, so every
+# pattern and set agrees.
+GENDER_ENDING_PARTS = ("innen", "in", "r", "nja", "ze", "zze", "iza", "eza")
 _GENDER_ENDINGS = "|".join(GENDER_ENDING_PARTS)
 
 
 def _noun_form(opening: str, closing: str = "") -> re.Pattern:
     """A noun with a gender ending after `opening` (a separator, or an opening
     bracket that `closing` ends): `Lehrer*innen`, `Lehrer(innen)`."""
-    return re.compile(rf"^([A-ZÄÖÜ][a-zäöü]+){opening}({_GENDER_ENDINGS}){closing}$")
+    return re.compile(rf"^([A-ZÄÖÜ][a-zäöüß]+){opening}({_GENDER_ENDINGS}){closing}$")
 
 
 def _article_form(separator: str) -> re.Pattern:
@@ -633,6 +642,10 @@ CONFIG_LIST_MAX_LENGTH = 500
 class Config(BaseModel):
     store_context: bool = True
     llm_alternatives: bool = False
+    # Set by the API, never by a request: a model rewrites the text with the
+    # alternatives (the guardrail's reask), so an alternative that needs a
+    # rewrite stays a suggestion (UNFIXED_ALTERNATIVES_AS_INSPIRATION).
+    _rewritten_by_a_model: bool = PrivateAttr(default=False)
     # A privacy option for clients: send a field's text only once the user
     # has confirmed that field. The API cannot know about fields and does not
     # enforce it; it carries the setting, forced where a synced config forces
@@ -673,7 +686,7 @@ class Config(BaseModel):
         GermanGenderEndingType.SLASH: _noun_form("/"),
         GermanGenderEndingType.SLASH_DASH: _noun_form("/-"),
         GermanGenderEndingType.CAPITAL_LETTER: re.compile(
-            r"^([A-ZÄÖÜ][a-zäöü]+)(In(nen)?|R|Nja|Ze)$"
+            r"^([A-ZÄÖÜ][a-zäöüß]+)(In(nen)?|R|Nja|Ze|Zze)$"
         ),
         GermanGenderEndingType.PARENTHESIS_DASH: _noun_form(r"\(-", r"\)"),
         GermanGenderEndingType.PARENTHESIS: _noun_form(r"\(", r"\)"),
@@ -781,26 +794,25 @@ class Config(BaseModel):
         ],
     ):
         if gender_separator is None:
-            return "", "", False
+            return "", False
 
         if gender_separator == GermanGenderEndingType.INKLUSIVUM:
             # The Inklusivum is a declension system, not a separator, so this
-            # stands in for one. Nothing may splice it into a word: see
-            # utils.splice_separator.
-            return INKLUSIVUM_SEPARATOR, INKLUSIVUM_SEPARATOR, False
+            # stands in for one. Nothing may write it into a word: see
+            # gender_format.write_slash_forms.
+            return INKLUSIVUM_SEPARATOR, False
 
         if gender_separator in GermanGenderEndingType._member_map_.values():
-            if gender_separator == GermanGenderEndingType.CAPITAL_LETTER:
-                separator = "/"
-                noun_separator = ""
-            else:
-                separator = noun_separator = gender_separator[0:-2]
+            # German formats are more than a character between two parts (the
+            # Binnen-I, the brackets), so the format itself is passed on and
+            # written by app/gender_format.py, as the format switch writes it.
+            separator = GermanGenderEndingType(gender_separator)
             separate_gender_plural = False
         else:
-            separator = noun_separator = gender_separator[0]
+            separator = gender_separator[0]
             separate_gender_plural = gender_separator.endswith("s")
 
-        return separator, noun_separator, separate_gender_plural
+        return separator, separate_gender_plural
 
     @field_validator("preferred_languages", mode="before")
     @classmethod
@@ -1049,6 +1061,25 @@ class RephraseRequestIn(BaseRequestIn):
     ] = None
     lang: LangType
 
+    def gender_format(
+        self,
+    ) -> GermanGenderEndingType | FrenchGenderSeparatorType | None:
+        """The gender format to write the rephrasing in: `gender_separator`
+        where it is one of `lang`'s formats, otherwise that language's default,
+        so a German request without one, or with a French one, still gets a
+        German form."""
+        defaults = {
+            LangType.DE: (GermanGenderEndingType, "german_gender_ending"),
+            LangType.FR: (FrenchGenderSeparatorType, "french_gender_separator"),
+        }
+        if self.lang not in defaults:
+            return None
+        kind, field = defaults[self.lang]
+        if isinstance(self.gender_separator, kind):
+            return self.gender_separator
+
+        return Config.model_fields[field].default
+
     @model_validator(mode="after")
     def text_is_in_sentence(self):
         """`text` names words of `sentence`, and `start` a place in it.
@@ -1115,6 +1146,15 @@ class CheckBodyIn(CheckRequestIn):
     text: Annotated[str, Len(max_length=CHECK_TEXT_MAX_LENGTH)]
 
 
+class ResultEdit(BaseModel):
+    """The change to the checked text for an alternative: replace `start`
+    to `end` (UTF-16 code units, like a result's) by `text`."""
+
+    start: int
+    end: int
+    text: str
+
+
 class ResultAlternative(BaseModel):
     text: Optional[str] = None
     remove: Optional[bool] = None
@@ -1126,6 +1166,12 @@ class ResultAlternative(BaseModel):
     male_form: Optional[str] = None
     female_form: Optional[str] = None
     gender_role: Optional[GenderedRolesFormatBasicType] = None
+    # Whether this alternative fits the sentence (app/sentence_fit.py):
+    # "fits" as it is, after applying `edit` ("edit"), or only after a
+    # "rewrite" through /v1.0/rephrase, because a word outside the finding
+    # would no longer agree with it. Absent when it was not checked.
+    sentence_fit: Optional[Literal["fits", "edit", "rewrite"]] = None
+    edit: Optional[ResultEdit] = None
 
 
 class ResultExplanation(Explanation):
@@ -1180,7 +1226,11 @@ class ResultOut(BaseModel):
         long_explanation: str | None = None,
         video_url: str | None = None,
         image_url: str | None = None,
+        verdicts: list | None = None,
     ):
+        """``verdicts`` (app/sentence_fit.py) runs parallel to
+        ``alternatives``; it is kept apart from them because a rule's
+        alternatives are shared between requests."""
         if end is None:
             end = start + len(text)
 
@@ -1336,6 +1386,10 @@ class ResultOut(BaseModel):
             ResultOut.isUpper(text, text_id, full_text, start, category, language.lang),
             alternatives,
             config.alternatives_max_count,
+            verdicts,
+            full_text=full_text,
+            end=end,
+            offsets=offsets,
         )
 
         if category == "orthography":
@@ -1412,14 +1466,27 @@ class ResultOut(BaseModel):
         is_upper: bool,
         alternatives: list[Alternative],
         alternatives_max_count: int,
+        verdicts: list | None = None,
+        full_text: str | None = None,
+        end: int | None = None,
+        offsets: dict | None = None,
     ):
+        # Imported here: sentence_fit builds on these models.
+        from app.sentence_fit import Fit, compose_edit
+
+        def utf16(position: int) -> int:
+            if offsets and len(offsets["chars"]) > position:
+                return offsets["chars"][position]
+            return position
+
         if alternatives is None:
             return text, start, [], False
 
         written_as_alternative = False
         cleaned_alternatives = {}
 
-        for alternative in alternatives:
+        for index, alternative in enumerate(alternatives):
+            verdict = verdicts[index] if verdicts else None
             if alternative.is_remove:
                 variation = ResultAlternative(
                     remove=True,
@@ -1470,11 +1537,45 @@ class ResultOut(BaseModel):
                     male_form=alternative.male_form,
                     female_form=alternative.female_form,
                     gender_role=alternative.gender_role,
+                    sentence_fit=None if verdict is None else str(verdict.fit),
                 )
+                if verdict is not None and verdict.fit == Fit.EDIT:
+                    # After the casing above, so the edit holds the text shown.
+                    edit_start, edit_end, edit_text = compose_edit(
+                        full_text,
+                        start,
+                        start + len(text) if end is None else end,
+                        variation.text,
+                        verdict.replacements,
+                    )
+                    variation.edit = ResultEdit(
+                        start=utf16(edit_start), end=utf16(edit_end), text=edit_text
+                    )
 
                 if alternative.type != AlternativeType.DEFAULT:
                     variation.type = alternative.type
                     variation.url = alternative.url
+
+                # A duplicate replaces the earlier one, but the more cautious
+                # of their verdicts holds, with its edit.
+                earlier = cleaned_alternatives.get(alternative.lemma)
+                # A suggestion is not replaced by the same text as an
+                # inspiration, which would take over its verdict.
+                if (
+                    earlier is not None
+                    and variation.inspiration
+                    and not earlier.inspiration
+                ):
+                    continue
+                caution = {Fit.FITS: 0, Fit.EDIT: 1, Fit.REWRITE: 2}
+                if (
+                    earlier is not None
+                    and earlier.sentence_fit is not None
+                    and caution[earlier.sentence_fit]
+                    > caution.get(variation.sentence_fit, -1)
+                ):
+                    variation.sentence_fit = earlier.sentence_fit
+                    variation.edit = earlier.edit
 
                 cleaned_alternatives[alternative.lemma] = variation
 
@@ -1581,6 +1682,8 @@ class FeatureOut(BaseModel):
     available: bool
     allowed: Optional[bool] = None
     values: Optional[list[str]] = None
+    # How clients should use it, where the deployment decides.
+    mode: Optional[str] = None
 
 
 class FeaturesOut(BaseModel):

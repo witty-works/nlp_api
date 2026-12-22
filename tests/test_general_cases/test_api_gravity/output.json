@@ -44,21 +44,26 @@
                     "female_form": "Kundinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Kunden",
+                    "sentence_fit": "fits",
                     "text": "Kund*innen"
                 },
                 {
                     "female_form": "Kundinnen",
                     "gender_role": "binary_gender",
                     "male_form": "Kunden",
+                    "sentence_fit": "fits",
                     "text": "Kundinnen und Kunden"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Kundschaft"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Klientel"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Auftraggebende"
                 }
             ],

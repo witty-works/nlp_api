@@ -9,18 +9,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Ethik"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Methode"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Wert"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Richtlinie"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Regel"
                 }
             ],

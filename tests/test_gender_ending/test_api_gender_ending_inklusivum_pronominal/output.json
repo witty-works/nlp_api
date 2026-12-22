@@ -12,26 +12,29 @@
                     "female_form": "Ärztin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Arzt",
+                    "sentence_fit": "rewrite",
                     "text": "Arzte"
                 },
                 {
                     "female_form": "Ärztin",
                     "gender_role": "binary_gender",
                     "male_form": "Arzt",
+                    "sentence_fit": "rewrite",
                     "text": "Ärztin/Arzt"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "medizinisches Team"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Praxis"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Untersuchung"
                 }
             ],
-            "bulk": "gender_format",
-            "bulk_alternative": 0,
             "category": "gender-orientation",
             "context": "Einer für alle, alle für einen. Dann kam einer, der das nicht wusste. Ein guter Arzt hilft jedem.",
             "end": 84,

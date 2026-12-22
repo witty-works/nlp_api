@@ -524,6 +524,16 @@ async def fetch_user(
                     if claims.get("email_verified") is not True:
                         raise AuthError("Token error: The email is not verified", 403)
                 elif "tid" in unverified_claims:
+                    # A deployment for one organisation answers only its own
+                    # tenants. The `tid` is unverified here, but decode_jwt
+                    # checks the issuer it names, so a token cannot claim a
+                    # listed tenant it does not come from.
+                    tenant_ids = config.get("tenant_ids")
+                    if (
+                        tenant_ids
+                        and str(unverified_claims["tid"]).lower() not in tenant_ids
+                    ):
+                        raise AuthError("Token error: The tenant is not accepted", 403)
                     claims = await decode_jwt(
                         redis,
                         http.ssl_session,

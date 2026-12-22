@@ -5,6 +5,7 @@
 - [Notes](#notes)
 - [Quick start: minimal .env for local dev](#quick-start-minimal-env-for-local-dev)
 - [Core settings](#core-settings)
+- [Outbound connections](#outbound-connections)
 - [Reducing Resource Usage](#reducing-resource-usage)
 - [Personal server](#personal-server)
 - [API docs protection](#api-docs-protection)
@@ -87,11 +88,50 @@ Tip: Keys are shown here in UPPERCASE to match common .env style. They map 1:1 t
 | MODELS                      | ["en_core_web_lg",<br>"de_core_news_lg",<br>"fr_core_news_lg"] | spaCy models to load. They must be installed: see [Using Smaller spaCy Models](#using-smaller-spacy-models).                                                                             |
 | IMPORT_FROM_DUMP            | true                                                           | On first boot, initialize the in-memory SQLite DB from [database/dump.sql](../database/dump.sql) (otherwise from [database/db.sqlite3](../database/db.sqlite3)). |
 | LOG_MISSING_DECLENSION      | true                                                           | Log missing declension cases at `DEBUG` to help enrich the database: the word type and form that is missing, never the word, which comes from the user's text. |
+| SENTENCE_FIT_CHECK          | true                                                           | Check whether each alternative fits the sentence and say so in its `sentence_fit` (see [api.md](api.md)). Off for latency comparisons or to roll back. |
+| UNFIXED_ALTERNATIVES_AS_INSPIRATION | false | For requests whose `llm_alternatives` is false (by the client or by `LLM_ACCESS`), show an alternative that only a rewrite of the sentence makes fit (`sentence_fit` `rewrite`) as an inspiration (💡) instead, still marked `sentence_fit: "rewrite"` (see [api.md](api.md)). It is shown even when `show_inspiration_alternatives` is off, as it would otherwise be a suggestion. Not in the guardrail, whose reask has a model rewrite the text. Needs `SENTENCE_FIT_CHECK`. |
 | MINIMUM_VERSION_WEB_EXT     | (empty)                                                        | If set, reject requests from the browser extension below this semver.                                                                                            |
 | MINIMUM_VERSION_WORD_PLUGIN | (empty)                                                        | If set, reject requests from the Word plugin below this semver.                                                                                                  |
 | MINIMUM_VERSION_WITTY_EDITOR| (empty)                                                        | If set, reject requests from the Witty editor (client `witty-editor:<version>`, e.g. the /textarea page) below this semver.                                      |
 
 The `MINIMUM_VERSION_*` settings apply to /v2.4/check, /v2.0/auth, /v1.0/rephrase and /v1.0/write. A client below its minimum gets a 400 whose `detail` names the version to upgrade to; clients show it as "this version is no longer supported". The client comes from the request's `client` field (`<name>:<version>`, a bare version counts as `web-ext`); a request without one is never rejected.
+
+## Outbound connections
+
+A running API connects to nothing its operator has not configured. Each
+connection below starts only when its variable is set.
+
+| Connection | What leaves the server | Switched on by |
+| --- | --- | --- |
+| [LanguageTool](#languagetool) | the text being checked | `LANGUAGETOOL_API` |
+| [LLM provider](#llm-provider-llm-assisted-alternatives-and-rephrasing) | sentences from `/check` for AI alternatives, text to rephrase, and the text sent to `/v1.0/write` | `LLM_MODEL` |
+| [Remote context checker](#remote-api) | each sentence with a hit of a rule that is checked in context | `CONTEXT_CHECKER` |
+| [Sentry](#sentryio) | errors, traces and profiles, without request bodies; log messages filtered | `SENTRY_DSN` |
+| [Redis](#redis) | what the API stores: configs, API key digests, optional logs and counters | `REDIS_HOST` |
+| [Slack](#slack) | calls to Slack's API: replies to the `/witty` command and a lookup of the user who sent it | `SLACK_ENABLED=true` |
+| The dashboard | a request for its public signing keys | `DASHBOARD_CLIENT_ID`, keys from `DASHBOARD_URL` or `DASHBOARD_JWKS_URL` |
+| Microsoft sign-in | a request for Microsoft's public signing keys | `OFFICE_SSO_CLIENT_ID`, `AADB2C_CLIENT_ID` |
+
+Some libraries the API uses would fetch something on their own. The API
+starts them offline ([app/__init__.py](../app/__init__.py)). A value in the
+process environment wins, so each can be switched back on: set it in compose's
+`environment` or `env_file`, with `docker run -e`, or with `uv run --env-file
+.env`. A plain `.env` read by the API's settings does not reach these libraries.
+
+| Variable | API default | What switching it on allows |
+| --- | --- | --- |
+| `HF_HUB_OFFLINE` | `1` | With `CONTEXT_CHECKER_LOCAL=true`, SetFit asks the Hugging Face Hub about a local model's base model while loading it, when the model's `config.json` names one (`_name_or_path`), possibly in several requests. The models load the same without it. |
+| `USE_HUB_KERNELS` | `0` | transformers downloads compute kernels from the Hugging Face Hub for a model it runs on a GPU (CUDA, ROCm, XPU). On a CPU there are none. It applies only with the `kernels` package installed, which transformers depends on from 5.25. |
+| `LITELLM_OFFLINE_MODE` | `true` | LiteLLM downloads its table of model prices and context sizes from GitHub when it is imported, a list of Anthropic beta headers when an Anthropic model is called, and Hugging Face tokenizers. Offline, it uses the copies it ships with (tiktoken for tokens); the API reads none of them itself. |
+
+Outside the server:
+
+- **The API docs page** (`/docs`) has the visitor's browser load Swagger UI from
+  `cdn.jsdelivr.net`, checked against pinned hashes, and its icon from
+  `fastapi.tiangolo.com`.
+- **Building the image** downloads, besides the Python and system packages, the
+  spaCy models from GitHub, pinned by hash in `bin/spacy-models.json`, and the
+  editor for the textarea page from npm, checked against `bin/editor-pin.json`.
 
 ## Reducing Resource Usage
 
@@ -357,10 +397,10 @@ Enable error and performance telemetry. If `SENTRY_DSN` is empty or `TESTING=tru
 | --------------------------- | ------- | ------------------------------------------ |
 | SENTRY_DSN                  | (empty) | Project DSN.                               |
 | SENTRY_SAMPLE_RATE          | 0.0     | Error event sampling rate (0.0–1.0).       |
-| SENTRY_TRACES_SAMPLE_RATE   | 0.0     | Performance tracing sample rate (0.0–1.0). |
-| SENTRY_PROFILES_SAMPLE_RATE | 0.0     | Profiling sample rate (0.0–1.0).           |
+| SENTRY_TRACES_SAMPLE_RATE   | 0.0     | Share of `/check` requests traced (0.0–1.0); other routes are never traced. |
+| SENTRY_PROFILES_SAMPLE_RATE | 0.0     | Share of server processes that take profiles, each while a traced `/check` request runs (0.0–1.0). |
 
-Sentry uses `ENVIRONMENT` as the environment name and includes FastAPI/Starlette/AIOHTTP integrations. Sensitive request variables and input text are sanitized before send.
+Sentry uses `ENVIRONMENT` as the environment name and includes FastAPI/Starlette/AIOHTTP integrations. It sends no request or response body, query string, cookie, local variable or LLM prompt and reply; API keys are removed, and log and exception messages go through the privacy filter ([app/sentry.py](../app/sentry.py)).
 
 ## LanguageTool
 
@@ -571,6 +611,7 @@ operator's decision and nothing else can overrule it.
 | ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
 | `LLM_ACCESS`        | `users` | `disabled`, `users` or `everyone` — see below.                                                                    |
 | `LLM_ALLOWED_USERS` | `[]`    | With `users`, narrows it to these emails. JSON list, e.g. `LLM_ALLOWED_USERS='["a@example.com","b@example.com"]'`. |
+| `LLM_REPHRASE_MODE` | `on_demand` | When clients ask `/v1.0/rephrase` for AI suggestions, published as `llm.mode` in `/v2.0/features`: `on_demand`, `on_open` or `never` (see [api.md](api.md)). Alternatives that fit or carry an edit never need one. |
 
 - **`disabled`** — no LLM calls, whoever asks. A `force: true` rule in a synced
   config does not override it, and neither do the debug routes.
@@ -681,8 +722,9 @@ Office/Microsoft 365 SSO
 |---|---|
 | OFFICE_SSO_CLIENT_ID | Application (client) ID. |
 | OFFICE_SSO_EXPECTED_SCOPE | Scope expected in access tokens. |
+| OFFICE_SSO_TENANT_ID | Directory (tenant) IDs whose tokens are accepted, comma-separated GUIDs. Empty: any tenant. A token from another tenant gets `403`. |
 
-Office tokens come from any Entra tenant, and a tenant's admin can set any address as a user's email. The API therefore takes the user from the `email` claim only when the token also carries `xms_edov: true`, which says the tenant verified the email's domain; otherwise it answers `403`. `preferred_username` is not used. The app registration has to issue both as optional claims in the access token: under **Token configuration**, add the optional claims `email` and `xms_edov` for the access token. Microsoft describes `xms_edov` in its [optional claims reference](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims-reference).
+Unless `OFFICE_SSO_TENANT_ID` limits them, Office tokens come from any Entra tenant, and a tenant's admin can set any address as a user's email. The API therefore takes the user from the `email` claim only when the token also carries `xms_edov: true`, which says the tenant verified the email's domain; otherwise it answers `403`. `preferred_username` is not used. The app registration has to issue both as optional claims in the access token: under **Token configuration**, add the optional claims `email` and `xms_edov` for the access token. Microsoft describes `xms_edov` in its [optional claims reference](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims-reference).
 
 If an `Authorization: Bearer <token>` is present, the API validates the token against the configured client(s) and required scope. Alternatively, pass an `x-key` header with a valid API key mapping to a user email in Redis. For local testing you can also use `X-TESTING-AUTH: user@example.com` when `TESTING=true`.
 

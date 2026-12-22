@@ -170,7 +170,8 @@ async def get_features_2_0(
     - `llm`: the language model behind the prompt and AI suggestions
       (LLM_MODEL). `allowed` is what /v1.0/write will do for this key:
       LLM_ACCESS and LLM_ALLOWED_USERS, and the key's user and team configs,
-      where a team can force LLM alternatives off.
+      where a team can force LLM alternatives off. `mode` is when to ask
+      /v1.0/rephrase (LLM_REPHRASE_MODE).
     - `spelling_grammar`: LanguageTool's findings (LANGUAGETOOL_API).
     - `languages`: the languages this server checks (MODELS).
     """
@@ -190,6 +191,8 @@ async def get_features_2_0(
 
     settings = context.settings
     llm = FeatureOut(available=llm_available(settings))
+    if llm.available:
+        llm.mode = settings.llm_rephrase_mode
     if sent:
         llm.allowed = llm_alternatives_allowed(
             settings, user_email

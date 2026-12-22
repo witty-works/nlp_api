@@ -13,6 +13,7 @@
                     "female_form": "Mitarbeiterin",
                     "gender_role": "binary_gender",
                     "male_form": "Mitarbeiter",
+                    "sentence_fit": "rewrite",
                     "text": "Mitarbeiterin/Mitarbeiter"
                 },
                 {
@@ -29,6 +30,7 @@
                     "female_form": "Arbeitnehmerin",
                     "gender_role": "binary_gender",
                     "male_form": "Arbeitnehmer",
+                    "sentence_fit": "rewrite",
                     "text": "Arbeitnehmerin/Arbeitnehmer"
                 },
                 {

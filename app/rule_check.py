@@ -29,10 +29,12 @@ from app.settings import Settings
 from pluralizefr import pluralize
 
 import re
-from copy import deepcopy
+from copy import copy, deepcopy
 from spacy.tokens import Token, Doc, Span
 from logging import Logger
 from app.rule_engine.utils import append_result
+from app.agreement import gender_format, inflectors
+from app.sentence_fit import AlternativeFeatures, judge_alternatives
 from app.rule_engine.matchers.pattern import is_phrase_match
 from app.alternatives_engine import inklusivum
 from app.alternatives_engine import utils
@@ -182,6 +184,35 @@ def is_compound_with(word: str, part: str, nouns) -> bool:
     return len(split) == 1 and word.lower() in (last + "er", last + "r")
 
 
+# The second half of a short pair, in lower case, and the form it follows:
+# `Fachmann/frau`, `Fachfrau/mann`, `Fachmänner/frauen`.
+SHORT_PAIR_HALVES = {
+    "frau": "mann",
+    "mann": "frau",
+    "frauen": "männer",
+    "männer": "frauen",
+}
+
+
+def as_inspirations(
+    alternatives: list[Alternative], verdicts: list
+) -> tuple[list[Alternative], list]:
+    """The alternatives with those only a rewrite makes fit turned into
+    inspirations, for a user without LLM alternatives, where nothing would
+    rewrite the sentence. Copies, as a rule's alternatives are shared between
+    requests. Each keeps its "rewrite" verdict, so a client can tell it from
+    an inspiration in the rule data."""
+    from app.sentence_fit import Fit
+
+    converted = []
+    for alternative, verdict in zip(alternatives, verdicts):
+        if verdict is not None and verdict.fit == Fit.REWRITE:
+            alternative = copy(alternative)
+            alternative.is_inspiration = True
+        converted.append(alternative)
+    return converted, verdicts
+
+
 class RuleCheck:
     settings: Settings
     logger: Logger
@@ -214,6 +245,8 @@ class RuleCheck:
         self.verbs = verbs
         self.adjectives = adjectives
         self.alternatives = alternatives
+        self.alternative_features = AlternativeFeatures(nouns, static_rules)
+        self.inflectors = inflectors(static_rules, db)
 
     def substring_standard_words(self, rule: Rule) -> list:
         standard_words = self.static_rules[LangType.DE]["standard_words"]
@@ -1208,7 +1241,7 @@ class RuleCheck:
         token = tokens[token_index]
         is_plural = self.model.is_token_plural(LangType.FR, token)
 
-        separator, noun_separator, separate_gender_plural = (
+        separator, separate_gender_plural = (
             config.get_gender_separators_from_config(LangType.FR)
         )
 
@@ -1275,7 +1308,6 @@ class RuleCheck:
                 ) = await self.alternatives.noun_alternatives(
                     LangType.FR,
                     separator,
-                    noun_separator,
                     separate_gender_plural,
                     alternative.male_form,
                     alternative.female_form,
@@ -1451,6 +1483,26 @@ class RuleCheck:
                                 + gender_neutral_noun
                             )
                         )
+                elif is_plural and not alternative.is_collective_noun:
+                    # The article is not part of the finding ("Des
+                    # participants"): the alternative brings the plural itself.
+                    result = await self.nouns.french_noun_lookup(
+                        config.disabled_categories,
+                        rule.dynamic.subcategory,
+                        alternative.words[0],
+                        token,
+                        alternative,
+                        alternative.words[1:],
+                    )
+                    # Only when every word agrees: with a complement
+                    # ("personnes en situation de handicap") the sentence-fit
+                    # check reads the alternative as singular.
+                    if (
+                        result is not None
+                        and result["plural"] is not None
+                        and result.get("plural_agrees", True)
+                    ):
+                        alternative.lemma = result["plural"]
 
                 new_alternatives.append(alternative)
 
@@ -1641,6 +1693,28 @@ class RuleCheck:
 
             label = token._.label if token._.label is not None else rule.label
 
+            verdicts = None
+            # Not assigned back to the rule: a rule's alternatives may be
+            # shared between requests (Db.fetch_rule_alternatives).
+            alternatives = rule.alternatives
+            if self.settings.sentence_fit_check and rule.alternatives:
+                verdicts = await judge_alternatives(
+                    language.lang,
+                    tokens,
+                    start,
+                    start + len(text),
+                    rule.alternatives,
+                    self.alternative_features,
+                    self.inflectors.get(language.lang),
+                    gender_format(config, language.lang),
+                )
+                if (
+                    self.settings.unfixed_alternatives_as_inspiration
+                    and not config.llm_alternatives
+                    and not config._rewritten_by_a_model
+                ):
+                    alternatives, verdicts = as_inspirations(alternatives, verdicts)
+
             append_result(
                 list_full,
                 config=config,
@@ -1652,13 +1726,14 @@ class RuleCheck:
                 offsets=offsets,
                 subcategory=rule.dynamic.subcategory,
                 start=start,
-                alternatives=rule.alternatives,
+                alternatives=alternatives,
                 label=None,
                 explanation=rule.explanation,
                 url=rule.url,
                 icon=rule.icon,
                 explanation_context=label,
                 source=rule.source,
+                verdicts=verdicts,
             )
 
             if token._.child_token:
@@ -1673,7 +1748,7 @@ class RuleCheck:
                     offsets=offsets,
                     subcategory=rule.dynamic.subcategory,
                     start=token._.child_token.idx,
-                    alternatives=rule.alternatives,
+                    alternatives=alternatives,
                     label=None,
                     explanation=rule.explanation,
                     url=rule.url,
@@ -1903,9 +1978,28 @@ class RuleCheck:
 
         return male_form_found and female_form_found
 
+    @staticmethod
+    def is_short_pair_half(token_index: int, tokens: Doc) -> bool:
+        """The second half of a pair written short, `Fachmann/frau` or
+        `Fachfrau/mann`: the tokenizer splits it at the slash (unlike
+        `Fachmann/-frau`), but it names both genders, not a word of its own
+        (#1074), in lower case or capitalised (`Fachmann/Frau`). Only after
+        the other form of the same word."""
+        if token_index < 2 or tokens[token_index - 1].text != "/":
+            return False
+        half = tokens[token_index].text.lower()
+        other = SHORT_PAIR_HALVES.get(half)
+        if other is None:
+            return False
+        before = tokens[token_index - 2]
+        return before.whitespace_ == "" and before.text.lower().endswith(other)
+
     async def is_rule_false_positive(
         self, full_text: str, token_index: int, tokens: Doc, rule: Rule
     ) -> bool:
+        if self.is_short_pair_half(token_index, tokens):
+            return True
+
         false_positives = await self.db.fetch_false_positives(rule)
         result = self.model.is_false_positive(
             full_text, token_index, tokens, false_positives

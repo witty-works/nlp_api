@@ -30,6 +30,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -303,8 +304,29 @@ def pin(version: str, pin_file: Path, run=subprocess.run) -> tuple[str, str]:
     return integrity, commit
 
 
+EDITOR_VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)(?:-beta\.(\d+))?")
+
+
+def version_key(version: str) -> tuple[int, int, int, int, int]:
+    """Order editor versions as the browser-extension repository tags them:
+    a release (2.9.0) or a beta (2.9.0-beta.1), which comes before its release.
+    `sort -V` puts 2.9.0 before 2.9.0-beta.1, so it cannot be used."""
+    match = EDITOR_VERSION.fullmatch(version)
+    if not match:
+        raise ValueError(f"not an editor version: {version!r}")
+    major, minor, patch, beta = match.groups()
+    if beta is None:
+        return int(major), int(minor), int(patch), 1, 0
+    return int(major), int(minor), int(patch), 0, int(beta)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument(
+        "--newer",
+        metavar="VERSION",
+        help="exit 0 if this version comes after the pinned one, 1 if not",
+    )
     parser.add_argument(
         "--build",
         type=Path,
@@ -318,6 +340,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--dest", type=Path, default=DEFAULT_DEST)
     args = parser.parse_args(argv)
+
+    if args.newer:
+        try:
+            newer = version_key(args.newer) > version_key(VERSION)
+        except ValueError as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
+        return 0 if newer else 1
 
     try:
         if args.pin:

@@ -12,12 +12,15 @@
                     "female_form": "Bewerberinnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Bewerber",
+                    "sentence_fit": "fits",
                     "text": "Bewerber*innen"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Bewerbende"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Bewerbungen"
                 }
             ],
@@ -71,15 +74,19 @@
                     "female_form": "Fachfrau",
                     "gender_role": "inclusive_gender",
                     "male_form": "Fachmann",
+                    "sentence_fit": "rewrite",
                     "text": "Fachfrau*Fachmann"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Fachpersonal"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Fachperson"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Fachkraft"
                 },
                 {
@@ -90,8 +97,6 @@
                     "url": "https://www.witty.works/de/blog/mensch-zuerst-vs.-identit%C3%A4t-zuerst-die-beiden-ans%C3%A4tze-verstehen"
                 }
             ],
-            "bulk": "gender_format",
-            "bulk_alternative": 0,
             "category": "gender-orientation",
             "context": "Haben wir Bewerberinnen und Bewerber? Oder haben wir eine/n Fachmann/Fachfrau? Fachfrau. Fachmann.",
             "end": 77,
@@ -122,15 +127,19 @@
                     "female_form": "Fachfrau",
                     "gender_role": "inclusive_gender",
                     "male_form": "Fachmann",
+                    "sentence_fit": "fits",
                     "text": "Fachfrau*Fachmann"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Fachpersonal"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Fachperson"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Fachkraft"
                 },
                 {
@@ -173,15 +182,19 @@
                     "female_form": "Fachfrau",
                     "gender_role": "inclusive_gender",
                     "male_form": "Fachmann",
+                    "sentence_fit": "fits",
                     "text": "Fachfrau*Fachmann"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Fachpersonal"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Fachperson"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Fachkraft"
                 },
                 {

@@ -3,10 +3,7 @@ from spacy.lang.en import English
 from spacy.lang.de import German
 from spacy.lang.fr import French
 
-from spacy.lang.char_classes import (
-    ALPHA,
-    HYPHENS,
-)
+from spacy.lang.char_classes import HYPHENS
 
 from spacy.util import compile_infix_regex, compile_suffix_regex
 from spacy.lookups import Lookups
@@ -25,6 +22,32 @@ from app.helper import is_valid_text
 from app.db import Db
 from app.settings import Settings
 
+# French subject pronouns, which stand before a verb, an object pronoun or
+# "ne", never before a noun. "nous" and "vous" are left out: they can stand
+# before a noun in apposition ("nous citoyens"). "elle" and "elles" are also
+# stressed pronouns, which a noun can follow after a preposition ("avec elle
+# chef de projet"); see FRENCH_STRESSED_PRONOUNS. app/sentence_fit.py keeps
+# its own FRENCH_SUBJECT_PRONOUNS and FRENCH_STRESSED_PRONOUNS for agreement.
+FRENCH_SUBJECT_CLITICS = {"je", "j'", "j’", "tu", "il", "elle", "on", "ils", "elles"}
+FRENCH_STRESSED_PRONOUNS = {"elle", "elles"}
+
+
+def is_after_french_subject_pronoun(token: Token) -> bool:
+    """Whether the word before ``token`` is a subject pronoun: "elle" and
+    "elles" after a preposition are stressed pronouns instead."""
+    if token.i == 0:
+        return False
+    pronoun = token.doc[token.i - 1]
+    lower = pronoun.text.lower()
+    if lower not in FRENCH_SUBJECT_CLITICS:
+        return False
+    return not (
+        lower in FRENCH_STRESSED_PRONOUNS
+        and pronoun.i > 0
+        and token.doc[pronoun.i - 1].pos_ == "ADP"
+    )
+
+
 Token.set_extension("word_type", default=None)
 Token.set_extension("text", default=None)
 Token.set_extension("start", default=None)
@@ -37,6 +60,12 @@ Token.set_extension("connected_token", default=None)
 
 with open("./training_data/lookup.json", "r") as fp:
     lemma_lookup = json.load(fp)
+
+
+def _splits_colon_between_letters(infix: str) -> bool:
+    """Whether a tokenizer infix pattern splits the colon in 'der:die'."""
+    match = re.search(infix, "der:die")
+    return match is not None and match.group() == ":"
 
 
 class Model:
@@ -281,6 +310,15 @@ class Model:
         if token.pos_ == "ADV":
             return self._traced(trace, "adverb", WordType.ADVERB)
 
+        if (
+            lang == LangType.FR
+            and token.pos_ == "NOUN"
+            and is_after_french_subject_pronoun(token)
+        ):
+            # No noun follows a subject pronoun directly: "Il analyse les
+            # données." is a verb the model tags as a noun (#1365).
+            return self._traced(trace, "fr-noun-after-subject-is-verb", WordType.VERB)
+
         if lang == LangType.FR and expected_word_type == WordType.NOUN:
             if token.pos_ == "NOUN" or token.tag_ == "NN":
                 return self._traced(trace, "fr-noun-expected", WordType.NOUN)
@@ -388,18 +426,19 @@ class Model:
     def tune_tokenizer(self, lang, nlp):
         """Adjust the shipped tokenizer in place rather than rebuilding it.
 
-        de: keep gender-colon words ('Kund:in') whole; en/fr: keep hyphen
+        de: never split a colon between letters; en/fr: keep hyphen
         compounds whole; all: always split a trailing period
         (https://github.com/explosion/spaCy/discussions/12930)."""
         if lang == LangType.DE:
+            # Since spaCy 3.8.20 German keeps a colon before a gender ending
+            # ('Kund:innen', 'jede:r') but still splits other colons between
+            # letters. The gender format switch reads article and pronoun
+            # pairs ('der:die', 'die:den') as one form too, so the colon rule
+            # goes entirely.
             infixes = [
-                # handle 'Kund:in' as one word
-                (
-                    r"(?<=[{a}])[<>=](?=[{a}])".format(a=ALPHA)
-                    if ":<>=" in infix
-                    else infix
-                )
+                infix
                 for infix in German.Defaults.infixes
+                if not _splits_colon_between_letters(infix)
             ]
             suffixes = German.Defaults.suffixes
         elif lang == LangType.EN:

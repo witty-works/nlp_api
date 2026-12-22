@@ -20,7 +20,7 @@
 # reproducible. Dependabot (.github/dependabot.yml) proposes the next digest
 # each week, which is how the base image's security fixes arrive; the Python
 # version follows .python-version and moves only by hand.
-FROM python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df AS base
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS base
 
 # ------------------------------------------------------------------ deps ---
 # The lockfile export runs in its own stage, so nothing installed for it
@@ -144,6 +144,8 @@ COPY --from=deps /tmp/models.txt /code/models.txt
 
 COPY ./app /code/app
 COPY ./training_data /code/training_data
+# The licence and the credits of the third-party data the image ships.
+COPY ./LICENSE ./NOTICE.md /code/
 COPY ./docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 # gitignored, so a build from a fresh checkout would otherwise ship an image

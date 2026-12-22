@@ -21,6 +21,7 @@ from app.models import (
     WordType,
 )
 from app.helper import utf16_offsets
+from app.sentence_fit import drop_overlapping_edits
 from app.rule_processors import witty_rules
 
 
@@ -92,6 +93,7 @@ async def apply_language_rules(
     )
 
     list_results = apply_false_positives(list_results, configs)
+    drop_overlapping_edits(list_results)
     if BULK_GENDER_FORMAT in bulk_actions(language.lang, config):
         inklusivum_words = set()
         if language.lang == LangType.DE:

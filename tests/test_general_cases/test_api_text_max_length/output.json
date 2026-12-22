@@ -146,21 +146,26 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "team"
                 },
                 {
                     "context": "Identity first",
+                    "sentence_fit": "fits",
                     "text": "everyone",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "colleagues"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "co-workers"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "they"
                 }
             ],
@@ -240,18 +245,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "dedication"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "goals"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "plans"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "career goals"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "dreams"
                 }
             ],
@@ -283,18 +293,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "dedication"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "steadfastness"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "diligence"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "constancy"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "care"
                 }
             ],
@@ -357,21 +372,26 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "team"
                 },
                 {
                     "context": "Identity first",
+                    "sentence_fit": "fits",
                     "text": "everyone",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "colleagues"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "co-workers"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "they"
                 }
             ],
@@ -451,18 +471,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "dedication"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "goals"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "plans"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "career goals"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "dreams"
                 }
             ],
@@ -494,18 +519,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "dedication"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "steadfastness"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "diligence"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "constancy"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "care"
                 }
             ],

@@ -50,12 +50,14 @@
                     "female_form": "une peintre",
                     "gender_role": "inclusive_gender",
                     "male_form": "un peintre",
+                    "sentence_fit": "fits",
                     "text": "un·e peintre"
                 },
                 {
                     "female_form": "une peintre",
                     "gender_role": "binary_gender",
                     "male_form": "un peintre",
+                    "sentence_fit": "fits",
                     "text": "un peintre ou une peintre"
                 }
             ],

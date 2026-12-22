@@ -1,6 +1,7 @@
 from typing import Any, Literal, Optional
 from functools import lru_cache
 import os
+import uuid
 from urllib.parse import urlsplit, urlunsplit
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from app.api_keys import valid_key
@@ -42,6 +43,7 @@ DEBUG_SETTINGS = (
     "aadb2c_expected_scope",
     "office_sso_client_id",
     "office_sso_expected_scope",
+    "office_sso_tenant_id",
     "dashboard_client_id",
     "dashboard_url",
     "dashboard_jwks_url",
@@ -70,6 +72,8 @@ DEBUG_SETTINGS = (
     "minimum_versions",
     "import_from_dump",
     "log_missing_declension",
+    "sentence_fit_check",
+    "unfixed_alternatives_as_inspiration",
     "log_metrics",
     "aws_region_name",
     "llm_model",
@@ -78,6 +82,7 @@ DEBUG_SETTINGS = (
     "llm_max_concurrency",
     "llm_max_requests_per_minute",
     "llm_access",
+    "llm_rephrase_mode",
 )
 
 
@@ -168,6 +173,9 @@ class Settings(BaseSettings):
 
     office_sso_client_id: Optional[str] = ""
     office_sso_expected_scope: Optional[str] = ""
+    # The Entra tenants whose Office tokens are accepted, comma-separated.
+    # Empty: any tenant (the email domain still has to be verified).
+    office_sso_tenant_id: Optional[str] = ""
 
     # Dashboard-issued access tokens (Laravel Passport). Unlike the Microsoft
     # issuers these carry neither a `tid` nor a B2C policy, so they are verified
@@ -344,6 +352,13 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     import_from_dump: bool = True
     log_missing_declension: bool = True
+    # Mark alternatives that only a rewrite of the sentence makes fit
+    # (app/sentence_fit.py); off to compare latency or to roll back.
+    sentence_fit_check: bool = True
+    # Without LLM alternatives, show an alternative that only a rewrite of the
+    # sentence makes fit as an inspiration (💡) rather than as a suggestion
+    # that would leave the sentence wrong.
+    unfixed_alternatives_as_inspiration: bool = False
     log_metrics: Optional[bool] = False
     # Bedrock's region. Its credentials are not settings of ours: LiteLLM
     # finds them the standard AWS way (AWS_ACCESS_KEY_ID and
@@ -418,6 +433,13 @@ class Settings(BaseSettings):
     # Leave it empty to allow every user.
     llm_access: LlmAccessType = LlmAccessType.USERS
     llm_allowed_users: list[str] = []
+    # When clients ask /v1.0/rephrase, published as `llm.mode` in
+    # /v2.0/features. An alternative that fits or carries an edit
+    # (`sentence_fit`) never needs it. `on_demand`: when the popover opens
+    # only if none of its alternatives fits, else when the user hovers or
+    # picks one that needs a rewrite. `on_open`: when the popover opens, for
+    # every alternative that does not fit. `never`: not at all.
+    llm_rephrase_mode: Literal["on_demand", "on_open", "never"] = "on_demand"
 
     def debug_view(self) -> dict[str, Any]:
         """The settings that are safe to show, see DEBUG_SETTINGS."""
@@ -477,6 +499,7 @@ class Settings(BaseSettings):
             "office_sso": {
                 "client_id": settings.office_sso_client_id,
                 "expected_scope": settings.office_sso_expected_scope,
+                "tenant_ids": office_sso_tenant_ids(settings),
             },
         }
 
@@ -529,6 +552,33 @@ class Settings(BaseSettings):
             )
 
         return settings
+
+
+def office_sso_tenant_ids(settings: Settings) -> list[str]:
+    """OFFICE_SSO_TENANT_ID as lower-case GUIDs, the form a token's `tid`
+    takes. A value that is set but names no valid GUID stops the start: read
+    as empty it would let every tenant in, and a tenant's domain name never
+    matches a `tid`, so every Office user would be refused."""
+    value = settings.office_sso_tenant_id or ""
+    if not value:
+        return []
+    tenant_ids = []
+    for tenant_id in (part.strip() for part in value.split(",")):
+        if not tenant_id:
+            continue
+        try:
+            tenant_ids.append(str(uuid.UUID(tenant_id)))
+        except ValueError:
+            raise ValueError(
+                f"OFFICE_SSO_TENANT_ID: {tenant_id!r} is not a tenant id; list"
+                " the directory (tenant) ids, GUIDs, comma-separated"
+            ) from None
+    if not tenant_ids:
+        raise ValueError(
+            "OFFICE_SSO_TENANT_ID is set but names no tenant id: list one or"
+            " more, comma-separated, or leave it empty to accept any tenant"
+        )
+    return list(dict.fromkeys(tenant_ids))
 
 
 def validate_production(settings: Settings) -> None:

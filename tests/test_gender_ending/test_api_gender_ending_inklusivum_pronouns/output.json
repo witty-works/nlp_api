@@ -178,20 +178,26 @@
                     "female_form": "die Lehrerin",
                     "gender_role": "inclusive_gender",
                     "male_form": "der Lehrer",
+                    "sentence_fit": "rewrite",
                     "text": "de Lehrere"
                 },
                 {
                     "female_form": "die Lehrerin",
                     "gender_role": "binary_gender",
                     "male_form": "der Lehrer",
+                    "sentence_fit": "rewrite",
                     "text": "die/der Lehrerin/Lehrer"
                 },
                 {
+                    "edit": {
+                        "end": 167,
+                        "start": 149,
+                        "text": "die Lehrkraft, deren"
+                    },
+                    "sentence_fit": "edit",
                     "text": "die Lehrkraft"
                 }
             ],
-            "bulk": "gender_format",
-            "bulk_alternative": 0,
             "category": "gender-orientation",
             "context": "willkommen. Sein Buch ist gut. Ihre Vorlesungen sind gut. Ihr Auto ist neu. An ihrem Geburtstag kam der Lehrer, dessen Buch fehlt.",
             "end": 159,

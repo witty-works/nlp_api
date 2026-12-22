@@ -12,15 +12,18 @@
                     "female_form": "Managerin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Manager",
+                    "sentence_fit": "fits",
                     "text": "Manager*in"
                 },
                 {
                     "female_form": "Managerin",
                     "gender_role": "binary_gender",
                     "male_form": "Manager",
+                    "sentence_fit": "fits",
                     "text": "Managerin/Manager"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Management"
                 }
             ],
@@ -56,15 +59,18 @@
                     "female_form": "Managerin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Manager",
+                    "sentence_fit": "fits",
                     "text": "Manager*in"
                 },
                 {
                     "female_form": "Managerin",
                     "gender_role": "binary_gender",
                     "male_form": "Manager",
+                    "sentence_fit": "fits",
                     "text": "Managerin/Manager"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Management"
                 }
             ],

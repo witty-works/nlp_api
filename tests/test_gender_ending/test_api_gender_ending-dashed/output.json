@@ -12,12 +12,14 @@
                     "female_form": "Konditorin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Konditor",
+                    "sentence_fit": "fits",
                     "text": "Bäcker*in-Confiseur*in-Konditor*in"
                 },
                 {
                     "female_form": "Konditorin",
                     "gender_role": "binary_gender",
                     "male_form": "Konditor",
+                    "sentence_fit": "fits",
                     "text": "Bäckerin/Bäcker-Confiseurin/Confiseur-Konditorin/Konditor"
                 },
                 {
@@ -56,12 +58,14 @@
                     "female_form": "Konditorin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Konditor",
+                    "sentence_fit": "fits",
                     "text": "Bäcker*in-Confiseur*in-Konditor*in"
                 },
                 {
                     "female_form": "Konditorin",
                     "gender_role": "binary_gender",
                     "male_form": "Konditor",
+                    "sentence_fit": "fits",
                     "text": "Bäckerin/Bäcker-Confiseurin/Confiseur-Konditorin/Konditor"
                 },
                 {
@@ -100,12 +104,14 @@
                     "female_form": "Konditorin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Konditor",
+                    "sentence_fit": "fits",
                     "text": "Bäcker*in-Confiseur*in-Konditor*in"
                 },
                 {
                     "female_form": "Konditorin",
                     "gender_role": "binary_gender",
                     "male_form": "Konditor",
+                    "sentence_fit": "fits",
                     "text": "Bäckerin/Bäcker-Confiseurin/Confiseur-Konditorin/Konditor"
                 },
                 {
@@ -144,15 +150,18 @@
                     "female_form": "Immobilien-Asset-Managerin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Immobilien-Asset-Manager",
+                    "sentence_fit": "fits",
                     "text": "Immobilien-Asset-Manager*in"
                 },
                 {
                     "female_form": "Immobilien-Asset-Managerin",
                     "gender_role": "binary_gender",
                     "male_form": "Immobilien-Asset-Manager",
+                    "sentence_fit": "fits",
                     "text": "Immobilien-Asset-Managerin/Immobilien-Asset-Manager"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Immobilien-Asset-Management"
                 }
             ],

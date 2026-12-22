@@ -9,12 +9,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "des Teams"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "der Equipe"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "der Gruppe"
                 }
             ],

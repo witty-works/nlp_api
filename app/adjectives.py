@@ -7,6 +7,157 @@ from app.logger import Logger
 from app.helper import check_word_case, get_target_declension_form, find_matching_form
 from app.db import Db
 
+# Determiner forms without an ending of their own. After them the adjective
+# carries the ending instead ("ein höflicher Mensch", "ein kleines Team"),
+# after any other form it takes the weak ending ("der höfliche Mensch").
+GERMAN_DETERMINERS_WITHOUT_ENDING = {
+    "ein",
+    "kein",
+    "mein",
+    "dein",
+    "sein",
+    "ihr",
+    "unser",
+    "euer",
+}
+# "einzelne", the plural of "ein" in the article table, is an adjective itself,
+# so one after it takes the same strong ending ("einzelne höfliche Menschen").
+GERMAN_STRONG_PLURAL_DETERMINERS = {"einzelne"}
+GERMAN_STRONG_PLURAL_ENDINGS = {
+    "nominativ": "e",
+    "akkusativ": "e",
+    "dativ": "en",
+    "genitiv": "er",
+}
+GERMAN_ADJECTIVE_ENDINGS = ("en", "em", "er", "es", "e")
+
+
+def german_adjective_ending(
+    article: str, case: str, gender: str | None, plural: bool
+) -> str:
+    """The ending of an adjective between ``article`` and its noun.
+
+    ``case`` is a case name as used in the article table (``nominativ``,
+    ``akkusativ``, ``dativ``, ``genitiv``) and ``gender`` the noun's gender
+    (``masculine``, ``feminine``, ``neuter``).
+    """
+    article = article.lower()
+
+    if plural:
+        if article in GERMAN_STRONG_PLURAL_DETERMINERS:
+            return GERMAN_STRONG_PLURAL_ENDINGS.get(case, "e")
+        return "en"
+
+    if article in GERMAN_DETERMINERS_WITHOUT_ENDING:
+        if gender == "masculine" and case == "nominativ":
+            return "er"
+        if gender == "neuter" and case in ("nominativ", "akkusativ"):
+            return "es"
+
+    if case == "nominativ" or (
+        case == "akkusativ" and gender in ("feminine", "neuter")
+    ):
+        return "e"
+
+    return "en"
+
+
+def german_adjective_stem(text: str, lemma: str) -> str:
+    """The adjective without its ending: the lemma where it is a prefix of
+    the word, otherwise the word with a known ending removed."""
+    if lemma and text.lower().startswith(lemma.lower()):
+        return text[: len(lemma)]
+
+    for ending in GERMAN_ADJECTIVE_ENDINGS:
+        if text.endswith(ending) and len(text) > len(ending) + 2:
+            return text[: -len(ending)]
+
+    return text
+
+
+def decline_german_adjective(stem: str, ending: str) -> str:
+    # "leise" + "en" is "leisen", not "leiseen".
+    if stem.endswith("e") and ending.startswith("e"):
+        ending = ending[1:]
+
+    return stem + ending
+
+
+def french_feminine(word: str) -> str:
+    """The feminine of the French adjective ``word``, by its ending."""
+    # https://www.wikifunctions.org/view/pcm/Z11591
+    # See also:
+    # https://vitrinelinguistique.oqlf.gouv.qc.ca/25840/banque-de-depannage-linguistique/la-grammaire/ladjectif/formation-de-ladjectif-au-feminin
+    # https://la-conjugaison.nouvelobs.com/fle/les-adjectifs-qualificatifs-24.php
+
+    # TODO expand list
+    if word in [
+        "antichoc",
+        "cajun",
+        "chic",
+        "kaki",
+        "standard",
+        "tout-terrain",
+        "zen",
+    ]:
+        return word
+
+    if word.endswith("f"):
+        return word[:-1] + "ve"
+
+    if word.endswith("teur"):
+        return word[:-4] + "trice"
+
+    if word.endswith("er"):
+        return word[:-2] + "ère"
+
+    if word.endswith("x"):
+        if word.endswith(("roux", "faux")):
+            return word[:-1] + "sse"
+
+        if word.endswith(("doux")):
+            return word[:-1] + "ce"
+
+        if word.endswith(("vieux")):
+            return word[:-2] + "ille"
+
+        return word[:-1] + "se"
+
+    if word.endswith("eur"):
+        if word.endswith(("érieur", "majeur", "mineur", "meilleur")):
+            return word + "e"
+
+        return word[:-1] + "se"
+
+    if word.endswith("et"):
+        if word.endswith(("inquiet", "complet", "désuet", "replet", "cret")):
+            return word[:-2] + "ète"
+
+        return word + "te"
+
+    if word.endswith("gu"):
+        return word + "ë"
+
+    if (
+        word.endswith("el")
+        or word.endswith("en")
+        or word.endswith("on")
+        or word.endswith("eil")
+        or word.endswith("ul")
+    ):
+        return word + word[-1] + "e"
+
+    if word.endswith("eau"):
+        return word[:-2] + "lle"
+
+    if word.endswith("anc"):
+        return word + "he"
+
+    if word.endswith("e") or word.endswith("a"):
+        return word
+
+    return word + "e"
+
 
 class Adjectives:
     settings: Settings
@@ -99,6 +250,13 @@ class Adjectives:
         if target_result is not None and text != target_result["base_form"]:
             return text
 
+        # German adjectives are written in lower case. A capitalised word the
+        # adjective table does not know is no German adjective but a loanword
+        # or a self-designation ("Deaf", "BIPoC"), and keeps its form, as
+        # "trans" does: "eine Deaf Frau", not "eine Deafe Frau".
+        if target_result is None and text[:1].isupper():
+            return text
+
         if target_form is None:
             ending = ""
         elif target_form in [
@@ -185,6 +343,14 @@ class Adjectives:
         if forms is not None and forms["is_absolute"] == False:
             target_form = find_matching_form(forms, token.text)
 
+            # A positive form with a declension ending can be spelled as the
+            # comparative ("ein selbstständiger Projektleiter"); the ending
+            # below decides it then.
+            if target_form in ("comparative", "superlative") and "Pos" in (
+                token.morph.get("Degree")
+            ):
+                target_form = None
+
             if target_form is not None:
                 return target_form
 
@@ -244,75 +410,4 @@ class Adjectives:
         return target_form
 
     def get_feminine_form_french(self, word: str):
-        # https://www.wikifunctions.org/view/pcm/Z11591
-        # See also:
-        # https://vitrinelinguistique.oqlf.gouv.qc.ca/25840/banque-de-depannage-linguistique/la-grammaire/ladjectif/formation-de-ladjectif-au-feminin
-        # https://la-conjugaison.nouvelobs.com/fle/les-adjectifs-qualificatifs-24.php
-
-        # TODO expand list
-        if word in [
-            "antichoc",
-            "cajun",
-            "chic",
-            "kaki",
-            "standard",
-            "tout-terrain",
-            "zen",
-        ]:
-            return word
-
-        if word.endswith("f"):
-            return word[:-1] + "ve"
-
-        if word.endswith("teur"):
-            return word[:-4] + "trice"
-
-        if word.endswith("er"):
-            return word[:-2] + "ère"
-
-        if word.endswith("x"):
-            if word.endswith(("roux", "faux")):
-                return word[:-1] + "sse"
-
-            if word.endswith(("doux")):
-                return word[:-1] + "ce"
-
-            if word.endswith(("vieux")):
-                return word[:-2] + "ille"
-
-            return word[:-1] + "se"
-
-        if word.endswith("eur"):
-            if word.endswith(("érieur", "majeur", "mineur", "meilleur")):
-                return word + "e"
-
-            return word[:-1] + "se"
-
-        if word.endswith("et"):
-            if word.endswith(("inquiet", "complet", "désuet", "replet", "cret")):
-                return word[:-2] + "ète"
-
-            return word + "te"
-
-        if word.endswith("gu"):
-            return word + "ë"
-
-        if (
-            word.endswith("el")
-            or word.endswith("en")
-            or word.endswith("on")
-            or word.endswith("eil")
-            or word.endswith("ul")
-        ):
-            return word + word[-1] + "e"
-
-        if word.endswith("eau"):
-            return word[:-2] + "lle"
-
-        if word.endswith("anc"):
-            return word + "he"
-
-        if word.endswith("e") or word.endswith("a"):
-            return word
-
-        return word + "e"
+        return french_feminine(word)

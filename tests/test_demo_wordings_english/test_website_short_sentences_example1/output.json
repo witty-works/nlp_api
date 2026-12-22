@@ -32,18 +32,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "effectiveness"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "fulfillment"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "efficiency"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "running"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "capacity"
                 }
             ],

@@ -2,17 +2,28 @@ import sentry_sdk
 from sentry_sdk.integrations.aiohttp import AioHttpIntegration
 from sentry_sdk.integrations.starlette import StarletteIntegration
 from sentry_sdk.integrations.fastapi import FastApiIntegration
-from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
 
 from app.privacy_filter import get_privacy_filter
 from app.privacy_filter import PrivacyFilter
 
-from urllib.parse import urlparse
-
-# Sentry's own scrubbing removes headers and fields with these names from every
-# event. Its defaults cover Authorization and X-Api-Key, not the `x-key` header
-# this API authenticates with.
-SENTRY_DENYLIST = [*DEFAULT_DENYLIST, "x-key", "x_key"]
+# What the SDK collects by itself, for events and spans. By default
+# sentry-sdk 3 collects HTTP bodies, query strings, cookies, local variables,
+# Redis commands and the prompts and replies of LLM calls; the user's text or
+# credentials can be in each of them. Headers named like `x-key`, `auth` or
+# `session` are always sent as "[Filtered]".
+SENTRY_DATA_COLLECTION = {
+    "user_info": False,
+    "cookies": {"mode": "off"},
+    "http_headers": {"request": {"mode": "denylist", "terms": ["x-key", "x_key"]}},
+    "http_bodies": [],
+    "url_query_params": {"mode": "off"},
+    "graphql": {"document": False, "variables": False},
+    "gen_ai": {"inputs": False, "outputs": False},
+    "mcp": {"inputs": False, "outputs": False},
+    "database_query_data": False,
+    "queues": False,
+    "stack_frame_variables": False,
+}
 
 
 def _clean_request(event: dict, privacy_filter: PrivacyFilter) -> None:
@@ -99,23 +110,40 @@ def sentry_clean_event_data(event: dict, hint: dict) -> dict:  # pragma: no cove
     return event
 
 
-def sentry_filter_transactions(event: dict, hint: dict) -> dict | None:
-    """Filter Sentry transactions to only include /check endpoints.
+def sentry_traces_sampler(rate: float):
+    """The sampler that traces `/check` requests at ``rate`` and nothing else,
+    not even a request that continues a caller's sampled trace."""
 
-    Args:
-        event: Sentry transaction event
-        hint: Additional context hints from Sentry
+    def sampler(sampling_context: dict) -> float:
+        scope = sampling_context.get("asgi_scope") or {}
+        path = scope.get("path") if isinstance(scope, dict) else None
+        if isinstance(path, str) and path.endswith("/check"):
+            return rate
+        return 0
 
-    Returns:
-        Event if it's a /check endpoint, None otherwise
-    """
-    url_string = event["request"]["url"]
-    parsed_url = urlparse(url_string)
-    if not parsed_url.path.endswith("/check"):
-        return None
+    return sampler
 
-    _clean_request(event, get_privacy_filter())
-    return event
+
+def sentry_options(version: str, settings) -> dict:
+    """The options `sentry_sdk.init` is called with."""
+    return {
+        "dsn": settings.sentry_dsn,
+        "sample_rate": settings.sentry_sample_rate,
+        "traces_sampler": sentry_traces_sampler(settings.sentry_traces_sample_rate),
+        # Profiles are taken while a sampled /check request is traced.
+        "profile_session_sample_rate": settings.sentry_profiles_sample_rate,
+        "profile_lifecycle": "trace",
+        "integrations": [
+            AioHttpIntegration(),
+            StarletteIntegration(),
+            FastApiIntegration(),
+        ],
+        "release": version,
+        "environment": settings.environment,
+        "before_send": sentry_clean_event_data,
+        "data_collection": SENTRY_DATA_COLLECTION,
+        "max_request_body_size": "never",
+    }
 
 
 def set_up_sentry_sdk(version: str, settings):
@@ -131,27 +159,6 @@ def set_up_sentry_sdk(version: str, settings):
     if not settings.sentry_dsn or settings.testing:
         return None
 
-    integrations = [
-        AioHttpIntegration(),
-        StarletteIntegration(transaction_style="endpoint"),
-        FastApiIntegration(transaction_style="endpoint"),
-    ]
-
-    sentry_sdk.init(
-        dsn=settings.sentry_dsn,
-        sample_rate=settings.sentry_sample_rate,
-        traces_sample_rate=settings.sentry_traces_sample_rate,
-        profiles_sample_rate=settings.sentry_profiles_sample_rate,
-        integrations=integrations,
-        release=version,
-        environment=settings.environment,
-        before_send=sentry_clean_event_data,
-        # The user's text is in request bodies and local variables; neither
-        # is collected (sentry_clean_event_data removes them again).
-        include_local_variables=False,
-        max_request_body_size="never",
-        before_send_transaction=sentry_filter_transactions,
-        event_scrubber=EventScrubber(denylist=SENTRY_DENYLIST, recursive=True),
-    )
+    sentry_sdk.init(**sentry_options(version, settings))
 
     return sentry_sdk

@@ -18,7 +18,7 @@
                     "text": "selbstverantwortlicher"
                 },
                 {
-                    "text": "verantwortungsbewusst"
+                    "text": "verantwortungsbewusster"
                 },
                 {
                     "text": "eigenhändiger"
@@ -55,23 +55,25 @@
                     "female_form": "Projektleiterin",
                     "gender_role": "inclusive_gender",
                     "male_form": "Projektleiter",
+                    "sentence_fit": "rewrite",
                     "text": "Projektleiter*in"
                 },
                 {
                     "female_form": "Projektleiterin",
                     "gender_role": "binary_gender",
                     "male_form": "Projektleiter",
+                    "sentence_fit": "rewrite",
                     "text": "Projektleiterin/Projektleiter"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Projektleitung"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Projektlead"
                 }
             ],
-            "bulk": "gender_format",
-            "bulk_alternative": 0,
             "category": "gender-orientation",
             "context": "Als selbstständiger Projektleiter leisten\nSie anspruchsvolle Arbeiten und erbringen gemeinsam\nmit Ihren ebenso ambitionierten Kollege",
             "end": 33,
@@ -300,18 +302,22 @@
                     "female_form": "Kolleginnen",
                     "gender_role": "inclusive_gender",
                     "male_form": "Kollegen",
+                    "sentence_fit": "fits",
                     "text": "Kolleg*innen"
                 },
                 {
                     "female_form": "Kolleginnen",
                     "gender_role": "binary_gender",
                     "male_form": "Kollegen",
+                    "sentence_fit": "fits",
                     "text": "Kolleginnen und Kollegen"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Kollegschaft"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Team"
                 }
             ],
@@ -381,15 +387,19 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Sternstunden"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Meilensteine"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Teamziele"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "zuverlässige Ergebnisse"
                 }
             ],

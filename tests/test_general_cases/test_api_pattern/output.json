@@ -29,6 +29,7 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "with suitable prior knowledge and experience"
                 }
             ],

@@ -17,6 +17,7 @@ from app.gender_format import (
     form_span,
     mark_bulk,
     feminine_form,
+    singular_part,
     inklusivum_pair,
     inklusivum_target_form,
     noun_ending,
@@ -133,7 +134,14 @@ class RegexCheck:
 
                     if start_token == max_end_token:
                         check_text = token.text
-                        connector_string_start = check_text.find(connector_string)
+                        if connector_string == "I":
+                            # The Binnen-I marks the ending with a capital that
+                            # need not be an I (`RomNja`, `SintiZze`): the
+                            # pattern's second group is where it starts.
+                            found = re.match(rule.lemma, check_text)
+                            connector_string_start = found.start(2) if found else -1
+                        else:
+                            connector_string_start = check_text.find(connector_string)
                         if connector_string_start == -1:
                             continue
 
@@ -192,8 +200,18 @@ class RegexCheck:
                 continue
 
             if connector_string == "I":
-                check_text = upperfirst(check_text.lower())
-                if await self.nouns.german_noun_lookup(check_text) is None:
+                check_text_lower = upperfirst(check_text.lower())
+                # A noun is looked up as the singular, like in the other
+                # formats: `LehrerInnen` as `Lehrerin`, `SintiZze` as
+                # `Sintiza`. The article rule has no groups.
+                found = re.search(rule.lemma, check_text)
+                singular = (
+                    found.group(1) + singular_part(found.group(2).lower())
+                    if found.re.groups >= 2
+                    else check_text_lower
+                )
+                check_text = check_text_lower
+                if await self.nouns.german_noun_lookup(singular) is None:
                     continue
 
             # handle "Kund(-innen)"

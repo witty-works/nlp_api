@@ -9,6 +9,7 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Guten Tag"
                 }
             ],

@@ -9,12 +9,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Unsere Leitungsperson"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Unsere Leitung"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Unser Management"
                 }
             ],

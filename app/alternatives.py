@@ -15,7 +15,12 @@ from app.db import Db
 from app.model import Model
 from app.nouns import Nouns, synthesize_gendered_pair
 from app.verbs import Verbs
-from app.adjectives import Adjectives
+from app.adjectives import (
+    Adjectives,
+    decline_german_adjective,
+    german_adjective_ending,
+    german_adjective_stem,
+)
 from app.categories import is_sub_category_enabled, make_category_advanced
 from app.helper import check_word_case
 from app.query_definitions import declensions_config
@@ -28,6 +33,33 @@ from app.alternatives_engine import utils
 from app.alternatives_engine import formatting
 from app.alternatives_engine import inklusivum
 from app.alternatives_engine import sentences
+from app.gender_format import write_slash_forms
+
+# STTS tags of pronouns, articles and determiners (attributive "-AT" forms).
+GERMAN_PRONOUN_AND_DETERMINER_TAGS = {
+    "ART",
+    "PDAT",
+    "PDS",
+    "PIAT",
+    "PIDAT",
+    "PIS",
+    "PPER",
+    "PPOSAT",
+    "PPOSS",
+    "PRELAT",
+    "PRELS",
+    "PRF",
+    "PWAT",
+    "PWS",
+}
+
+
+def singular_form(target_form: str | None) -> str | None:
+    """The singular of a German noun table column ("pl_gen" -> "sg_gen");
+    anything else, such as "no_change", as it is."""
+    if target_form is not None and target_form.startswith("pl_"):
+        return "sg_" + target_form.removeprefix("pl_")
+    return target_form
 
 
 class Alternatives:
@@ -154,6 +186,35 @@ class Alternatives:
 
         return text, start, article, article_index
 
+    def english_head_noun_is_plural(self, alternative: Alternative) -> bool:
+        """Whether the head noun of ``alternative`` is plural. Only for
+        alternatives whose number nothing has set, such as those of rules of
+        several words ("young team"), which the declension skips; they can be
+        plural ("energetic groups", "lively groups that love to explore new
+        ideas"). The head is the last noun of the phrase the alternative opens
+        with, as in a compound ("police cars", "directors and officers
+        insurance"). Words before the first noun belong to the phrase,
+        participles and adverbs too ("given names", "visually impaired
+        individuals"); after it, a preposition, a clause, an article or
+        brackets end it ("rise in suicides", "groups that love"). The
+        parser's noun chunks would split the coordination and take
+        "directors" as the head."""
+        if alternative.is_plural is not None or not alternative.lemma:
+            return False
+        head = None
+        for token in self.model.fetch_tokens(LangType.EN, alternative.lemma):
+            if token.pos_ in ("NOUN", "PROPN"):
+                head = token
+            elif head is not None and (
+                token.pos_ in ("ADP", "SCONJ", "PRON", "PART", "AUX", "DET")
+                or (token.pos_ == "VERB" and token.dep_ not in ("amod", "compound"))
+                or (token.pos_ == "PUNCT" and token.text not in ("-", "/"))
+            ):
+                break
+        return (
+            head is not None and self.model.is_token_plural(LangType.EN, head) is True
+        )
+
     def alternatives_a_english(
         self,
         rule: Rule,
@@ -179,6 +240,7 @@ class Alternatives:
         for alternative in rule.alternatives:
             if (
                 alternative.is_plural
+                or self.english_head_noun_is_plural(alternative)
                 or alternative.is_remove
                 or alternative.is_inspiration
                 or alternative.lemma == "they"
@@ -282,17 +344,37 @@ class Alternatives:
                                 is_plural_alternative = True
 
                             previous = True
-                            alternative_text = (
-                                alternative_token.text
-                                if alternative.is_collective_noun
-                                or alternative.is_gendered_noun
-                                else await self.nouns.align_form_noun(
+                            if (
+                                lang == LangType.DE
+                                and alternative.is_collective_noun
+                                and not is_plural_alternative
+                                # An adjective would need declining too
+                                # ("medizinischen Teams"), and a compound keeps
+                                # its prefix as it is.
+                                and len(alternative_tokens) == 1
+                                and not prefix
+                            ):
+                                # A collective noun is singular whatever the
+                                # number of the noun it replaces, but it takes
+                                # that noun's case ("eines Personals").
+                                alternative_text = await self.nouns.align_form_noun(
                                     lang,
-                                    target_form,
+                                    singular_form(target_form),
                                     alternative_token,
                                     prefix,
                                 )
-                            )
+                            else:
+                                alternative_text = (
+                                    alternative_token.text
+                                    if alternative.is_collective_noun
+                                    or alternative.is_gendered_noun
+                                    else await self.nouns.align_form_noun(
+                                        lang,
+                                        target_form,
+                                        alternative_token,
+                                        prefix,
+                                    )
+                                )
                         elif (
                             WordType.ADJECTIVE == word_type
                             and WordType.ADJECTIVE == alternative_word_type
@@ -411,14 +493,13 @@ class Alternatives:
                 article = (
                     rule.dynamic.article.inclusive or rule.dynamic.article.fallback
                 )
-                sep = (
-                    separator
-                    if alternative.gender_role
-                    == GenderedRolesFormatType.INCLUSIVE_GENDER
-                    else "/"
-                )
                 if isinstance(article, str):
-                    article = article.replace("~", sep)
+                    article = article.replace("~", "/")
+                    if (
+                        alternative.gender_role
+                        == GenderedRolesFormatType.INCLUSIVE_GENDER
+                    ):
+                        article = self.write_in_format(article, separator)
             else:
                 # The article must agree with what is shown, decided by
                 # grammar rather than by a model reading a word in
@@ -428,17 +509,31 @@ class Alternatives:
                 # Models disagree with each other on isolated forms - de
                 # 3.7 and 3.8 give different numbers for the non-word
                 # "Kollege~Kollegin" and the ambiguous "Mitarbeitende".
+                alternative_tokens = self.model.fetch_tokens(
+                    LangType.DE, alternative.lemma
+                )
+                # A pronoun replaces the article along with the noun ("alle"),
+                # and a determiner brings its own ("jede Person"). Read from
+                # the STTS tag: the model maps some nouns to the universal
+                # PRON (a lone "Studi" is tagged NE, a proper noun).
+                if (
+                    len(alternative_tokens)
+                    and alternative_tokens[0].tag_ in GERMAN_PRONOUN_AND_DETERMINER_TAGS
+                ):
+                    return alternative
+
                 word = alternative.lemma.split()[-1]
                 if alternative.is_collective_noun:
                     plural = False
                 elif is_singular is not None:
                     plural = not is_singular
                 else:
-                    alternative_tokens = self.model.fetch_tokens(LangType.DE, word)
+                    word_tokens = self.model.fetch_tokens(LangType.DE, word)
                     plural = bool(
-                        self.model.is_token_plural(LangType.DE, alternative_tokens[0])
+                        self.model.is_token_plural(LangType.DE, word_tokens[0])
                     )
 
+                gender = None
                 if plural:
                     article = rule.dynamic.article.plural
                 else:
@@ -447,6 +542,16 @@ class Alternatives:
                     )
                     article = rule.dynamic.article.get_article(
                         gender, alternative.lemma
+                    )
+
+                if article and rule.dynamic.article.form:
+                    self.decline_adjectives_for_article(
+                        alternative,
+                        alternative_tokens,
+                        article,
+                        rule.dynamic.article.form,
+                        gender,
+                        plural,
                     )
 
         if article:
@@ -478,6 +583,54 @@ class Alternatives:
                 )
 
         return alternative
+
+    def decline_adjectives_for_article(
+        self,
+        alternative: Alternative,
+        alternative_tokens: Doc,
+        article: str,
+        case: str,
+        gender: str | None,
+        plural: bool,
+    ) -> None:
+        """Give the adjectives before the noun the ending the article asks for.
+
+        The stored alternative has the ending it takes without an article
+        ("höflicher Mensch"), which is wrong after "der" or "einen". Only the
+        adjectives directly before the last word, a noun, are changed.
+        """
+        if len(alternative_tokens) < 2 or alternative_tokens[-1].pos_ not in (
+            "NOUN",
+            "PROPN",
+        ):
+            return
+
+        ending = german_adjective_ending(article, case, gender, plural)
+        parts = [token.text_with_ws for token in alternative_tokens]
+        changed = False
+        for index in reversed(range(len(alternative_tokens) - 1)):
+            token = alternative_tokens[index]
+            if token.tag_ != "ADJA":
+                break
+
+            word_type = (
+                alternative.word_types[index]
+                if index < len(alternative.word_types)
+                else {}
+            )
+            if word_type.get("lemmatize") is False:
+                break
+
+            parts[index] = (
+                decline_german_adjective(
+                    german_adjective_stem(token.text, token.lemma_), ending
+                )
+                + token.whitespace_
+            )
+            changed = True
+
+        if changed:
+            alternative.lemma = "".join(parts)
 
     def add_article_to_alternative(
         self,
@@ -762,8 +915,8 @@ class Alternatives:
         additional_words: list,
         target_form: str,
     ) -> tuple[str | None, int | None]:
-        separator, noun_separator, separate_gender_plural = (
-            config.get_gender_separators_from_config(LangType.DE)
+        separator, separate_gender_plural = config.get_gender_separators_from_config(
+            LangType.DE
         )
 
         binary_case = False
@@ -814,13 +967,13 @@ class Alternatives:
                         tokens, token_index, rule, alternative, separator, is_singular
                     )
 
-                # The Inklusivum has no separator to splice in, so this would
-                # write the sentinel into the suggestion itself.
-                if inclusive and separator not in ("/", INKLUSIVUM_SEPARATOR):
+                # The pairs in the configured format, where that differs from
+                # the slash they were built with. write_in_format leaves the
+                # Inklusivum alone, which has no separator.
+                written = self.write_in_format(alternative.lemma, separator)
+                if inclusive and written != alternative.lemma:
                     new_alternative = deepcopy(alternative)
-                    new_alternative.lemma = new_alternative.lemma.replace(
-                        "/", separator
-                    )
+                    new_alternative.lemma = written
                     new_alternatives.append(new_alternative)
 
                 new_alternatives.append(alternative)
@@ -833,7 +986,6 @@ class Alternatives:
                     inclusive,
                     binary,
                     separator,
-                    noun_separator,
                     separate_gender_plural,
                     additional_words,
                     is_singular,
@@ -893,6 +1045,17 @@ class Alternatives:
 
         return text, start
 
+    def write_in_format(self, text: str, separator) -> str:
+        """`text`, built with a slash standing in for the gender format
+        (`ein/e`, `die/der`), in the configured German format, written as the
+        format switch writes the same forms. `separator` is the format
+        (Config.get_gender_separators); the Inklusivum is left alone."""
+        rules = self.static_rules[LangType.DE]
+
+        return write_slash_forms(
+            text, separator, rules["inclusive_article_forms"], rules["articles"]
+        )
+
     async def clone_alternative(
         self,
         tokens: Doc,
@@ -944,7 +1107,6 @@ class Alternatives:
         inclusive: bool,
         binary: bool,
         separator: str,
-        noun_separator: str,
         separate_gender_plural: bool,
         additional_words: list = [],
         is_singular: bool = True,
@@ -1096,7 +1258,6 @@ class Alternatives:
                         female_form,
                         prefix,
                         separator,
-                        noun_separator,
                         separate_gender_plural,
                     )
 
@@ -1119,7 +1280,6 @@ class Alternatives:
                             aw["female_form"],
                             "",
                             separator,
-                            noun_separator,
                             separate_gender_plural,
                         )
                     )
@@ -1135,10 +1295,10 @@ class Alternatives:
                         rule,
                         alternative,
                         text,
-                        utils.splice_separator(alternative_prefix, separator)
+                        self.write_in_format(alternative_prefix, separator)
                         + additional_prefix
                         + lemma
-                        + utils.splice_separator(alternative_suffix, separator),
+                        + self.write_in_format(alternative_suffix, separator),
                         is_singular,
                         False,
                         male_form_with_prefix,
@@ -1196,10 +1356,10 @@ class Alternatives:
                         rule,
                         alternative,
                         text,
-                        utils.splice_separator(alternative_prefix, separator)
+                        self.write_in_format(alternative_prefix, separator)
                         + additional_prefix
                         + lemma
-                        + utils.splice_separator(alternative_suffix, separator),
+                        + self.write_in_format(alternative_suffix, separator),
                         is_singular,
                         False,
                         male_form_with_prefix,
@@ -1240,7 +1400,6 @@ class Alternatives:
         self,
         lang: LangType,
         separator: str,
-        noun_separator: str,
         separate_gender_plural: bool,
         male_form: str,
         female_form: str,
@@ -1261,7 +1420,6 @@ class Alternatives:
             sentence_male_tokens,
             sentence_female_tokens,
             separator,
-            noun_separator,
             separate_gender_plural,
             article,
         )

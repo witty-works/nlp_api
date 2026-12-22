@@ -2,12 +2,19 @@
 and log and exception messages only through the privacy filter (AGENTS.md,
 1.1). The user's text reaches Sentry in none of them."""
 
-from sentry_sdk.scrubber import EventScrubber
+import json
+from types import SimpleNamespace
+
+import pytest
+import sentry_sdk
+from fastapi import FastAPI, Request
+from fastapi.testclient import TestClient
+from sentry_sdk.transport import Transport
 
 from app.sentry import (
-    SENTRY_DENYLIST,
     sentry_clean_event_data,
-    sentry_filter_transactions,
+    sentry_options,
+    sentry_traces_sampler,
 )
 
 
@@ -62,28 +69,6 @@ def test_exception_messages_go_through_the_filter():
     assert "jane@acme.example" not in value["value"]
 
 
-def test_a_transaction_carries_no_key_either():
-    cleaned = sentry_filter_transactions(event("/v2.4/check"), {})
-
-    assert "x-key" not in cleaned["request"]["headers"]
-    assert "query_string" not in cleaned["request"]
-
-
-def test_other_transactions_are_dropped():
-    assert sentry_filter_transactions(event("/v1.0/write"), {}) is None
-
-
-def test_the_scrubber_knows_the_key_header():
-    """Sentry's own scrubbing, which runs on every event, removes the headers
-    and fields named in the denylist; `x-key` is not among its defaults."""
-    scrubbed = event()
-    scrubbed["request"]["data"] = {"apiKey": "a-real-key-0123456789"}
-    EventScrubber(denylist=SENTRY_DENYLIST).scrub_event(scrubbed)
-
-    assert "a-real-key" not in str(scrubbed["request"]["headers"])
-    assert "a-real-key" not in str(scrubbed["request"]["data"])
-
-
 def test_log_messages_go_through_the_filter():
     """An ERROR log line becomes an event of its own; whatever a line quotes
     reaches Sentry only filtered."""
@@ -106,3 +91,98 @@ def test_log_messages_go_through_the_filter():
     assert "0791234567" not in str(cleaned)
     assert cleaned["logentry"]["message"] == "noun missing for %s"
     assert cleaned["breadcrumbs"]["values"][0]["category"] == "nlp_api"
+
+
+def test_only_check_requests_are_traced():
+    sampler = sentry_traces_sampler(0.25)
+
+    assert sampler({"asgi_scope": {"path": "/v2.4/check"}}) == 0.25
+    assert sampler({"asgi_scope": {"path": "/v1.0/write"}}) == 0
+    # A caller's trace does not make another route traced.
+    assert sampler({"asgi_scope": {"path": "/v1.0/write"}, "parent_sampled": True}) == 0
+    assert sampler({}) == 0
+
+
+class Capture(Transport):
+    def __init__(self, options=None):
+        super().__init__(options)
+        self.items = []
+
+    def capture_envelope(self, envelope):
+        for item in envelope.items:
+            payload = item.payload.json
+            if payload is None:
+                payload = item.payload.get_bytes().decode("utf-8", "replace")
+            self.items.append((item.type, payload))
+
+
+@pytest.fixture
+def sent():
+    """What the API's Sentry setup would send for requests to a small app
+    with a /check route and another route, as JSON."""
+    settings = SimpleNamespace(
+        sentry_dsn="https://public@sentry.example/1",
+        sentry_sample_rate=1.0,
+        sentry_traces_sample_rate=1.0,
+        sentry_profiles_sample_rate=0.0,
+        environment="test",
+    )
+    transport = Capture()
+    sentry_sdk.init(**sentry_options("test", settings), transport=transport)
+
+    app = FastAPI()
+
+    @app.post("/v2.4/check")
+    async def check(request: Request):
+        sentence = (await request.json())["text"]
+        if sentence.startswith("fail"):
+            raise ValueError("cannot check")
+        return {"ok": True}
+
+    @app.post("/v1.0/write")
+    async def write(request: Request):
+        await request.json()
+        return {"ok": True}
+
+    client = TestClient(app, raise_server_exceptions=False)
+    # Names Sentry filters by itself (api_key, sessionid) and names it does
+    # not (email, draft).
+    headers = {
+        "x-key": "a-real-key-0123456789",
+        "cookie": "sessionid=a-session; draft=autistic",
+    }
+    client.post(
+        "/v2.4/check?api_key=a-real-key-0123456789&email=jane@acme.example",
+        json={"text": "My son is autistic"},
+        headers=headers,
+    )
+    client.post(
+        "/v2.4/check", json={"text": "fail: my son is autistic"}, headers=headers
+    )
+    client.post("/v1.0/write", json={"text": "Write about my son"}, headers=headers)
+    sentry_sdk.flush()
+    yield transport.items
+    sentry_sdk.init()
+
+
+def test_the_sdk_sends_an_error_and_check_spans(sent):
+    types = [kind for kind, _ in sent]
+    assert "event" in types
+    assert "span" in types
+
+
+def test_the_sdk_sends_no_key_no_cookie_and_no_text(sent):
+    dump = json.dumps(sent, default=str)
+
+    assert "a-real-key" not in dump
+    assert "a-session" not in dump
+    assert "jane@acme.example" not in dump
+    assert "my son" not in dump.lower()
+    assert "autistic" not in dump
+
+
+def test_the_sdk_sends_no_span_for_other_routes(sent):
+    spans = json.dumps([p for kind, p in sent if kind == "span"], default=str)
+
+    assert "/v2.4/check" in spans
+    assert "/v1.0/write" not in spans

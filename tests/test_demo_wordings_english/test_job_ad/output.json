@@ -40,9 +40,11 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "rewrite",
                     "text": "they"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "project management"
                 }
             ],
@@ -138,12 +140,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "opportunities"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "tests"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "trials"
                 }
             ],
@@ -262,9 +267,11 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "a substantial contribution to business success"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "an amazing display of capability"
                 }
             ],

@@ -138,6 +138,29 @@ listed; the git history has them.
   Set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` instead, or use an AWS
   profile or instance role; LiteLLM finds them itself. `AWS_REGION_NAME` is
   unchanged.
+- **The Hugging Face libraries and LiteLLM start offline.** Unless the
+  process environment sets them, the API sets `HF_HUB_OFFLINE=1`,
+  `USE_HUB_KERNELS=0` and `LITELLM_OFFLINE_MODE=true`: SetFit no longer asks
+  the Hugging Face Hub about a local model's base model, transformers
+  downloads no GPU kernels, and LiteLLM uses the model price table, Anthropic
+  beta headers and tokenizers it ships with instead of downloading them. The
+  models in the image load as before. To switch one back on, set it in the
+  process environment (compose `environment` or `env_file`, `docker run -e`,
+  `uv run --env-file`); a plain `.env` read by the API's settings does not
+  reach these libraries. See
+  [Outbound connections](./configuration.md#outbound-connections).
+- **`OFFICE_SSO_TENANT_ID` limits Office sign-in to the listed tenants.** It
+  was ignored before. It takes directory (tenant) ids, comma-separated GUIDs;
+  a token from another tenant gets `403`. Empty accepts any tenant whose email
+  domain is verified, as before. If it is set, check that it lists every
+  tenant whose users sign in. A value with anything but GUIDs in it
+  (`common`, a domain name) or only commas stops the start: remove it, or set
+  the tenant ids.
+- **`SENTRY_PROFILES_SAMPLE_RATE` is the share of server processes that
+  profile.** With Sentry SDK 3 it sets `profile_session_sample_rate`: a
+  process it selects profiles every traced `/check` request. It used to be
+  the share of traced requests profiled. Where profiling is on, check the
+  value against your Sentry quota; `.env.example` sets `1.0`, every process.
 
 ---
 

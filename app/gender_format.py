@@ -67,16 +67,41 @@ PAIR_SEPARATORS = {ending: spec.pair_separator for ending, spec in FORMATS.items
 
 _ENDING_PREFIX = re.compile(r"^(?:/-|[*_:/]|\(-?)")
 _GENDER_PART = re.compile(rf"^({'|'.join(GENDER_ENDING_PARTS)})(.*)$", re.S)
+# The singular the noun lookup knows for a plural gender part: `Lehrer*innen`
+# is looked up as `Lehrerin`, `Sinti*ze` and `Sinti*zze` as `Sintiza`.
+# `Sintizze` is the plural of the spelling `Sintizza`, which the lookup lacks.
+_SINGULAR_PART = {"innen": "in", "ze": "za", "zze": "za"}
+
+
+def singular_part(part: str) -> str:
+    """The gender part of the singular the noun lookup knows: `innen` gives
+    `in`, `zze` gives `za`; other parts stay as they are."""
+    return _SINGULAR_PART.get(part, part)
+
 
 # Compounds with the marker inside, for the formats that keep them in one
-# token: `Mitarbeiter*innengespräch`, `Lehrer:innen-Team`.
+# token: `Mitarbeiter*innengespräch`, `Lehrer:innen-Team`, `Rom*nja-Verband`,
+# `Sinti*zzegruppe`. Only plural endings start a compound.
 COMPOUND_PATTERNS = {
     ending: re.compile(
-        rf"^[A-ZÄÖÜ][a-zäöüß]+{re.escape(spec.noun_separator)}innen"
+        rf"^[A-ZÄÖÜ][a-zäöüß]+{re.escape(spec.noun_separator)}(?:innen|nja|zze|ze)"
         r"(?:[a-zäöüß]+|-\w[\w-]*)$"
     )
     for ending, spec in FORMATS.items()
     if spec.compounds_in_one_token
+}
+
+
+# A Binnen-I after a separator, `Kund:Innen`, also in a compound
+# (`Kund:Innengespräch`): two formats mixed, so it is read in every separator
+# format, the configured one included.
+CAPITAL_AFTER_SEPARATOR_PATTERNS = {
+    ending: re.compile(
+        rf"^([A-ZÄÖÜ][a-zäöüß]+){re.escape(spec.noun_separator)}"
+        r"(In|Innen(?:[a-zäöüß]+|-\w[\w-]*)?)$"
+    )
+    for ending, spec in FORMATS.items()
+    if spec.noun_separator is not None
 }
 
 
@@ -95,7 +120,8 @@ def noun_ending(text: str) -> str:
 def feminine_form(check_text: str) -> str | None:
     """The single word a gendered noun stands for, to look it up:
     `Lehrer*innen` and `Lehrer/innengespräch` give `Lehrerin`,
-    `Angestellte(r)` gives `Angestellter`. None when there is no marker."""
+    `Angestellte(r)` gives `Angestellter`, `Sinti*zze` gives `Sintiza`. None
+    when there is no marker."""
     match = re.match(r"^(.+?)(?:/-|[*_:/]|\(-?|(?=I))([A-Za-zäöü]+)", check_text)
     if match is None:
         return None
@@ -105,7 +131,7 @@ def feminine_form(check_text: str) -> str | None:
     if gender is None:
         return None
 
-    return stem + ("in" if gender.group(1).startswith("in") else gender.group(1))
+    return stem + singular_part(gender.group(1))
 
 
 def render_noun_ending(ending: str, target: Ending) -> str | None:
@@ -118,9 +144,9 @@ def render_noun_ending(ending: str, target: Ending) -> str | None:
     if target in NOUN_SEPARATORS:
         return NOUN_SEPARATORS[target] + gender + rest
     if target == Ending.CAPITAL_LETTER:
-        # LehrerInnen; an ending the capital I cannot mark (Angestellte/r) is
-        # written with a slash, as Binnen-I texts do, so it reads back too.
-        if gender.startswith("in"):
+        # LehrerInnen, RomNja, SintiZze; `r` is written with a slash
+        # (Angestellte/r), as Binnen-I texts do, and reads back either way.
+        if gender != "r":
             return gender[:1].upper() + gender[1:] + rest
         return "/" + gender + rest
     if target == Ending.PARENTHESIS:
@@ -169,23 +195,81 @@ def convert_form(
     and pronoun forms, to tell `jede~r` (jeder is a word) from `sie~er`. Case
     of the first letter is kept, so a form opening a sentence stays so."""
     parts = split_form(text)
-    if parts is None:
+    if parts is None or not _in_article_table(*parts, inclusive_forms):
         return None
 
-    # Looked up in lowercase; written back as the writer wrote it, so a pair
-    # opening a sentence (`Der/die`) or in title case (`Der*Die`) keeps that.
-    first, second = parts
+    return render_form(*parts, target, inclusive_forms, words)
+
+
+def _in_article_table(first: str, second: str, inclusive_forms: set[str]) -> bool:
+    """Whether the two parts are a pair or short ending of the article table
+    (`die~der`, `jede~r`), in either order."""
     lower_first, lower_second = first.lower(), second.lower()
-    if not (
+    return (
         f"{lower_first}~{lower_second}" in inclusive_forms
         or f"{lower_second}~{lower_first}" in inclusive_forms
-    ):
+    )
+
+
+def render_form(
+    first: str, second: str, target: Ending, inclusive_forms: set[str], words: set[str]
+) -> str | None:
+    """The two parts of a gendered form in the target format, in the
+    writer's order and case: a pair (`die*der`), a word with a short ending
+    (`jede*r`, `ein(e)`), or a noun with its ending (`Lehrer(in)`). The
+    article table decides pairs and short endings; `words` are the plain
+    article and pronoun forms, so `jede~r` is a short ending (jeder is a
+    word) and `sie~er` a pair. None for the Inklusivum, which has no
+    separator."""
+    if target not in FORMATS:
         return None
 
-    if lower_first + lower_second in words:
+    lower_first, lower_second = first.lower(), second.lower()
+    if _in_article_table(first, second, inclusive_forms):
+        if lower_first + lower_second in words:
+            return render_word_ending(first, second, target)
+        return render_pair(first, second, target)
+    if first[:1].isupper() and _NOUN_ENDING.fullmatch(second):
+        # A noun with its ending, also in a compound: `Lehrer/innen`,
+        # `Mitarbeiter/innengespräch` (`Mitarbeiter(innen)gespräch`).
+        return first + render_noun_ending(second, target)
+    if second in WORD_GENDER_ENDINGS:
         return render_word_ending(first, second, target)
 
     return render_pair(first, second, target)
+
+
+# What follows the slash in a noun with its ending: an ending of its own
+# (`innen`, `r`), or a plural ending that starts a compound, as
+# COMPOUND_PATTERNS read it (`innengespräch`, `innen-Team`).
+_NOUN_ENDING = re.compile(
+    rf"(?:{'|'.join(GENDER_ENDING_PARTS)})|(?:innen|nja|zze|ze)(?:[a-zäöüß]+|-\w[\w-]*)"
+)
+
+# Two parts joined by one slash, as a word of its own or a part of one
+# (`ein/e`, `Trans/gender,`, `IT-Ansprechpartner/in`), but not one of several
+# slashes in a row (`a/b/c`) or inside a word.
+_SLASH_FORM = re.compile(rf"(?<![\w/])({_WORD})/({_WORD})(?![\w/])")
+
+
+def write_slash_forms(
+    text: str, target: Ending, inclusive_forms: set[str], words: set[str]
+) -> str:
+    """`text` with each form that a slash splits into two parts (`ein/e`,
+    `die/der`, `Kolleg/in`) written in the target format. Suggestions are
+    built with a slash standing in for the format; this is the one place it
+    is replaced, by the same writers the gender format switch uses. Other
+    words, and every word under the Inklusivum, stay as they are."""
+    if target not in FORMATS:
+        return text
+
+    def write(match: re.Match) -> str:
+        form = render_form(
+            match.group(1), match.group(2), target, inclusive_forms, words
+        )
+        return form or match.group(0)
+
+    return _SLASH_FORM.sub(write, text)
 
 
 # What can follow a slash or bracket in a gendered form. Nouns take the
@@ -269,9 +353,14 @@ def mark_bulk(result, index: int) -> bool:
     """Put `result` into the gender format switch, applying its alternative
     at `index`. Only where that alternative exists: cleaning up alternatives
     (duplicates of the text, the maximum count) may have dropped it, and an
-    index pointing at nothing would break a client applying the switch."""
+    index pointing at nothing would break a client applying the switch. And
+    only where its text fits the sentence by itself: the switch applies no
+    `edit`, so an alternative that needs one, or a rewrite, would leave words
+    outside the finding disagreeing ("ein guter Lehrer*in")."""
     alternatives = result.alternatives or []
     if not 0 <= index < len(alternatives) or not alternatives[index].text:
+        return False
+    if alternatives[index].sentence_fit in ("edit", "rewrite"):
         return False
 
     result.bulk = BULK_GENDER_FORMAT
@@ -290,18 +379,41 @@ def bulk_actions(lang: str, config: Config) -> list[str]:
     return []
 
 
-# A masculine right before a coordinated feminine is the first half of a pair
-# formula the rules did not recognise, most often because of a typo in the
-# second half (`Schüler und Schüllerinnen`): gendering the first half alone
-# would leave `Schüler:innen und Schüllerinnen`.
+# A masculine followed by a conjunction and a feminine of the same word is
+# the first half of a pair formula the rules did not recognise, most often
+# because of a typo in the second half (`Schüler und Schüllerinnen`,
+# `Lehrer und Lehrerinen`): gendering the first half alone would leave
+# `Schüler:innen und Schüllerinnen`.
 # The words that join a pair formula (`Schüler und Schülerinnen`) or two
 # coordinated nouns (`den Lehrer*innen und Kolleg*innen`).
 GERMAN_CONJUNCTIONS = ("und", "oder", "sowie", "bzw.", "&")
 _PAIR_TAIL = re.compile(
     r"\s+(?:"
     + "|".join(re.escape(word) for word in GERMAN_CONJUNCTIONS)
-    + r")\s+[\w-]*?in(?:nen)?\b"
+    + r")\s+([\w-]*?in(?:n?en)?)\b"
 )
+_UMLAUTS = str.maketrans("äöüÄÖÜ", "aouAOU")
+
+
+def _starts_alike(masculine: str, word: str) -> bool:
+    """Whether `word` starts like `masculine`, umlauts aside: `Schüllerinnen`
+    like `Schüler`, `Ärztinnen` like `Arzt`, but not `ein` or `Martin` like
+    `Lehrer`. Three letters tell such words apart and leave room for a typo
+    or an umlaut later in the word; a typo in the first three letters
+    (`Arzt und Ärtzinnen`) is missed, and the masculine then joins the
+    switch."""
+    stem = masculine.translate(_UMLAUTS).lower()[:3]
+    return word.translate(_UMLAUTS).lower().startswith(stem)
+
+
+def _starts_a_pair_formula(masculine: str, text: str, position: int) -> bool:
+    """Whether the text after a masculine is the second half of a pair formula
+    the rules did not recognise: a conjunction and a feminine of the same word
+    (`Schüler und Schüllerinnen`)."""
+    tail = _PAIR_TAIL.match(text, position)
+    return tail is not None and _starts_alike(masculine, tail.group(1))
+
+
 _FEMININE_END = re.compile(r"in(?:nen)?$")
 
 # Roles written in the generic masculine: job titles, functions, leadership.
@@ -340,7 +452,10 @@ def mark_masculines_for_bulk(
             (
                 i
                 for i, alternative in enumerate(result.alternatives or [])
-                if alternative.gender_role == "inclusive_gender" and alternative.text
+                # Not an inspiration: the switch applies only suggestions.
+                if alternative.gender_role == "inclusive_gender"
+                and alternative.text
+                and not alternative.inspiration
             ),
             None,
         )
@@ -362,7 +477,9 @@ def mark_masculines_for_bulk(
             # Right after this alert, not anywhere in the text: one
             # unrecognised pair must not keep every other alert for the same
             # word out of the switch.
-            if _PAIR_TAIL.match(text, from_utf16(offsets, result.end)):
+            if words and _starts_a_pair_formula(
+                words[-1], text, from_utf16(offsets, result.end)
+            ):
                 continue
         if any(start < result.end and result.start < end for start, end in taken):
             continue

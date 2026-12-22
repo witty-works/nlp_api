@@ -6,9 +6,11 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "American Sign Language"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "American Sign Language (ASL)"
                 }
             ],

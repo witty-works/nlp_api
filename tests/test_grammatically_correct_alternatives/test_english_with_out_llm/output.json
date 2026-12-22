@@ -40,9 +40,11 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "rewrite",
                     "text": "they"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "project management"
                 }
             ],

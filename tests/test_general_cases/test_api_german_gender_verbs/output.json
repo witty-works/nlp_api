@@ -9,12 +9,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "ausnehmen"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "prellen"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "abkassieren"
                 }
             ],

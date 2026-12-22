@@ -7,9 +7,11 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Die Polizei"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Die Polizeikraft"
                 }
             ],

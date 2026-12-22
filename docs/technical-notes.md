@@ -97,4 +97,5 @@ Witty GPT is an input/output guardrail, see [Guardrails](./guardrails.md).
 - [API Endpoints](./api.md) - Endpoint specifications
 - [Database Seed (dump.sql)](./database-seed.md) - Rules database and initialization
 - [Training Data & Lookups](./training-data.md) - Language resources and models
+- [Gender-inclusive forms in German and French](./gender-forms.md) - Tokenizer adjustments and the gender format algorithms
 - Back to [📋 Documentation Index](../README.md#documentation-index)

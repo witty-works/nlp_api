@@ -640,12 +640,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Key Performance Indicator (KPI)"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Leistungskennzahl"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Kennzahl"
                 }
             ],
@@ -669,12 +672,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "eine Pressekonferenz"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "eine Anweisung"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "eine Einweisung"
                 }
             ],
@@ -698,15 +704,19 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Leistung"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "Durchsatz"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Leistungsfähigkeit"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Erfüllung"
                 }
             ],
@@ -798,18 +808,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "ihre Kernfrage"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ihre komplexe Aufgabe"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ihre Schwierigkeit"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ihr Hindernis"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "ihre komplexe Materie"
                 }
             ],

@@ -485,3 +485,19 @@ def test_a_null_config_means_no_config(path, body, set_redis, llm_calls):  # noq
     response = post(path, {**body, "config": None})
 
     assert response.status_code == 200
+
+
+def test_output_keeps_rewrite_alternatives_as_suggestions(
+    set_redis, llm_calls, monkeypatch  # noqa: F811
+):
+    # The reask has the gateway's model rewrite the answer, so an alternative
+    # that needs a rewrite stays a suggestion, whatever
+    # UNFIXED_ALTERNATIVES_AS_INSPIRATION says for users without an LLM.
+    from app.main import context
+
+    monkeypatch.setattr(context.settings, "unfixed_alternatives_as_inspiration", True)
+    findings = check_output({"response": "Der neue Lehrer kam."}).json()["findings"]
+    [lehrer] = [f for f in findings if f["text"] == "Lehrer"]
+    alternative = next(a for a in lehrer["alternatives"] if a["text"] == "Lehrer*in")
+    assert alternative["sentence_fit"] == "rewrite"
+    assert "inspiration" not in alternative

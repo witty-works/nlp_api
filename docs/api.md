@@ -52,6 +52,87 @@ rest is cut off at a word boundary and `limit_reached` says so. A `text` over
 100000 characters is refused with a `422`, and so is a config list
 (`disabled_categories`, `addons`) of more than 500 entries.
 
+An alternative's `sentence_fit` says whether it fits the rest of the
+sentence:
+
+| `sentence_fit` | Meaning |
+| --- | --- |
+| `"fits"` | It fits as it is: no LLM call is needed |
+| `"edit"` | It fits once `edit` is applied instead of `text`: no LLM call is needed |
+| `"rewrite"` | Only a rewrite of the sentence by the LLM, through `/v1.0/rephrase`, makes it fit: a word outside the finding would no longer agree with it ("Les responsables" for "Le directeur" in "Le directeur est content"), it is a pronoun that would need another case ("they" in "We hired a businessman"), or it is a singular that would need an article ("Fachkraft" in "Wir suchen Mitarbeiter") |
+| absent | Not checked: the result is not about a noun, comes from a check that does not compare (French doublets, emoji, patterns), the alternative is a removal or an inspiration from the rule data, or `SENTENCE_FIT_CHECK` is off |
+
+With `UNFIXED_ALTERNATIVES_AS_INSPIRATION` on, a request whose `llm_alternatives` is false gets a `"rewrite"` alternative as an inspiration (`inspiration: true`, 💡), since nothing will rewrite the sentence for it. It keeps `sentence_fit: "rewrite"`, so a client can tell it from an inspiration in the rule data and say that it fits only once the user rephrases the sentence.
+
+`edit` is `{"start", "end", "text"}`: the change to the checked text for that
+alternative, offsets in UTF-16 code units like the result's. It runs from the
+first to the last word that changes, includes the alternative's `text`, and
+copies the words in between ("eine erfahrene Fachkraft" for "Fachkraft" in
+"Wir suchen einen erfahrenen Fachmann"). An edit never reaches into another
+result; where it would, the alternative gets `"rewrite"` instead. The rules
+repair:
+
+- German: articles and adjectives in front of the noun, for an alternative
+  that is a single noun already in the case the sentence needs; and verbs,
+  relative pronouns and "er"/"sie"/"es" in a coordinated clause for any
+  alternative ("Die Belegschaft entscheidet", "eine Fachkraft, die",
+  "die Leitung … sie"). A verb's singular is made only where it is certain:
+  from the verb table, a closed list of auxiliaries and modals, or the
+  regular form where the stem vowel cannot change ("entscheidet", but not
+  "gibt" or "fährt"). It stays a rewrite where a word would be left behind:
+  a noun predicate or "als" complement ("ist Ingenieur", "arbeitet als
+  Projektleiter"), a pronoun or possessive whose form does not suit the
+  alternative ("sein" after "die Leitung"), a subject "sie" in another
+  clause whose number changes, "alle", "zusammen" or "einander" for a
+  singular, and a relative clause the parse may attach to the wrong noun.
+- Any language: an alternative with a comma of its own ("Alle, die …")
+  gets no edit, since the word after it would need one too.
+- English: verbs in the alternative's number ("they decide", "they are",
+  "they have"; past tenses and modals do not change) and the determiner
+  ("The chairman" -> "They", "a chairman" -> "an officer", "this" ->
+  "these", "a" dropped for a plural, "a" or "an" by the alternative's first
+  sound). It stays a rewrite where a change of number would leave a word
+  behind or land in a context the rules do not follow: a noun predicate,
+  "there is", a partitive, a possessive "'s", other words before the noun
+  ("The new chairman"), a noun after its verb, words tied to the old number
+  ("its", "themselves", "each other", "in pairs", "many"), "every" or
+  "each" before a plural, a collective noun, whose number varies, a
+  contraction, and a first sound the spelling does not settle ("hour",
+  "university", acronyms). A "he", "his" or "her" in the sentence that may
+  refer to the noun keeps a rewrite too: whether it does would mean
+  guessing a person's gender from the word.
+- French: adjectives, participles and predicates in the alternative's gender
+  and number ("La direction est contente"). For an alternative that names no
+  gender ("les responsables", "spécialiste": the noun table lists it with
+  both, and no article settles it) or a pair written with the user's
+  separator ("la·le responsable"), they take both genders in the user's
+  format: the inclusive form with the configured separator and suffix
+  ("content·es", "content·e·s", "heureux·euse"), or with only binary forms
+  configured both words in the plural ("contents et contentes"); with
+  `gendered_roles_format` `none` they are left to a rewrite. Verbs take its
+  number (regular "-er" verbs and the common irregular ones, in the present,
+  imperfect, future and conditional); "il" and "elle"; a possessive that
+  refers back ("prend sa décision" -> "prennent leur décision"); and an
+  article outside the finding. Where a form is not certain, the alternative
+  stays a rewrite: a feminine outside the regular endings ("seul", "long"),
+  an inclusive form that is not settled ("vieux", "surpris"), a pair written
+  out or with another separator, a verb next to an elision ("s'est",
+  "n'est"), an inverted subject, a pronominal participle ("s'est lavé les
+  mains"), "leur" before a consonant in the singular ("son" or "sa"), and
+  any word that may refer to the noun but is not one the rules follow: a
+  pronoun in another clause ("pense qu'il signera"), a stressed pronoun
+  ("rentre chez lui"), "tous", a complement ("peut être content"), or a
+  possessive another noun in the clause could own.
+
+Only the words the parse links to the flagged noun are compared: its articles
+and adjectives, a relative clause about it, its verb, a pronoun in a clause
+coordinated with that verb, and in French the adjective or participle that
+agrees with it ("est content", "s'est trompé", "semble content", "que nous
+avons vus"). Words the parse does not link to the noun are not seen, so an
+alternative can still need a change there: a possessive referring back
+("Der Lehrer korrigiert seine Hefte"), a pronoun set off by commas ("Le
+directeur, lui, décide"), or a participle the parse attaches elsewhere.
+
 Every endpoint refuses a request body over `REQUEST_MAX_BYTES` (8 MiB by
 default) with a `413`, before it is parsed.
 
@@ -213,7 +294,7 @@ curl 'http://127.0.0.1:8000/v2.0/features' -H 'x-key: your-api-key'
 ```jsonc
 {
   "features": {
-    "llm": { "available": true, "allowed": false },
+    "llm": { "available": true, "allowed": false, "mode": "on_demand" },
     "spelling_grammar": { "available": false },
     "languages": { "available": true, "values": ["de", "en", "fr"] }
   }
@@ -222,7 +303,7 @@ curl 'http://127.0.0.1:8000/v2.0/features' -H 'x-key: your-api-key'
 
 The features that differ between deployments, so a client can show or hide them instead of finding out from a refused request. `available` says whether the deployment has the feature at all. `allowed` says whether the key sent may use it; it is only there when a key was sent, and only for features some keys are refused. `values` lists what a feature offers where that is a list.
 
-- `llm`: the language model behind `/v1.0/write`, `/v1.0/rephrase` and AI suggestions (`LLM_MODEL`). `allowed` is what `/v1.0/write` will do for the key: `LLM_ACCESS` and `LLM_ALLOWED_USERS` decide it, and so do the key's user and team configs, where a team can force `llm_alternatives` off, for a request that does not set `llm_alternatives` itself; the `/textarea` page disables its prompt and AI suggestions where it is false, and links to `TEXTAREA_CONTACT` to ask for access.
+- `llm`: the language model behind `/v1.0/write`, `/v1.0/rephrase` and AI suggestions (`LLM_MODEL`). `allowed` is what `/v1.0/write` will do for the key: `LLM_ACCESS` and `LLM_ALLOWED_USERS` decide it, and so do the key's user and team configs, where a team can force `llm_alternatives` off, for a request that does not set `llm_alternatives` itself; the `/textarea` page disables its prompt and AI suggestions where it is false, and links to `TEXTAREA_CONTACT` to ask for access. `mode` says when a client asks `/v1.0/rephrase` for AI suggestions (`LLM_REPHRASE_MODE`): an alternative whose `sentence_fit` is `"fits"` or `"edit"` never needs one. With `on_demand`, a client asks when the popover opens only if none of its alternatives fits, and otherwise when the user hovers over or picks an alternative that needs a rewrite; with `on_open`, when the popover opens, for every alternative that does not fit; with `never`, not at all. A client marks the alternatives that need a rewrite, since picking one costs an LLM round trip.
 - `spelling_grammar`: LanguageTool's spelling, grammar and style findings (`LANGUAGETOOL_API`); without it a check returns no orthography results.
 - `languages`: the languages this server checks (`MODELS`).
 
@@ -269,6 +350,13 @@ prefix.)
 
 `/lt/v2/check` refuses a `text` over 100000 characters, or a `data` over
 500000, with a `422`.
+
+A LanguageTool match has one range for all its replacements. Where an
+alternative has an `edit`, the match covers the finding and every edit, and
+each replacement fills that whole range: an alternative with an edit gives the
+edited text, any other its `text` with the words around it copied. The
+underline is then wider than the flagged word. A match is never widened over
+markup in `data`: an edit that would span markup is left out of the match.
 
 Example request (form-encoded, as LanguageTool clients send it):
 

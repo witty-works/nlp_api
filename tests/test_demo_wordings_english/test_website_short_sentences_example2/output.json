@@ -48,12 +48,15 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "opportunities"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "tests"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "trials"
                 }
             ],

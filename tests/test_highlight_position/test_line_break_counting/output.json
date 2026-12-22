@@ -7,11 +7,13 @@
             "alternatives": [
                 {
                     "context": "Identity first",
+                    "sentence_fit": "fits",
                     "text": "resourceful person",
                     "type": "identity_first",
                     "url": "https://www.witty.works/en/blog/person-first-vs.-identity-first-understanding-the-approaches"
                 },
                 {
+                    "sentence_fit": "rewrite",
                     "text": "they"
                 }
             ],

@@ -26,6 +26,7 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Working-class"
                 }
             ],

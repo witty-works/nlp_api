@@ -12,24 +12,28 @@
                     "female_form": "Romnija",
                     "gender_role": "inclusive_gender",
                     "male_form": "Roma",
+                    "sentence_fit": "fits",
                     "text": "Rom*nija"
                 },
                 {
                     "female_form": "Romnija",
                     "gender_role": "binary_gender",
                     "male_form": "Roma",
+                    "sentence_fit": "fits",
                     "text": "Romnija und Roma"
                 },
                 {
                     "female_form": "Sintezas",
                     "gender_role": "inclusive_gender",
                     "male_form": "Sinti",
+                    "sentence_fit": "fits",
                     "text": "Sint*ezas"
                 },
                 {
                     "female_form": "Sintezas",
                     "gender_role": "binary_gender",
                     "male_form": "Sinti",
+                    "sentence_fit": "fits",
                     "text": "Sintezas und Sinti"
                 }
             ],

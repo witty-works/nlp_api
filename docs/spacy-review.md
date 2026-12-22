@@ -33,7 +33,7 @@ onto spaCy's native mechanism behind that measurement.
 | word type | `pos_` (UPOS, normalized by `attribute_ruler`) | `_fetch_word_type` cascade over mixed UPOS/STTS/PTB sets, biased by the caller's expected type ([app/model.py:141-252](../app/model.py#L141-L252)) |
 | noun number | `morph.get("Number")` | word list first, static determiner lists second, morph third ([app/model.py:425-480](../app/model.py#L425-L480)) |
 | determiner→noun binding | parser `det` edge / `token.lefts` | manual ≤3-token walk-back over ADJ/ADV ([app/model.py:411-423](../app/model.py#L411-L423)) |
-| lemma | trainable edit-tree lemmatizer (removed at load) | lookup lemmatizer + `lookup.json` pipe + `rules_lemmatization` rewrites inside a getter + `german_lemmatization` per token + two more ad-hoc writes ([app/model.py:375-381](../app/model.py#L375-L381), [app/model.py:127-137](../app/model.py#L127-L137), [app/rule_processors.py:225](../app/rule_processors.py#L225), [app/db.py:342](../app/db.py#L342)) |
+| lemma | trainable edit-tree lemmatizer (removed at load) | lookup lemmatizer + `lookup.json` pipe + `rules_lemmatization` rewrites inside a getter + `german_lemmatization` per token + three more ad-hoc writes ([app/model.py:375-381](../app/model.py#L375-L381), [app/model.py:127-137](../app/model.py#L127-L137), [app/rule_processors.py:225](../app/rule_processors.py#L225), [app/db.py:342](../app/db.py#L342), declined adjectives in [app/db.py:480](../app/db.py#L480)) |
 | phrase/pattern matching | `Matcher`/`PhraseMatcher` with `LEMMA`/`LOWER`/`OP` | hand-rolled `is_phrase_match`/`check_pattern`/`is_word_match` with a `|`-DSL ([app/rule_engine/matchers/pattern.py](../app/rule_engine/matchers/pattern.py)); the one real `Matcher` is rebuilt per request ([app/rule_processors.py:208](../app/rule_processors.py#L208)) |
 | word vectors | the reason `lg` models are large | entirely unused — no `.similarity`/`.vector` anywhere |
 
@@ -293,7 +293,7 @@ code - the first four are done:
 
 | Tweak | Layer it lives on now |
 |---|---|
-| Tokenizer infix/suffix patches | `tune_tokenizer` mutates the shipped tokenizer in place; the German colon default is proposed upstream (docs/spacy-upstream-feedback.md item 1) |
+| Tokenizer infix/suffix patches | `tune_tokenizer` mutates the shipped tokenizer in place. Since spaCy 3.8.20 the German default keeps a colon before a gender ending (`Kund:innen`, `jede:r`); `tune_tokenizer` drops that colon rule, so article and pronoun pairs (`der:die`, `die:den`) stay one form for the gender format switch |
 | Gender-symbol POS fix | `attribute_ruler` pattern - already spaCy's layer; upstreamable into the shipped model |
 | Product lemma pins (`lookup.json`) | Merged into the lemmatizer's own `lemma_lookup` table for de/fr; the override pipe remains only for en (rule-mode lemmatizer has no surface table) and the trained toggle |
 | Salutation surnames | `entity_ruler` before `ner` emits real PER spans, so entity suppression and the LanguageTool name check run on `ents` again instead of a side-channel heuristic |

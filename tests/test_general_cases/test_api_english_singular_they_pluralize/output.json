@@ -59,6 +59,7 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "theirs"
                 }
             ],

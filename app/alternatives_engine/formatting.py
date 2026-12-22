@@ -2,6 +2,7 @@
 
 from app.models import LangType, INKLUSIVUM_SEPARATOR
 from app.helper import upperfirst, find_common_prefix
+from app.gender_format import render_noun_ending, render_pair
 from app.alternatives_engine import inklusivum
 
 
@@ -41,9 +42,11 @@ def inclusive_alternative(
     female_form: str,
     prefix: str,
     separator: str,
-    noun_separator: str,
     separate_gender_plural: bool,
 ):
+    """The inclusive form of a masculine and a feminine. `separator` comes
+    from Config.get_gender_separators: for German the format itself (a
+    GermanGenderEndingType, which is a str), for French the separator."""
     if lang == LangType.DE:
         # Everything below assembles a word around a separator, which the
         # Inklusivum does not have. The main path builds these in
@@ -57,34 +60,31 @@ def inclusive_alternative(
             # first part of the pair keeps it: `Die*der`, not `Die*Der`.
             if female_form[:1].isupper():
                 male_form = male_form[:1].lower() + male_form[1:]
-            return female_form + separator + male_form
+            return render_pair(female_form, male_form, separator)
 
-        short_gender_star = True
         common_prefix = (
             ""
             if male_form.endswith("mann")
             else find_common_prefix(male_form, female_form, False, False)
         )
         if len(male_form) - len(common_prefix) > 2:
-            common_prefix = female_form
-            suffix = _add_german_prefix(male_form, prefix)
-            short_gender_star = False
-        elif len(female_form) >= len(male_form):
-            # Mitarbeiterin + Mitarbeiter = Mitarbeiter
+            # Two whole words: Ärztin*Arzt, Kauffrau/Kaufmann.
+            return _add_german_prefix(
+                render_pair(
+                    female_form, _add_german_prefix(male_form, prefix), separator
+                ),
+                prefix,
+            )
+        if len(female_form) >= len(male_form):
+            # Mitarbeiterin + Mitarbeiter = Mitarbeiter*in
             suffix = female_form[len(common_prefix) :]
         else:
-            # Vorgesetze + Vorgesetzter = Vorgesetze
+            # Vorgesetzte + Vorgesetzter = Vorgesetzte*r
             suffix = male_form[len(common_prefix) :]
 
-        temp_separator = noun_separator
-        # In
-        if separator != noun_separator:
-            if short_gender_star:
-                suffix = upperfirst(suffix)
-            else:
-                temp_separator = "/"
-
-        return _add_german_prefix(common_prefix + temp_separator + suffix, prefix)
+        return _add_german_prefix(
+            common_prefix + render_noun_ending(suffix, separator), prefix
+        )
 
     if lang == LangType.FR:
         male_form_lower = male_form.lower()
@@ -99,16 +99,31 @@ def inclusive_alternative(
         if len(common_prefix) < 3:
             return prefix + male_form + separator + female_form.lower()
 
-        if len(female_form) >= len(male_form):
-            suffix = female_form[len(common_prefix) :]
-            gender_prefix = male_form
+        if (
+            male_form.endswith("es")
+            and female_form.endswith("s")
+            and len(female_form) > len(male_form)
+            and female_form.startswith(male_form[:-1])
+        ):
+            # maires / mairesses => maire·sses: no masculine singular ends in
+            # an unaccented -es, so its s is the plural's even where the
+            # feminine repeats it.
+            gender_prefix = male_form[:-1]
+            suffix = female_form[len(gender_prefix) :]
         else:
-            suffix = male_form[len(common_prefix) :]
-            gender_prefix = female_form
+            if len(female_form) >= len(male_form):
+                suffix = female_form[len(common_prefix) :]
+                gender_prefix = male_form
+            else:
+                suffix = male_form[len(common_prefix) :]
+                gender_prefix = female_form
 
-        # expérimentés / expérimentées => expérimenté·es
-        if gender_prefix.endswith("s"):
-            gender_prefix = gender_prefix[0:-1]
+            # expérimentés / expérimentées => expérimenté·es: a final `s`
+            # beyond what both forms share is the plural's. One they share
+            # belongs to the word itself: gros / grosse => gros·se, not
+            # gro·se (#1366).
+            if gender_prefix.endswith("s") and len(gender_prefix) > len(common_prefix):
+                gender_prefix = gender_prefix[0:-1]
 
         if separate_gender_plural and suffix.endswith("s"):
             suffix = suffix[0:-1] + separator + "s"

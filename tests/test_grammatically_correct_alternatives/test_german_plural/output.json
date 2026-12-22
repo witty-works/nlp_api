@@ -9,18 +9,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "komplexe Aufgaben"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Schwierigkeiten"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Beeinträchtigungen"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Komplikationen"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Hürden"
                 }
             ],

@@ -59,18 +59,23 @@
         {
             "alternatives": [
                 {
+                    "sentence_fit": "fits",
                     "text": "Aufgaben"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Gelegenheiten"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "Projekte"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "neue Hürden"
                 },
                 {
+                    "sentence_fit": "fits",
                     "text": "brennende Fragen"
                 }
             ],
