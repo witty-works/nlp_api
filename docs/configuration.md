@@ -5,6 +5,7 @@
 - [Notes](#notes)
 - [Quick start: minimal .env for local dev](#quick-start-minimal-env-for-local-dev)
 - [Core settings](#core-settings)
+- [Outbound connections](#outbound-connections)
 - [Reducing Resource Usage](#reducing-resource-usage)
 - [Personal server](#personal-server)
 - [API docs protection](#api-docs-protection)
@@ -94,6 +95,43 @@ Tip: Keys are shown here in UPPERCASE to match common .env style. They map 1:1 t
 | MINIMUM_VERSION_WITTY_EDITOR| (empty)                                                        | If set, reject requests from the Witty editor (client `witty-editor:<version>`, e.g. the /textarea page) below this semver.                                      |
 
 The `MINIMUM_VERSION_*` settings apply to /v2.4/check, /v2.0/auth, /v1.0/rephrase and /v1.0/write. A client below its minimum gets a 400 whose `detail` names the version to upgrade to; clients show it as "this version is no longer supported". The client comes from the request's `client` field (`<name>:<version>`, a bare version counts as `web-ext`); a request without one is never rejected.
+
+## Outbound connections
+
+A running API connects to nothing its operator has not configured. Each
+connection below starts only when its variable is set.
+
+| Connection | What leaves the server | Switched on by |
+| --- | --- | --- |
+| [LanguageTool](#languagetool) | the text being checked | `LANGUAGETOOL_API` |
+| [LLM provider](#llm-provider-llm-assisted-alternatives-and-rephrasing) | sentences from `/check` for AI alternatives, text to rephrase, and the text sent to `/v1.0/write` | `LLM_MODEL` |
+| [Remote context checker](#remote-api) | each sentence with a hit of a rule that is checked in context | `CONTEXT_CHECKER` |
+| [Sentry](#sentryio) | errors, traces and profiles, without request bodies; log messages filtered | `SENTRY_DSN` |
+| [Redis](#redis) | what the API stores: configs, API key digests, optional logs and counters | `REDIS_HOST` |
+| [Slack](#slack) | calls to Slack's API: replies to the `/witty` command and a lookup of the user who sent it | `SLACK_ENABLED=true` |
+| The dashboard | a request for its public signing keys | `DASHBOARD_CLIENT_ID`, keys from `DASHBOARD_URL` or `DASHBOARD_JWKS_URL` |
+| Microsoft sign-in | a request for Microsoft's public signing keys | `OFFICE_SSO_CLIENT_ID`, `AADB2C_CLIENT_ID` |
+
+Some libraries the API uses would fetch something on their own. The API
+starts them offline ([app/__init__.py](../app/__init__.py)). A value in the
+process environment wins, so each can be switched back on: set it in compose's
+`environment` or `env_file`, with `docker run -e`, or with `uv run --env-file
+.env`. A plain `.env` read by the API's settings does not reach these libraries.
+
+| Variable | API default | What switching it on allows |
+| --- | --- | --- |
+| `HF_HUB_OFFLINE` | `1` | With `CONTEXT_CHECKER_LOCAL=true`, SetFit asks the Hugging Face Hub about a local model's base model while loading it, when the model's `config.json` names one (`_name_or_path`), possibly in several requests. The models load the same without it. |
+| `USE_HUB_KERNELS` | `0` | transformers downloads compute kernels from the Hugging Face Hub for a model it runs on a GPU (CUDA, ROCm, XPU). On a CPU there are none. It applies only with the `kernels` package installed, which transformers depends on from 5.25. |
+| `LITELLM_OFFLINE_MODE` | `true` | LiteLLM downloads its table of model prices and context sizes from GitHub when it is imported, a list of Anthropic beta headers when an Anthropic model is called, and Hugging Face tokenizers. Offline, it uses the copies it ships with (tiktoken for tokens); the API reads none of them itself. |
+
+Outside the server:
+
+- **The API docs page** (`/docs`) has the visitor's browser load Swagger UI from
+  `cdn.jsdelivr.net`, checked against pinned hashes, and its icon from
+  `fastapi.tiangolo.com`.
+- **Building the image** downloads, besides the Python and system packages, the
+  spaCy models from GitHub, pinned by hash in `bin/spacy-models.json`, and the
+  editor for the textarea page from npm, checked against `bin/editor-pin.json`.
 
 ## Reducing Resource Usage
 
