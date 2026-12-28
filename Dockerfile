@@ -20,7 +20,7 @@
 # reproducible. Dependabot (.github/dependabot.yml) proposes the next digest
 # each week, which is how the base image's security fixes arrive; the Python
 # version follows .python-version and moves only by hand.
-FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS base
+FROM python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2 AS base
 
 # ------------------------------------------------------------------ deps ---
 # The lockfile export runs in its own stage, so nothing installed for it
